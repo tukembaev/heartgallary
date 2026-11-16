@@ -1,0 +1,139 @@
+@import '../styles/tokens.css';
+
+.page {
+  box-sizing: border-box;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1.6rem 1.25rem 5rem;
+  background: var(--hg-paper);
+  color: var(--hg-ink);
+  font-family: var(--hg-font);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.page *,
+.page *::before,
+.page *::after {
+  box-sizing: border-box;
+}
+
+.masthead {
+  padding-bottom: 1rem;
+  border-top: 1px solid var(--hg-ink);
+  border-bottom: 1px solid var(--hg-ink);
+  box-shadow: inset 0 -5px 0 var(--hg-paper), inset 0 -6px 0 var(--hg-ink);
+}
+
+.kicker {
+  margin: 0.85rem 0 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--hg-serif);
+  font-size: clamp(2.6rem, 7vw, 4.6rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 0.92;
+}
+
+.note {
+  max-width: 40rem;
+  margin: 1rem 0 0.2rem;
+  font-family: var(--hg-serif);
+  font-size: 1.22rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.section {
+  margin-top: 2.5rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--hg-line);
+}
+
+.sectionTitle {
+  margin: 0 0 0.9rem;
+  font-family: var(--hg-serif);
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.lede {
+  max-width: 38rem;
+  margin: -0.2rem 0 1rem;
+  color: var(--hg-ink-soft);
+}
+
+.rarityGrid,
+.quizGrid,
+.split {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.rarityGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.quizGrid,
+.split {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  align-items: flex-start;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.sheet {
+  padding: 0.85rem 0.85rem 0.2rem;
+  border: 1px solid var(--hg-line);
+  background: #efe8da;
+}
+
+.choice {
+  margin: 0.45rem 0 0;
+  min-height: 1.4em;
+  color: var(--hg-ink-soft);
+}
+
+.quietBlock {
+  max-width: 36rem;
+}
+
+@media (max-width: 860px) {
+  .rarityGrid,
+  .quizGrid,
+  .split {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding-inline: 0.9rem;
+  }
+
+  .rarityGrid,
+  .quizGrid,
+  .split {
+    grid-template-columns: 1fr;
+  }
+}

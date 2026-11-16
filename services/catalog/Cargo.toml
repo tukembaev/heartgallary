@@ -1,0 +1,19 @@
+[package]
+name = "heartgallery-catalog"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Fetch public-domain paintings and write the Heart Gallery catalog seed"
+license = "MIT"
+
+# This crate is its own workspace root so a parent manifest does not absorb it.
+[workspace]
+
+[dependencies]
+anyhow = "1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls", "gzip"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time"] }
+tokio-postgres = "0.7"
+uuid = { version = "1", features = ["v5"] }

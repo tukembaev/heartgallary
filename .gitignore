@@ -1,0 +1,7 @@
+target
+node_modules
+dist
+dev-dist
+.env
+data/images
+data/raw

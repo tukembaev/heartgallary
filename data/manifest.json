@@ -1,0 +1,3831 @@
+{
+  "artworks": 105,
+  "by_genre": {
+    "baroque": 13,
+    "dutch-golden-age": 13,
+    "impressionism": 16,
+    "post-impressionism": 13,
+    "realism": 12,
+    "renaissance": 13,
+    "rococo": 12,
+    "romanticism": 13
+  },
+  "by_rarity": {
+    "common": 63,
+    "epic": 11,
+    "legendary": 3,
+    "rare": 28
+  },
+  "catalog_version": "2026-11-13",
+  "daily_challenges": 30,
+  "image_bytes": 110165328,
+  "large_images": 103,
+  "museums": [
+    {
+      "candidates": 220,
+      "err": 0,
+      "fatal": null,
+      "notes": [],
+      "ok": 102,
+      "slug": "aic"
+    },
+    {
+      "candidates": 148,
+      "err": 0,
+      "fatal": null,
+      "notes": [],
+      "ok": 99,
+      "slug": "cleveland"
+    },
+    {
+      "candidates": 48,
+      "err": 3,
+      "fatal": null,
+      "notes": [
+        "met object 941909: HTTP 404 Not Found for https://collectionapi.metmuseum.org/public/collection/v1/objects/941909: {\"message\":\"Not a valid object\"}\n",
+        "met object 438382: HTTP 404 Not Found for https://collectionapi.metmuseum.org/public/collection/v1/objects/438382: {\"message\":\"Not a valid object\"}\n",
+        "met object 442489: HTTP 404 Not Found for https://collectionapi.metmuseum.org/public/collection/v1/objects/442489: {\"message\":\"Not a valid object\"}\n"
+      ],
+      "ok": 187,
+      "slug": "met"
+    }
+  ],
+  "notes": [],
+  "rows": [
+    {
+      "artist_en": "Albert Bierstadt",
+      "artist_ru": "\u0410\u043b\u044c\u0431\u0435\u0440\u0442 \u0411\u0438\u0440\u0448\u0442\u0430\u0434\u0442",
+      "fame_score": 2,
+      "genre": "romanticism",
+      "id": "0942a1a4-4a53-5267-a229-ef9f67a821b9",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/0942a1a4-4a53-5267-a229-ef9f67a821b9/thumb.jpg",
+          "role": "thumb",
+          "width": 326
+        },
+        {
+          "height": 1200,
+          "path": "images/0942a1a4-4a53-5267-a229-ef9f67a821b9/medium.jpg",
+          "role": "medium",
+          "width": 977
+        },
+        {
+          "height": 2071,
+          "path": "images/0942a1a4-4a53-5267-a229-ef9f67a821b9/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "146701",
+      "rarity": "rare",
+      "source_url": "https://www.artic.edu/artworks/146701",
+      "title_en": "Mountain Brook",
+      "title_ru": "Mountain Brook",
+      "year_end": 1863,
+      "year_start": 1863
+    },
+    {
+      "artist_en": "Pierre-Auguste Renoir",
+      "artist_ru": "\u041f\u044c\u0435\u0440 \u041e\u0433\u044e\u0441\u0442 \u0420\u0435\u043d\u0443\u0430\u0440",
+      "fame_score": 3,
+      "genre": "impressionism",
+      "id": "094f0999-8f78-5103-98ab-f5fd7c8dac7e",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/094f0999-8f78-5103-98ab-f5fd7c8dac7e/thumb.jpg",
+          "role": "thumb",
+          "width": 320
+        },
+        {
+          "height": 1200,
+          "path": "images/094f0999-8f78-5103-98ab-f5fd7c8dac7e/medium.jpg",
+          "role": "medium",
+          "width": 960
+        },
+        {
+          "height": 2400,
+          "path": "images/094f0999-8f78-5103-98ab-f5fd7c8dac7e/large.jpg",
+          "role": "large",
+          "width": 1921
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "459110",
+      "rarity": "rare",
+      "source_url": "https://www.metmuseum.org/art/collection/search/459110",
+      "title_en": "Young Girl Bathing",
+      "title_ru": "Young Girl Bathing",
+      "year_end": 1892,
+      "year_start": 1892
+    },
+    {
+      "artist_en": "Johannes Vermeer",
+      "artist_ru": "\u042f\u043d \u0412\u0435\u0440\u043c\u0435\u0435\u0440",
+      "fame_score": 23,
+      "genre": "dutch-golden-age",
+      "id": "0a0d40ca-083a-5940-8bab-676bb26db853",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/0a0d40ca-083a-5940-8bab-676bb26db853/thumb.jpg",
+          "role": "thumb",
+          "width": 356
+        },
+        {
+          "height": 1200,
+          "path": "images/0a0d40ca-083a-5940-8bab-676bb26db853/medium.jpg",
+          "role": "medium",
+          "width": 1067
+        },
+        {
+          "height": 2400,
+          "path": "images/0a0d40ca-083a-5940-8bab-676bb26db853/large.jpg",
+          "role": "large",
+          "width": 2134
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437881",
+      "rarity": "legendary",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437881",
+      "title_en": "Young Woman with a Water Pitcher",
+      "title_ru": "\u041c\u043e\u043b\u043e\u0434\u0430\u044f \u0436\u0435\u043d\u0449\u0438\u043d\u0430 \u0441 \u043a\u0443\u0432\u0448\u0438\u043d\u043e\u043c \u0432\u043e\u0434\u044b",
+      "year_end": 1667,
+      "year_start": 1657
+    },
+    {
+      "artist_en": "J. M. W. Turner",
+      "artist_ru": "\u0423\u0438\u043b\u044c\u044f\u043c \u0422\u0451\u0440\u043d\u0435\u0440",
+      "fame_score": 4,
+      "genre": "romanticism",
+      "id": "0ba5b0fe-1ec5-5023-b9b0-82a2ecf0b680",
+      "images": [
+        {
+          "height": 297,
+          "path": "images/0ba5b0fe-1ec5-5023-b9b0-82a2ecf0b680/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 891,
+          "path": "images/0ba5b0fe-1ec5-5023-b9b0-82a2ecf0b680/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1782,
+          "path": "images/0ba5b0fe-1ec5-5023-b9b0-82a2ecf0b680/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "122351",
+      "rarity": "epic",
+      "source_url": "https://clevelandart.org/art/1942.647",
+      "title_en": "The Burning of the Houses of Lords and Commons, 16 October 1834",
+      "title_ru": "The Burning of the Houses of Lords and Commons, 16 October 1834",
+      "year_end": 1835,
+      "year_start": 1835
+    },
+    {
+      "artist_en": "Francisco de Zurbar\u00e1n",
+      "artist_ru": "\u0424\u0440\u0430\u043d\u0441\u0438\u0441\u043a\u043e \u0434\u0435 \u0421\u0443\u0440\u0431\u0430\u0440\u0430\u043d",
+      "fame_score": 4,
+      "genre": "baroque",
+      "id": "0e3e9e66-5e99-5627-acec-60caaab1d0e7",
+      "images": [
+        {
+          "height": 297,
+          "path": "images/0e3e9e66-5e99-5627-acec-60caaab1d0e7/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 891,
+          "path": "images/0e3e9e66-5e99-5627-acec-60caaab1d0e7/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1782,
+          "path": "images/0e3e9e66-5e99-5627-acec-60caaab1d0e7/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "136217",
+      "rarity": "epic",
+      "source_url": "https://clevelandart.org/art/1960.117",
+      "title_en": "Christ and the Virgin in the House at Nazareth",
+      "title_ru": "Christ and the Virgin in the House at Nazareth",
+      "year_end": 1645,
+      "year_start": 1635
+    },
+    {
+      "artist_en": "Nicolas Lancret",
+      "artist_ru": "\u041d\u0438\u043a\u043e\u043b\u0430 \u041b\u0430\u043d\u043a\u0440\u0435",
+      "fame_score": 2,
+      "genre": "rococo",
+      "id": "131a1bef-55c5-5eb1-8f31-67fe93f13051",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/131a1bef-55c5-5eb1-8f31-67fe93f13051/thumb.jpg",
+          "role": "thumb",
+          "width": 288
+        },
+        {
+          "height": 1169,
+          "path": "images/131a1bef-55c5-5eb1-8f31-67fe93f13051/medium.jpg",
+          "role": "medium",
+          "width": 843
+        },
+        {
+          "height": 1169,
+          "path": "images/131a1bef-55c5-5eb1-8f31-67fe93f13051/large.jpg",
+          "role": "large",
+          "width": 843
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "64007",
+      "rarity": "rare",
+      "source_url": "https://www.artic.edu/artworks/64007",
+      "title_en": "The Beautiful Greek Woman",
+      "title_ru": "The Beautiful Greek Woman",
+      "year_end": 1736,
+      "year_start": 1731
+    },
+    {
+      "artist_en": "Paul Gauguin",
+      "artist_ru": "\u041f\u043e\u043b\u044c \u0413\u043e\u0433\u0435\u043d",
+      "fame_score": 15,
+      "genre": "post-impressionism",
+      "id": "1526b2a8-f358-5f7f-afd6-a38fb495c6cb",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/1526b2a8-f358-5f7f-afd6-a38fb495c6cb/thumb.jpg",
+          "role": "thumb",
+          "width": 315
+        },
+        {
+          "height": 1200,
+          "path": "images/1526b2a8-f358-5f7f-afd6-a38fb495c6cb/medium.jpg",
+          "role": "medium",
+          "width": 944
+        },
+        {
+          "height": 2400,
+          "path": "images/1526b2a8-f358-5f7f-afd6-a38fb495c6cb/large.jpg",
+          "role": "large",
+          "width": 1888
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "438821",
+      "rarity": "epic",
+      "source_url": "https://www.metmuseum.org/art/collection/search/438821",
+      "title_en": "Ia Orana Maria (Hail Mary)",
+      "title_ru": "\u0410\u0432\u0435 \u041c\u0430\u0440\u0438\u044f (La Orana Maria)",
+      "year_end": 1891,
+      "year_start": 1891
+    },
+    {
+      "artist_en": "Georges de La Tour",
+      "artist_ru": "\u0416\u043e\u0440\u0436 \u0434\u0435 \u041b\u0430 \u0422\u0443\u0440",
+      "fame_score": 4,
+      "genre": "baroque",
+      "id": "169c877a-4acd-5c5c-ab80-174816f771ca",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/169c877a-4acd-5c5c-ab80-174816f771ca/thumb.jpg",
+          "role": "thumb",
+          "width": 326
+        },
+        {
+          "height": 1200,
+          "path": "images/169c877a-4acd-5c5c-ab80-174816f771ca/medium.jpg",
+          "role": "medium",
+          "width": 977
+        },
+        {
+          "height": 2400,
+          "path": "images/169c877a-4acd-5c5c-ab80-174816f771ca/large.jpg",
+          "role": "large",
+          "width": 1955
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "128842",
+      "rarity": "epic",
+      "source_url": "https://clevelandart.org/art/1951.454",
+      "title_en": "Saint Peter Repentant",
+      "title_ru": "Saint Peter Repentant",
+      "year_end": 1645,
+      "year_start": 1645
+    },
+    {
+      "artist_en": "\u00c9douard Manet",
+      "artist_ru": "\u042d\u0434\u0443\u0430\u0440\u0434 \u041c\u0430\u043d\u0435",
+      "fame_score": 0,
+      "genre": "impressionism",
+      "id": "19650557-0390-517a-ba37-4539bedfdc5b",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/19650557-0390-517a-ba37-4539bedfdc5b/thumb.jpg",
+          "role": "thumb",
+          "width": 315
+        },
+        {
+          "height": 624,
+          "path": "images/19650557-0390-517a-ba37-4539bedfdc5b/medium.jpg",
+          "role": "medium",
+          "width": 491
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436957",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436957",
+      "title_en": "Madame Edouard Manet (Suzanne Leenhoff, 1829\u20131906)",
+      "title_ru": "Madame Edouard Manet (Suzanne Leenhoff, 1829\u20131906)",
+      "year_end": 1876,
+      "year_start": 1870
+    },
+    {
+      "artist_en": "Anthony van Dyck",
+      "artist_ru": "\u0410\u043d\u0442\u043e\u043d\u0438\u0441 \u0432\u0430\u043d \u0414\u0435\u0439\u043a",
+      "fame_score": 2,
+      "genre": "baroque",
+      "id": "1a6b094e-c4c0-5f0d-8ec9-5a2173c535e6",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/1a6b094e-c4c0-5f0d-8ec9-5a2173c535e6/thumb.jpg",
+          "role": "thumb",
+          "width": 266
+        },
+        {
+          "height": 1200,
+          "path": "images/1a6b094e-c4c0-5f0d-8ec9-5a2173c535e6/medium.jpg",
+          "role": "medium",
+          "width": 799
+        },
+        {
+          "height": 2400,
+          "path": "images/1a6b094e-c4c0-5f0d-8ec9-5a2173c535e6/large.jpg",
+          "role": "large",
+          "width": 1599
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "131819",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1954.392",
+      "title_en": "A Genoese Lady with Her Child",
+      "title_ru": "A Genoese Lady with Her Child",
+      "year_end": 1625,
+      "year_start": 1623
+    },
+    {
+      "artist_en": "Sandro Botticelli",
+      "artist_ru": "\u0421\u0430\u043d\u0434\u0440\u043e \u0411\u043e\u0442\u0442\u0438\u0447\u0435\u043b\u043b\u0438",
+      "fame_score": 2,
+      "genre": "renaissance",
+      "id": "1c2331fc-dab6-58b1-adb6-afd38a17b2d6",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/1c2331fc-dab6-58b1-adb6-afd38a17b2d6/thumb.jpg",
+          "role": "thumb",
+          "width": 275
+        },
+        {
+          "height": 1200,
+          "path": "images/1c2331fc-dab6-58b1-adb6-afd38a17b2d6/medium.jpg",
+          "role": "medium",
+          "width": 826
+        },
+        {
+          "height": 2400,
+          "path": "images/1c2331fc-dab6-58b1-adb6-afd38a17b2d6/large.jpg",
+          "role": "large",
+          "width": 1652
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "80530",
+      "rarity": "rare",
+      "source_url": "https://www.artic.edu/artworks/80530",
+      "title_en": "Virgin and Child with an Angel",
+      "title_ru": "Virgin and Child with an Angel",
+      "year_end": 1485,
+      "year_start": 1475
+    },
+    {
+      "artist_en": "Vincent van Gogh",
+      "artist_ru": "\u0412\u0438\u043d\u0441\u0435\u043d\u0442 \u0412\u0430\u043d \u0413\u043e\u0433",
+      "fame_score": 1,
+      "genre": "post-impressionism",
+      "id": "1d66cf0f-207b-54e8-a72e-28e41e00ab36",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/1d66cf0f-207b-54e8-a72e-28e41e00ab36/thumb.jpg",
+          "role": "thumb",
+          "width": 349
+        },
+        {
+          "height": 1200,
+          "path": "images/1d66cf0f-207b-54e8-a72e-28e41e00ab36/medium.jpg",
+          "role": "medium",
+          "width": 1047
+        },
+        {
+          "height": 2400,
+          "path": "images/1d66cf0f-207b-54e8-a72e-28e41e00ab36/large.jpg",
+          "role": "large",
+          "width": 2094
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436531",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436531",
+      "title_en": "Peasant Woman Cooking by a Fireplace",
+      "title_ru": "Peasant Woman Cooking by a Fireplace",
+      "year_end": 1885,
+      "year_start": 1885
+    },
+    {
+      "artist_en": "Annibale Carracci",
+      "artist_ru": "\u0410\u043d\u043d\u0438\u0431\u0430\u043b\u0435 \u041a\u0430\u0440\u0440\u0430\u0447\u0447\u0438",
+      "fame_score": 2,
+      "genre": "baroque",
+      "id": "1ef5c5af-cb14-51f2-84a2-c696e9cf3c0f",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/1ef5c5af-cb14-51f2-84a2-c696e9cf3c0f/thumb.jpg",
+          "role": "thumb",
+          "width": 312
+        },
+        {
+          "height": 1200,
+          "path": "images/1ef5c5af-cb14-51f2-84a2-c696e9cf3c0f/medium.jpg",
+          "role": "medium",
+          "width": 935
+        },
+        {
+          "height": 2400,
+          "path": "images/1ef5c5af-cb14-51f2-84a2-c696e9cf3c0f/large.jpg",
+          "role": "large",
+          "width": 1871
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "157501",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1994.4",
+      "title_en": "Boy Drinking",
+      "title_ru": "Boy Drinking",
+      "year_end": 1589,
+      "year_start": 1578
+    },
+    {
+      "artist_en": "J. M. W. Turner",
+      "artist_ru": "\u0423\u0438\u043b\u044c\u044f\u043c \u0422\u0451\u0440\u043d\u0435\u0440",
+      "fame_score": 4,
+      "genre": "romanticism",
+      "id": "1ff02441-c5f9-51bc-8224-334867d03c16",
+      "images": [
+        {
+          "height": 300,
+          "path": "images/1ff02441-c5f9-51bc-8224-334867d03c16/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 900,
+          "path": "images/1ff02441-c5f9-51bc-8224-334867d03c16/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1799,
+          "path": "images/1ff02441-c5f9-51bc-8224-334867d03c16/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437854",
+      "rarity": "epic",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437854",
+      "title_en": "Whalers",
+      "title_ru": "\u041a\u0438\u0442\u043e\u0431\u043e\u0439\u043d\u043e\u0435 \u0441\u0443\u0434\u043d\u043e",
+      "year_end": 1850,
+      "year_start": 1840
+    },
+    {
+      "artist_en": "Gerard David",
+      "artist_ru": "\u0413\u0435\u0440\u0430\u0440\u0434 \u0414\u0430\u0432\u0438\u0434",
+      "fame_score": 2,
+      "genre": "renaissance",
+      "id": "207ba3a8-7ef2-569f-b1a0-4899a89d0cbb",
+      "images": [
+        {
+          "height": 346,
+          "path": "images/207ba3a8-7ef2-569f-b1a0-4899a89d0cbb/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 1039,
+          "path": "images/207ba3a8-7ef2-569f-b1a0-4899a89d0cbb/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1460,
+          "path": "images/207ba3a8-7ef2-569f-b1a0-4899a89d0cbb/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "16261",
+      "rarity": "rare",
+      "source_url": "https://www.artic.edu/artworks/16261",
+      "title_en": "Lamentation over the Body of Christ",
+      "title_ru": "Lamentation over the Body of Christ",
+      "year_end": 1500,
+      "year_start": 1500
+    },
+    {
+      "artist_en": "Correggio",
+      "artist_ru": "\u041a\u043e\u0440\u0440\u0435\u0434\u0436\u043e",
+      "fame_score": 2,
+      "genre": "renaissance",
+      "id": "216d3202-37a6-5f06-8182-a84492c02490",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/216d3202-37a6-5f06-8182-a84492c02490/thumb.jpg",
+          "role": "thumb",
+          "width": 312
+        },
+        {
+          "height": 1200,
+          "path": "images/216d3202-37a6-5f06-8182-a84492c02490/medium.jpg",
+          "role": "medium",
+          "width": 935
+        },
+        {
+          "height": 2165,
+          "path": "images/216d3202-37a6-5f06-8182-a84492c02490/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "23972",
+      "rarity": "rare",
+      "source_url": "https://www.artic.edu/artworks/23972",
+      "title_en": "Virgin and Child with the Young Saint John the Baptist",
+      "title_ru": "Virgin and Child with the Young Saint John the Baptist",
+      "year_end": 1520,
+      "year_start": 1510
+    },
+    {
+      "artist_en": "Jean-Honor\u00e9 Fragonard",
+      "artist_ru": "\u0416\u0430\u043d \u041e\u043d\u043e\u0440\u0435 \u0424\u0440\u0430\u0433\u043e\u043d\u0430\u0440",
+      "fame_score": 0,
+      "genre": "rococo",
+      "id": "25c11373-e0e6-51f1-978b-62b40132feec",
+      "images": [
+        {
+          "height": 331,
+          "path": "images/25c11373-e0e6-51f1-978b-62b40132feec/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 993,
+          "path": "images/25c11373-e0e6-51f1-978b-62b40132feec/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1987,
+          "path": "images/25c11373-e0e6-51f1-978b-62b40132feec/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436321",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436321",
+      "title_en": "Roman Interior",
+      "title_ru": "Roman Interior",
+      "year_end": 1765,
+      "year_start": 1755
+    },
+    {
+      "artist_en": "Camille Pissarro",
+      "artist_ru": "\u041a\u0430\u043c\u0438\u043b\u044c \u0416\u0430\u043a\u043e\u0431 \u041f\u0438\u0441\u0441\u0430\u0440\u0440\u043e",
+      "fame_score": 2,
+      "genre": "impressionism",
+      "id": "2664404e-5292-549f-9f49-6d6395b7bb20",
+      "images": [
+        {
+          "height": 332,
+          "path": "images/2664404e-5292-549f-9f49-6d6395b7bb20/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 996,
+          "path": "images/2664404e-5292-549f-9f49-6d6395b7bb20/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1991,
+          "path": "images/2664404e-5292-549f-9f49-6d6395b7bb20/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437302",
+      "rarity": "rare",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437302",
+      "title_en": "Barges at Pontoise",
+      "title_ru": "Barges at Pontoise",
+      "year_end": 1876,
+      "year_start": 1876
+    },
+    {
+      "artist_en": "Titian",
+      "artist_ru": "\u0422\u0438\u0446\u0438\u0430\u043d",
+      "fame_score": 4,
+      "genre": "renaissance",
+      "id": "2df0a05a-8c1c-5315-93ab-21c1cd994583",
+      "images": [
+        {
+          "height": 323,
+          "path": "images/2df0a05a-8c1c-5315-93ab-21c1cd994583/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 970,
+          "path": "images/2df0a05a-8c1c-5315-93ab-21c1cd994583/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1940,
+          "path": "images/2df0a05a-8c1c-5315-93ab-21c1cd994583/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437826",
+      "rarity": "rare",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437826",
+      "title_en": "Venus and Adonis",
+      "title_ru": "\u0412\u0435\u043d\u0435\u0440\u0430 \u0438 \u0410\u0434\u043e\u043d\u0438\u0441",
+      "year_end": 1559,
+      "year_start": 1550
+    },
+    {
+      "artist_en": "Vincent van Gogh",
+      "artist_ru": "\u0412\u0438\u043d\u0441\u0435\u043d\u0442 \u0412\u0430\u043d \u0413\u043e\u0433",
+      "fame_score": 6,
+      "genre": "post-impressionism",
+      "id": "2ebba2c8-f951-5dbf-a5e5-fed013a34d39",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/2ebba2c8-f951-5dbf-a5e5-fed013a34d39/thumb.jpg",
+          "role": "thumb",
+          "width": 321
+        },
+        {
+          "height": 1200,
+          "path": "images/2ebba2c8-f951-5dbf-a5e5-fed013a34d39/medium.jpg",
+          "role": "medium",
+          "width": 963
+        },
+        {
+          "height": 2400,
+          "path": "images/2ebba2c8-f951-5dbf-a5e5-fed013a34d39/large.jpg",
+          "role": "large",
+          "width": 1927
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "459123",
+      "rarity": "epic",
+      "source_url": "https://www.metmuseum.org/art/collection/search/459123",
+      "title_en": "Madame Roulin and Her Baby",
+      "title_ru": "Madame Roulin and Her Baby",
+      "year_end": 1888,
+      "year_start": 1888
+    },
+    {
+      "artist_en": "Claude Lorrain",
+      "artist_ru": "\u041a\u043b\u043e\u0434 \u041b\u043e\u0440\u0440\u0435\u043d",
+      "fame_score": 2,
+      "genre": "baroque",
+      "id": "2fd66c85-eb39-505a-b928-a1e6e9ac42ac",
+      "images": [
+        {
+          "height": 313,
+          "path": "images/2fd66c85-eb39-505a-b928-a1e6e9ac42ac/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 939,
+          "path": "images/2fd66c85-eb39-505a-b928-a1e6e9ac42ac/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1319,
+          "path": "images/2fd66c85-eb39-505a-b928-a1e6e9ac42ac/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "43145",
+      "rarity": "rare",
+      "source_url": "https://www.artic.edu/artworks/43145",
+      "title_en": "View of Delphi with a Procession",
+      "title_ru": "View of Delphi with a Procession",
+      "year_end": 1673,
+      "year_start": 1673
+    },
+    {
+      "artist_en": "Th\u00e9odore G\u00e9ricault",
+      "artist_ru": "\u0422\u0435\u043e\u0434\u043e\u0440 \u0416\u0435\u0440\u0438\u043a\u043e",
+      "fame_score": 2,
+      "genre": "romanticism",
+      "id": "358483d0-10cf-5ec3-8b6d-94a8edb98382",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/358483d0-10cf-5ec3-8b6d-94a8edb98382/thumb.jpg",
+          "role": "thumb",
+          "width": 370
+        },
+        {
+          "height": 1200,
+          "path": "images/358483d0-10cf-5ec3-8b6d-94a8edb98382/medium.jpg",
+          "role": "medium",
+          "width": 1110
+        },
+        {
+          "height": 1823,
+          "path": "images/358483d0-10cf-5ec3-8b6d-94a8edb98382/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "119264",
+      "rarity": "rare",
+      "source_url": "https://www.artic.edu/artworks/119264",
+      "title_en": "Head of a Guillotined Man",
+      "title_ru": "Head of a Guillotined Man",
+      "year_end": 1818,
+      "year_start": 1818
+    },
+    {
+      "artist_en": "Paulus Potter",
+      "artist_ru": "\u041f\u0430\u0443\u043b\u044e\u0441 \u041f\u043e\u0442\u0442\u0435\u0440",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "362230e4-e681-5eb1-9c03-f65ec07828a3",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/362230e4-e681-5eb1-9c03-f65ec07828a3/thumb.jpg",
+          "role": "thumb",
+          "width": 301
+        },
+        {
+          "height": 1200,
+          "path": "images/362230e4-e681-5eb1-9c03-f65ec07828a3/medium.jpg",
+          "role": "medium",
+          "width": 903
+        },
+        {
+          "height": 2240,
+          "path": "images/362230e4-e681-5eb1-9c03-f65ec07828a3/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "146953",
+      "rarity": "rare",
+      "source_url": "https://www.artic.edu/artworks/146953",
+      "title_en": "Two Cows and a Young Bull beside a Fence in a Meadow",
+      "title_ru": "Two Cows and a Young Bull beside a Fence in a Meadow",
+      "year_end": 1647,
+      "year_start": 1647
+    },
+    {
+      "artist_en": "Jean-Honor\u00e9 Fragonard",
+      "artist_ru": "\u0416\u0430\u043d \u041e\u043d\u043e\u0440\u0435 \u0424\u0440\u0430\u0433\u043e\u043d\u0430\u0440",
+      "fame_score": 2,
+      "genre": "rococo",
+      "id": "36fc48fd-4c29-5d0f-a2b8-9fe97a75c9aa",
+      "images": [
+        {
+          "height": 304,
+          "path": "images/36fc48fd-4c29-5d0f-a2b8-9fe97a75c9aa/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 913,
+          "path": "images/36fc48fd-4c29-5d0f-a2b8-9fe97a75c9aa/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1826,
+          "path": "images/36fc48fd-4c29-5d0f-a2b8-9fe97a75c9aa/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436325",
+      "rarity": "rare",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436325",
+      "title_en": "The Stolen Kiss",
+      "title_ru": "The Stolen Kiss",
+      "year_end": 1765,
+      "year_start": 1755
+    },
+    {
+      "artist_en": "Claude Monet",
+      "artist_ru": "\u041a\u043b\u043e\u0434 \u041c\u043e\u043d\u0435",
+      "fame_score": 2,
+      "genre": "impressionism",
+      "id": "37a1d3c0-f1d1-5869-990b-669f214c5a07",
+      "images": [
+        {
+          "height": 320,
+          "path": "images/37a1d3c0-f1d1-5869-990b-669f214c5a07/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 961,
+          "path": "images/37a1d3c0-f1d1-5869-990b-669f214c5a07/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1350,
+          "path": "images/37a1d3c0-f1d1-5869-990b-669f214c5a07/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "14620",
+      "rarity": "rare",
+      "source_url": "https://www.artic.edu/artworks/14620",
+      "title_en": "Cliff Walk at Pourville",
+      "title_ru": "Cliff Walk at Pourville",
+      "year_end": 1882,
+      "year_start": 1882
+    },
+    {
+      "artist_en": "Georges Seurat",
+      "artist_ru": "\u0416\u043e\u0440\u0436-\u041f\u044c\u0435\u0440 \u0421\u0451\u0440\u0430",
+      "fame_score": 2,
+      "genre": "post-impressionism",
+      "id": "3956fd19-700a-5562-a311-39ef234f23c5",
+      "images": [
+        {
+          "height": 268,
+          "path": "images/3956fd19-700a-5562-a311-39ef234f23c5/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 804,
+          "path": "images/3956fd19-700a-5562-a311-39ef234f23c5/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1130,
+          "path": "images/3956fd19-700a-5562-a311-39ef234f23c5/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "27992",
+      "rarity": "rare",
+      "source_url": "https://www.artic.edu/artworks/27992",
+      "title_en": "A Sunday on La Grande Jatte \u2014 1884",
+      "title_ru": "A Sunday on La Grande Jatte \u2014 1884",
+      "year_end": 1888,
+      "year_start": 1884
+    },
+    {
+      "artist_en": "Gustave Caillebotte",
+      "artist_ru": "\u0413\u044e\u0441\u0442\u0430\u0432 \u041a\u0430\u0439\u0431\u043e\u0442\u0442",
+      "fame_score": 2,
+      "genre": "impressionism",
+      "id": "39df0738-347a-5a78-9d03-1fde300d8a0a",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/39df0738-347a-5a78-9d03-1fde300d8a0a/thumb.jpg",
+          "role": "thumb",
+          "width": 296
+        },
+        {
+          "height": 1141,
+          "path": "images/39df0738-347a-5a78-9d03-1fde300d8a0a/medium.jpg",
+          "role": "medium",
+          "width": 843
+        },
+        {
+          "height": 1141,
+          "path": "images/39df0738-347a-5a78-9d03-1fde300d8a0a/large.jpg",
+          "role": "large",
+          "width": 843
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "154121",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/154121",
+      "title_en": "Calf's Head and Ox Tongue",
+      "title_ru": "Calf's Head and Ox Tongue",
+      "year_end": 1887,
+      "year_start": 1877
+    },
+    {
+      "artist_en": "Lucas Cranach the Elder",
+      "artist_ru": "\u041b\u0443\u043a\u0430\u0441 \u041a\u0440\u0430\u043d\u0430\u0445 \u0421\u0442\u0430\u0440\u0448\u0438\u0439",
+      "fame_score": 4,
+      "genre": "renaissance",
+      "id": "39eb9639-e79a-5862-8c75-bb15861f1a93",
+      "images": [
+        {
+          "height": 274,
+          "path": "images/39eb9639-e79a-5862-8c75-bb15861f1a93/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 823,
+          "path": "images/39eb9639-e79a-5862-8c75-bb15861f1a93/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1646,
+          "path": "images/39eb9639-e79a-5862-8c75-bb15861f1a93/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "135428",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1958.425",
+      "title_en": "Hunting near Hartenfels Castle",
+      "title_ru": "Hunting near Hartenfels Castle",
+      "year_end": 1540,
+      "year_start": 1540
+    },
+    {
+      "artist_en": "Jean-Marc Nattier",
+      "artist_ru": "\u0416\u0430\u043d-\u041c\u0430\u0440\u043a \u041d\u0430\u0442\u0442\u044c\u0435",
+      "fame_score": 2,
+      "genre": "rococo",
+      "id": "3c1e8593-31ed-5eb7-a0c0-f9f9583bf9c7",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/3c1e8593-31ed-5eb7-a0c0-f9f9583bf9c7/thumb.jpg",
+          "role": "thumb",
+          "width": 322
+        },
+        {
+          "height": 1200,
+          "path": "images/3c1e8593-31ed-5eb7-a0c0-f9f9583bf9c7/medium.jpg",
+          "role": "medium",
+          "width": 966
+        },
+        {
+          "height": 2400,
+          "path": "images/3c1e8593-31ed-5eb7-a0c0-f9f9583bf9c7/large.jpg",
+          "role": "large",
+          "width": 1932
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "122347",
+      "rarity": "common",
+      "source_url": "https://clevelandart.org/art/1942.643",
+      "title_en": "Portrait of a Woman as Diana",
+      "title_ru": "Portrait of a Woman as Diana",
+      "year_end": 1752,
+      "year_start": 1752
+    },
+    {
+      "artist_en": "Frederic Edwin Church",
+      "artist_ru": "\u0424\u0440\u0435\u0434\u0435\u0440\u0438\u043a \u042d\u0434\u0432\u0438\u043d \u0427\u0451\u0440\u0447",
+      "fame_score": 4,
+      "genre": "romanticism",
+      "id": "3d9ecbd4-e89c-57a8-adb0-ecb7af7bab5a",
+      "images": [
+        {
+          "height": 250,
+          "path": "images/3d9ecbd4-e89c-57a8-adb0-ecb7af7bab5a/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 749,
+          "path": "images/3d9ecbd4-e89c-57a8-adb0-ecb7af7bab5a/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1499,
+          "path": "images/3d9ecbd4-e89c-57a8-adb0-ecb7af7bab5a/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "141639",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1965.233",
+      "title_en": "Twilight in the Wilderness",
+      "title_ru": "Twilight in the Wilderness",
+      "year_end": 1860,
+      "year_start": 1860
+    },
+    {
+      "artist_en": "Jean-Fran\u00e7ois Millet",
+      "artist_ru": "\u0416\u0430\u043d-\u0424\u0440\u0430\u043d\u0441\u0443\u0430 \u041c\u0438\u043b\u043b\u0435",
+      "fame_score": 0,
+      "genre": "realism",
+      "id": "3ea2f46b-c3ee-5065-8b3d-56ec398fd937",
+      "images": [
+        {
+          "height": 326,
+          "path": "images/3ea2f46b-c3ee-5065-8b3d-56ec398fd937/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 978,
+          "path": "images/3ea2f46b-c3ee-5065-8b3d-56ec398fd937/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1956,
+          "path": "images/3ea2f46b-c3ee-5065-8b3d-56ec398fd937/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437094",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437094",
+      "title_en": "Autumn Landscape with a Flock of Turkeys",
+      "title_ru": "Autumn Landscape with a Flock of Turkeys",
+      "year_end": 1873,
+      "year_start": 1872
+    },
+    {
+      "artist_en": "Childe Hassam",
+      "artist_ru": "\u0427\u0430\u0439\u043b\u044c\u0434 \u0413\u0430\u0441\u0441\u0430\u043c",
+      "fame_score": 2,
+      "genre": "impressionism",
+      "id": "45f3f629-7253-56db-a2a1-3e04dccfa824",
+      "images": [
+        {
+          "height": 287,
+          "path": "images/45f3f629-7253-56db-a2a1-3e04dccfa824/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 860,
+          "path": "images/45f3f629-7253-56db-a2a1-3e04dccfa824/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1209,
+          "path": "images/45f3f629-7253-56db-a2a1-3e04dccfa824/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "105462",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/105462",
+      "title_en": "The Little Pond, Appledore",
+      "title_ru": "The Little Pond, Appledore",
+      "year_end": 1890,
+      "year_start": 1890
+    },
+    {
+      "artist_en": "John Constable",
+      "artist_ru": "\u0414\u0436\u043e\u043d \u041a\u043e\u043d\u0441\u0442\u0435\u0431\u043b",
+      "fame_score": 2,
+      "genre": "romanticism",
+      "id": "4864549e-5641-518e-8d3e-89755687a9a4",
+      "images": [
+        {
+          "height": 294,
+          "path": "images/4864549e-5641-518e-8d3e-89755687a9a4/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 883,
+          "path": "images/4864549e-5641-518e-8d3e-89755687a9a4/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1241,
+          "path": "images/4864549e-5641-518e-8d3e-89755687a9a4/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "4758",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/4758",
+      "title_en": "Stoke-by-Nayland",
+      "title_ru": "Stoke-by-Nayland",
+      "year_end": 1836,
+      "year_start": 1836
+    },
+    {
+      "artist_en": "Jacob Jordaens",
+      "artist_ru": "\u042f\u043a\u043e\u0431 \u0419\u043e\u0440\u0434\u0430\u043d\u0441",
+      "fame_score": 2,
+      "genre": "baroque",
+      "id": "49309390-5df1-5a81-aec4-ac7d25b9dcf9",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/49309390-5df1-5a81-aec4-ac7d25b9dcf9/thumb.jpg",
+          "role": "thumb",
+          "width": 307
+        },
+        {
+          "height": 1200,
+          "path": "images/49309390-5df1-5a81-aec4-ac7d25b9dcf9/medium.jpg",
+          "role": "medium",
+          "width": 920
+        },
+        {
+          "height": 2198,
+          "path": "images/49309390-5df1-5a81-aec4-ac7d25b9dcf9/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "111613",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/111613",
+      "title_en": "The Temptation of the Magdalene",
+      "title_ru": "The Temptation of the Magdalene",
+      "year_end": 1622,
+      "year_start": 1611
+    },
+    {
+      "artist_en": "Diego Vel\u00e1zquez",
+      "artist_ru": "\u0414\u0438\u0435\u0433\u043e \u0412\u0435\u043b\u0430\u0441\u043a\u0435\u0441",
+      "fame_score": 17,
+      "genre": "baroque",
+      "id": "4b823165-060b-5b73-8595-a3017cd02b32",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/4b823165-060b-5b73-8595-a3017cd02b32/thumb.jpg",
+          "role": "thumb",
+          "width": 345
+        },
+        {
+          "height": 1200,
+          "path": "images/4b823165-060b-5b73-8595-a3017cd02b32/medium.jpg",
+          "role": "medium",
+          "width": 1036
+        },
+        {
+          "height": 2400,
+          "path": "images/4b823165-060b-5b73-8595-a3017cd02b32/large.jpg",
+          "role": "large",
+          "width": 2073
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437869",
+      "rarity": "epic",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437869",
+      "title_en": "Juan de Pareja (ca. 1608\u20131670)",
+      "title_ru": "\u041f\u043e\u0440\u0442\u0440\u0435\u0442 \u0425\u0443\u0430\u043d\u0430 \u0434\u0435 \u041f\u0430\u0440\u0435\u0445\u0438",
+      "year_end": 1650,
+      "year_start": 1650
+    },
+    {
+      "artist_en": "Paolo Veronese",
+      "artist_ru": "\u041f\u0430\u043e\u043b\u043e \u0412\u0435\u0440\u043e\u043d\u0435\u0437\u0435",
+      "fame_score": 2,
+      "genre": "renaissance",
+      "id": "4bc1e025-e861-5389-b26c-4b6f720e86f7",
+      "images": [
+        {
+          "height": 392,
+          "path": "images/4bc1e025-e861-5389-b26c-4b6f720e86f7/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 1176,
+          "path": "images/4bc1e025-e861-5389-b26c-4b6f720e86f7/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 2351,
+          "path": "images/4bc1e025-e861-5389-b26c-4b6f720e86f7/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "109507",
+      "rarity": "common",
+      "source_url": "https://clevelandart.org/art/1928.16",
+      "title_en": "Portrait of Agostino Barbarigo",
+      "title_ru": "Portrait of Agostino Barbarigo",
+      "year_end": 1581,
+      "year_start": 1571
+    },
+    {
+      "artist_en": "Thomas Gainsborough",
+      "artist_ru": "\u0422\u043e\u043c\u0430\u0441 \u0413\u0435\u0439\u043d\u0441\u0431\u043e\u0440\u043e",
+      "fame_score": 2,
+      "genre": "rococo",
+      "id": "4caab4a3-6b25-528e-9531-0ae8ff98052e",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/4caab4a3-6b25-528e-9531-0ae8ff98052e/thumb.jpg",
+          "role": "thumb",
+          "width": 318
+        },
+        {
+          "height": 1200,
+          "path": "images/4caab4a3-6b25-528e-9531-0ae8ff98052e/medium.jpg",
+          "role": "medium",
+          "width": 954
+        },
+        {
+          "height": 2120,
+          "path": "images/4caab4a3-6b25-528e-9531-0ae8ff98052e/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "105600",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/105600",
+      "title_en": "Sarah Dupont",
+      "title_ru": "Sarah Dupont",
+      "year_end": 1779,
+      "year_start": 1772
+    },
+    {
+      "artist_en": "Gerrit Dou",
+      "artist_ru": "\u0413\u0435\u0440\u0430\u0440\u0434 \u0414\u043e\u0443",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "52841a2e-0e3c-5456-938c-729de4dab217",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/52841a2e-0e3c-5456-938c-729de4dab217/thumb.jpg",
+          "role": "thumb",
+          "width": 300
+        },
+        {
+          "height": 1200,
+          "path": "images/52841a2e-0e3c-5456-938c-729de4dab217/medium.jpg",
+          "role": "medium",
+          "width": 900
+        },
+        {
+          "height": 2400,
+          "path": "images/52841a2e-0e3c-5456-938c-729de4dab217/large.jpg",
+          "role": "large",
+          "width": 1799
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "128365",
+      "rarity": "common",
+      "source_url": "https://clevelandart.org/art/1951.325",
+      "title_en": "A Young Woman",
+      "title_ru": "A Young Woman",
+      "year_end": 1640,
+      "year_start": 1640
+    },
+    {
+      "artist_en": "Winslow Homer",
+      "artist_ru": "\u0423\u0438\u043d\u0441\u043b\u043e\u0443 \u0425\u043e\u043c\u0435\u0440",
+      "fame_score": 0,
+      "genre": "realism",
+      "id": "586d9db8-e5d1-5cb4-b700-1f459d7585a1",
+      "images": [
+        {
+          "height": 249,
+          "path": "images/586d9db8-e5d1-5cb4-b700-1f459d7585a1/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 748,
+          "path": "images/586d9db8-e5d1-5cb4-b700-1f459d7585a1/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1495,
+          "path": "images/586d9db8-e5d1-5cb4-b700-1f459d7585a1/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "11112",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/11112",
+      "title_en": "Camp Fire",
+      "title_ru": "Camp Fire",
+      "year_end": 1880,
+      "year_start": 1880
+    },
+    {
+      "artist_en": "Jacob van Ruisdael",
+      "artist_ru": "\u042f\u043a\u043e\u0431 \u0432\u0430\u043d \u0420\u0451\u0439\u0441\u0434\u0430\u043b",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "59818b98-ea39-544e-a193-5b9525824fd9",
+      "images": [
+        {
+          "height": 306,
+          "path": "images/59818b98-ea39-544e-a193-5b9525824fd9/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 919,
+          "path": "images/59818b98-ea39-544e-a193-5b9525824fd9/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1291,
+          "path": "images/59818b98-ea39-544e-a193-5b9525824fd9/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "60755",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/60755",
+      "title_en": "Landscape with the Ruins of the Castle of Egmond",
+      "title_ru": "Landscape with the Ruins of the Castle of Egmond",
+      "year_end": 1655,
+      "year_start": 1650
+    },
+    {
+      "artist_en": "Camille Corot",
+      "artist_ru": "\u041a\u0430\u043c\u0438\u043b\u044c \u041a\u043e\u0440\u043e",
+      "fame_score": 4,
+      "genre": "realism",
+      "id": "5e3ea5b6-632a-5b47-bdae-d3fea00203ae",
+      "images": [
+        {
+          "height": 287,
+          "path": "images/5e3ea5b6-632a-5b47-bdae-d3fea00203ae/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 860,
+          "path": "images/5e3ea5b6-632a-5b47-bdae-d3fea00203ae/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1721,
+          "path": "images/5e3ea5b6-632a-5b47-bdae-d3fea00203ae/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "140078",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1963.91",
+      "title_en": "La Cervara, the Roman Campagna",
+      "title_ru": "La Cervara, the Roman Campagna",
+      "year_end": 1831,
+      "year_start": 1830
+    },
+    {
+      "artist_en": "Thomas Gainsborough",
+      "artist_ru": "\u0422\u043e\u043c\u0430\u0441 \u0413\u0435\u0439\u043d\u0441\u0431\u043e\u0440\u043e",
+      "fame_score": 2,
+      "genre": "rococo",
+      "id": "62112d33-37e5-54f6-9ea7-ab6e9a7fda5d",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/62112d33-37e5-54f6-9ea7-ab6e9a7fda5d/thumb.jpg",
+          "role": "thumb",
+          "width": 331
+        },
+        {
+          "height": 1200,
+          "path": "images/62112d33-37e5-54f6-9ea7-ab6e9a7fda5d/medium.jpg",
+          "role": "medium",
+          "width": 994
+        },
+        {
+          "height": 2400,
+          "path": "images/62112d33-37e5-54f6-9ea7-ab6e9a7fda5d/large.jpg",
+          "role": "large",
+          "width": 1987
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "124080",
+      "rarity": "common",
+      "source_url": "https://clevelandart.org/art/1944.82",
+      "title_en": "Portrait of Mary Wise",
+      "title_ru": "Portrait of Mary Wise",
+      "year_end": 1774,
+      "year_start": 1773
+    },
+    {
+      "artist_en": "Mary Cassatt",
+      "artist_ru": "\u041c\u044d\u0440\u0438 \u0421\u0442\u0438\u0432\u0435\u043d\u0441\u043e\u043d \u041a\u044d\u0441\u0441\u0435\u0442\u0442",
+      "fame_score": 2,
+      "genre": "impressionism",
+      "id": "65c7fc17-d855-51d7-80bb-329c3659a93d",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/65c7fc17-d855-51d7-80bb-329c3659a93d/thumb.jpg",
+          "role": "thumb",
+          "width": 264
+        },
+        {
+          "height": 1200,
+          "path": "images/65c7fc17-d855-51d7-80bb-329c3659a93d/medium.jpg",
+          "role": "medium",
+          "width": 791
+        },
+        {
+          "height": 2400,
+          "path": "images/65c7fc17-d855-51d7-80bb-329c3659a93d/large.jpg",
+          "role": "large",
+          "width": 1582
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "111442",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/111442",
+      "title_en": "The Child's Bath",
+      "title_ru": "The Child's Bath",
+      "year_end": 1893,
+      "year_start": 1893
+    },
+    {
+      "artist_en": "\u00c9douard Manet",
+      "artist_ru": "\u042d\u0434\u0443\u0430\u0440\u0434 \u041c\u0430\u043d\u0435",
+      "fame_score": 2,
+      "genre": "impressionism",
+      "id": "6a7956af-01bd-5f60-82c1-fa679bf12da0",
+      "images": [
+        {
+          "height": 252,
+          "path": "images/6a7956af-01bd-5f60-82c1-fa679bf12da0/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 755,
+          "path": "images/6a7956af-01bd-5f60-82c1-fa679bf12da0/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1511,
+          "path": "images/6a7956af-01bd-5f60-82c1-fa679bf12da0/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436965",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436965",
+      "title_en": "The Monet Family in Their Garden at Argenteuil",
+      "title_ru": "The Monet Family in Their Garden at Argenteuil",
+      "year_end": 1874,
+      "year_start": 1874
+    },
+    {
+      "artist_en": "Andrea del Sarto",
+      "artist_ru": "\u0410\u043d\u0434\u0440\u0435\u0430 \u0434\u0435\u043b\u044c \u0421\u0430\u0440\u0442\u043e",
+      "fame_score": 4,
+      "genre": "renaissance",
+      "id": "6db27895-768e-51a4-a2dc-2b39ea3a912f",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/6db27895-768e-51a4-a2dc-2b39ea3a912f/thumb.jpg",
+          "role": "thumb",
+          "width": 310
+        },
+        {
+          "height": 1200,
+          "path": "images/6db27895-768e-51a4-a2dc-2b39ea3a912f/medium.jpg",
+          "role": "medium",
+          "width": 929
+        },
+        {
+          "height": 2400,
+          "path": "images/6db27895-768e-51a4-a2dc-2b39ea3a912f/large.jpg",
+          "role": "large",
+          "width": 1859
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "117032",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1937.577",
+      "title_en": "The Sacrifice of Isaac",
+      "title_ru": "The Sacrifice of Isaac",
+      "year_end": 1532,
+      "year_start": 1522
+    },
+    {
+      "artist_en": "Gerard ter Borch",
+      "artist_ru": "\u0413\u0435\u0440\u0430\u0440\u0434 \u0422\u0435\u0440\u0431\u043e\u0440\u0445",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "6e09b101-0adc-50a0-a981-8f1e46fd5012",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/6e09b101-0adc-50a0-a981-8f1e46fd5012/thumb.jpg",
+          "role": "thumb",
+          "width": 317
+        },
+        {
+          "height": 1200,
+          "path": "images/6e09b101-0adc-50a0-a981-8f1e46fd5012/medium.jpg",
+          "role": "medium",
+          "width": 950
+        },
+        {
+          "height": 2130,
+          "path": "images/6e09b101-0adc-50a0-a981-8f1e46fd5012/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "512",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/512",
+      "title_en": "The Music Lesson",
+      "title_ru": "The Music Lesson",
+      "year_end": 1675,
+      "year_start": 1665
+    },
+    {
+      "artist_en": "Ary Scheffer",
+      "artist_ru": "\u0410\u0440\u0438 \u0428\u0435\u0444\u0444\u0435\u0440",
+      "fame_score": 2,
+      "genre": "romanticism",
+      "id": "6fcab036-112b-5617-ba3c-9434840576b2",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/6fcab036-112b-5617-ba3c-9434840576b2/thumb.jpg",
+          "role": "thumb",
+          "width": 326
+        },
+        {
+          "height": 1200,
+          "path": "images/6fcab036-112b-5617-ba3c-9434840576b2/medium.jpg",
+          "role": "medium",
+          "width": 977
+        },
+        {
+          "height": 2070,
+          "path": "images/6fcab036-112b-5617-ba3c-9434840576b2/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "32094",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/32094",
+      "title_en": "Portrait of an Artist",
+      "title_ru": "Portrait of an Artist",
+      "year_end": 1835,
+      "year_start": 1825
+    },
+    {
+      "artist_en": "Claude Monet",
+      "artist_ru": "\u041a\u043b\u043e\u0434 \u041c\u043e\u043d\u0435",
+      "fame_score": 4,
+      "genre": "impressionism",
+      "id": "78c8d990-5635-5fd0-be19-354648e98fd4",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/78c8d990-5635-5fd0-be19-354648e98fd4/thumb.jpg",
+          "role": "thumb",
+          "width": 321
+        },
+        {
+          "height": 1200,
+          "path": "images/78c8d990-5635-5fd0-be19-354648e98fd4/medium.jpg",
+          "role": "medium",
+          "width": 964
+        },
+        {
+          "height": 2400,
+          "path": "images/78c8d990-5635-5fd0-be19-354648e98fd4/large.jpg",
+          "role": "large",
+          "width": 1928
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "135382",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1958.39",
+      "title_en": "The Red Kerchief",
+      "title_ru": "The Red Kerchief",
+      "year_end": 1873,
+      "year_start": 1868
+    },
+    {
+      "artist_en": "Caravaggio",
+      "artist_ru": "\u041a\u0430\u0440\u0430\u0432\u0430\u0434\u0436\u043e",
+      "fame_score": 23,
+      "genre": "baroque",
+      "id": "79af1e4f-dd0f-5085-8326-88583c60dd50",
+      "images": [
+        {
+          "height": 311,
+          "path": "images/79af1e4f-dd0f-5085-8326-88583c60dd50/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 932,
+          "path": "images/79af1e4f-dd0f-5085-8326-88583c60dd50/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1863,
+          "path": "images/79af1e4f-dd0f-5085-8326-88583c60dd50/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "435844",
+      "rarity": "legendary",
+      "source_url": "https://www.metmuseum.org/art/collection/search/435844",
+      "title_en": "The Musicians",
+      "title_ru": "\u041a\u043e\u043d\u0446\u0435\u0440\u0442",
+      "year_end": 1597,
+      "year_start": 1597
+    },
+    {
+      "artist_en": "Jan Steen",
+      "artist_ru": "\u042f\u043d \u0421\u0442\u0435\u043d",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "7d25b6ff-2b9f-5937-8090-8c91f91f7c5d",
+      "images": [
+        {
+          "height": 344,
+          "path": "images/7d25b6ff-2b9f-5937-8090-8c91f91f7c5d/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 1032,
+          "path": "images/7d25b6ff-2b9f-5937-8090-8c91f91f7c5d/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1450,
+          "path": "images/7d25b6ff-2b9f-5937-8090-8c91f91f7c5d/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "561",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/561",
+      "title_en": "The Family Concert",
+      "title_ru": "The Family Concert",
+      "year_end": 1666,
+      "year_start": 1666
+    },
+    {
+      "artist_en": "Guido Reni",
+      "artist_ru": "\u0413\u0432\u0438\u0434\u043e \u0420\u0435\u043d\u0438",
+      "fame_score": 2,
+      "genre": "baroque",
+      "id": "7d9f579f-9546-5eef-ad21-df4373b35840",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/7d9f579f-9546-5eef-ad21-df4373b35840/thumb.jpg",
+          "role": "thumb",
+          "width": 277
+        },
+        {
+          "height": 1200,
+          "path": "images/7d9f579f-9546-5eef-ad21-df4373b35840/medium.jpg",
+          "role": "medium",
+          "width": 832
+        },
+        {
+          "height": 2400,
+          "path": "images/7d9f579f-9546-5eef-ad21-df4373b35840/large.jpg",
+          "role": "large",
+          "width": 1663
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "11434",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/11434",
+      "title_en": "Salome with the Head of Saint John the Baptist",
+      "title_ru": "Salome with the Head of Saint John the Baptist",
+      "year_end": 1642,
+      "year_start": 1634
+    },
+    {
+      "artist_en": "Paul Gauguin",
+      "artist_ru": "\u041f\u043e\u043b\u044c \u0413\u043e\u0433\u0435\u043d",
+      "fame_score": 8,
+      "genre": "post-impressionism",
+      "id": "7e524107-e28f-5751-932e-f1c6e7e7939f",
+      "images": [
+        {
+          "height": 307,
+          "path": "images/7e524107-e28f-5751-932e-f1c6e7e7939f/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 920,
+          "path": "images/7e524107-e28f-5751-932e-f1c6e7e7939f/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1840,
+          "path": "images/7e524107-e28f-5751-932e-f1c6e7e7939f/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436449",
+      "rarity": "epic",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436449",
+      "title_en": "The Siesta",
+      "title_ru": "\u0421\u0438\u0435\u0441\u0442\u0430",
+      "year_end": 1894,
+      "year_start": 1892
+    },
+    {
+      "artist_en": "Sandro Botticelli",
+      "artist_ru": "\u0421\u0430\u043d\u0434\u0440\u043e \u0411\u043e\u0442\u0442\u0438\u0447\u0435\u043b\u043b\u0438",
+      "fame_score": 2,
+      "genre": "renaissance",
+      "id": "8148b4ff-fa37-5e64-aea4-ab38082ef39c",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/8148b4ff-fa37-5e64-aea4-ab38082ef39c/thumb.jpg",
+          "role": "thumb",
+          "width": 399
+        },
+        {
+          "height": 1200,
+          "path": "images/8148b4ff-fa37-5e64-aea4-ab38082ef39c/medium.jpg",
+          "role": "medium",
+          "width": 1196
+        },
+        {
+          "height": 1691,
+          "path": "images/8148b4ff-fa37-5e64-aea4-ab38082ef39c/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "80526",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/80526",
+      "title_en": "Virgin and Child with Two Angels",
+      "title_ru": "Virgin and Child with Two Angels",
+      "year_end": 1495,
+      "year_start": 1485
+    },
+    {
+      "artist_en": "Meindert Hobbema",
+      "artist_ru": "\u041c\u0435\u0439\u043d\u0434\u0435\u0440\u0442 \u0425\u043e\u0431\u0431\u0435\u043c\u0430",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "846e0686-1f5e-5c7b-b354-6807f382b0f7",
+      "images": [
+        {
+          "height": 311,
+          "path": "images/846e0686-1f5e-5c7b-b354-6807f382b0f7/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 933,
+          "path": "images/846e0686-1f5e-5c7b-b354-6807f382b0f7/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1311,
+          "path": "images/846e0686-1f5e-5c7b-b354-6807f382b0f7/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "4770",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/4770",
+      "title_en": "Wooded Landscape with Cottage and Horseman",
+      "title_ru": "Wooded Landscape with Cottage and Horseman",
+      "year_end": 1663,
+      "year_start": 1663
+    },
+    {
+      "artist_en": "Francisco Goya",
+      "artist_ru": "\u0424\u0440\u0430\u043d\u0441\u0438\u0441\u043a\u043e \u0413\u043e\u0439\u044f",
+      "fame_score": 5,
+      "genre": "romanticism",
+      "id": "85b97c6a-fffc-56cc-bfb9-10f2e376fe8c",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/85b97c6a-fffc-56cc-bfb9-10f2e376fe8c/thumb.jpg",
+          "role": "thumb",
+          "width": 299
+        },
+        {
+          "height": 1200,
+          "path": "images/85b97c6a-fffc-56cc-bfb9-10f2e376fe8c/medium.jpg",
+          "role": "medium",
+          "width": 897
+        },
+        {
+          "height": 2400,
+          "path": "images/85b97c6a-fffc-56cc-bfb9-10f2e376fe8c/large.jpg",
+          "role": "large",
+          "width": 1795
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436541",
+      "rarity": "epic",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436541",
+      "title_en": "Sebasti\u00e1n Mart\u00ednez y P\u00e9rez (1747\u20131800)",
+      "title_ru": "Sebasti\u00e1n Mart\u00ednez y P\u00e9rez (1747\u20131800)",
+      "year_end": 1792,
+      "year_start": 1792
+    },
+    {
+      "artist_en": "Claude Monet",
+      "artist_ru": "\u041a\u043b\u043e\u0434 \u041c\u043e\u043d\u0435",
+      "fame_score": 4,
+      "genre": "impressionism",
+      "id": "8aba4f54-e027-5a2e-94a2-857b504e7a4d",
+      "images": [
+        {
+          "height": 186,
+          "path": "images/8aba4f54-e027-5a2e-94a2-857b504e7a4d/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 558,
+          "path": "images/8aba4f54-e027-5a2e-94a2-857b504e7a4d/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1116,
+          "path": "images/8aba4f54-e027-5a2e-94a2-857b504e7a4d/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "136510",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1960.81",
+      "title_en": "Water Lilies (Agapanthus)",
+      "title_ru": "Water Lilies (Agapanthus)",
+      "year_end": 1926,
+      "year_start": 1915
+    },
+    {
+      "artist_en": "Giovanni Battista Tiepolo",
+      "artist_ru": "\u0414\u0436\u043e\u0432\u0430\u043d\u043d\u0438 \u0411\u0430\u0442\u0442\u0438\u0441\u0442\u0430 \u0422\u044c\u0435\u043f\u043e\u043b\u043e",
+      "fame_score": 2,
+      "genre": "rococo",
+      "id": "9284f8bb-b49f-590d-942a-1502d8fc52dd",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/9284f8bb-b49f-590d-942a-1502d8fc52dd/thumb.jpg",
+          "role": "thumb",
+          "width": 213
+        },
+        {
+          "height": 1200,
+          "path": "images/9284f8bb-b49f-590d-942a-1502d8fc52dd/medium.jpg",
+          "role": "medium",
+          "width": 638
+        },
+        {
+          "height": 2400,
+          "path": "images/9284f8bb-b49f-590d-942a-1502d8fc52dd/large.jpg",
+          "role": "large",
+          "width": 1275
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "16434",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/16434",
+      "title_en": "Virgin and Child with Saints Dominic and Hyacinth",
+      "title_ru": "Virgin and Child with Saints Dominic and Hyacinth",
+      "year_end": 1735,
+      "year_start": 1730
+    },
+    {
+      "artist_en": "John Martin",
+      "artist_ru": "\u0414\u0436\u043e\u043d \u041c\u0430\u0440\u0442\u0438\u043d",
+      "fame_score": 2,
+      "genre": "romanticism",
+      "id": "93c06ebc-5bf8-5e72-bdba-b3994dccc344",
+      "images": [
+        {
+          "height": 321,
+          "path": "images/93c06ebc-5bf8-5e72-bdba-b3994dccc344/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 964,
+          "path": "images/93c06ebc-5bf8-5e72-bdba-b3994dccc344/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1928,
+          "path": "images/93c06ebc-5bf8-5e72-bdba-b3994dccc344/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "150353",
+      "rarity": "common",
+      "source_url": "https://clevelandart.org/art/1981.13",
+      "title_en": "Ruins of an Ancient City",
+      "title_ru": "Ruins of an Ancient City",
+      "year_end": 1820,
+      "year_start": 1810
+    },
+    {
+      "artist_en": "Gustave Courbet",
+      "artist_ru": "\u0413\u044e\u0441\u0442\u0430\u0432 \u041a\u0443\u0440\u0431\u0435",
+      "fame_score": 23,
+      "genre": "realism",
+      "id": "99fd8d89-4259-5751-8164-24d5d03aa9dd",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/99fd8d89-4259-5751-8164-24d5d03aa9dd/thumb.jpg",
+          "role": "thumb",
+          "width": 330
+        },
+        {
+          "height": 1200,
+          "path": "images/99fd8d89-4259-5751-8164-24d5d03aa9dd/medium.jpg",
+          "role": "medium",
+          "width": 991
+        },
+        {
+          "height": 2400,
+          "path": "images/99fd8d89-4259-5751-8164-24d5d03aa9dd/large.jpg",
+          "role": "large",
+          "width": 1982
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436004",
+      "rarity": "legendary",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436004",
+      "title_en": "The Woman in the Waves",
+      "title_ru": "\u0416\u0435\u043d\u0449\u0438\u043d\u0430 \u0432 \u0432\u043e\u043b\u043d\u0430\u0445",
+      "year_end": 1868,
+      "year_start": 1868
+    },
+    {
+      "artist_en": "Hans Memling",
+      "artist_ru": "\u0413\u0430\u043d\u0441 \u041c\u0435\u043c\u043b\u0438\u043d\u0433",
+      "fame_score": 2,
+      "genre": "renaissance",
+      "id": "9e22710d-8b82-5b01-ad7e-048c6b48b977",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/9e22710d-8b82-5b01-ad7e-048c6b48b977/thumb.jpg",
+          "role": "thumb",
+          "width": 310
+        },
+        {
+          "height": 1200,
+          "path": "images/9e22710d-8b82-5b01-ad7e-048c6b48b977/medium.jpg",
+          "role": "medium",
+          "width": 929
+        },
+        {
+          "height": 2177,
+          "path": "images/9e22710d-8b82-5b01-ad7e-048c6b48b977/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "16295",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/16295",
+      "title_en": "Virgin and Child",
+      "title_ru": "Virgin and Child",
+      "year_end": 1490,
+      "year_start": 1480
+    },
+    {
+      "artist_en": "Paul Signac",
+      "artist_ru": "\u041f\u043e\u043b\u044c \u0421\u0438\u043d\u044c\u044f\u043a",
+      "fame_score": 2,
+      "genre": "post-impressionism",
+      "id": "9ef30653-f34c-5f93-b5aa-7b5ae9da5ed7",
+      "images": [
+        {
+          "height": 261,
+          "path": "images/9ef30653-f34c-5f93-b5aa-7b5ae9da5ed7/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 784,
+          "path": "images/9ef30653-f34c-5f93-b5aa-7b5ae9da5ed7/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1102,
+          "path": "images/9ef30653-f34c-5f93-b5aa-7b5ae9da5ed7/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "122130",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/122130",
+      "title_en": "Les Andelys, C\u00f4te d'Aval",
+      "title_ru": "Les Andelys, C\u00f4te d'Aval",
+      "year_end": 1886,
+      "year_start": 1886
+    },
+    {
+      "artist_en": "Pieter de Hooch",
+      "artist_ru": "\u041f\u0438\u0442\u0435\u0440 \u0434\u0435 \u0425\u043e\u0445",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "a63cefdd-0bbe-5695-80a3-12743f1ccba2",
+      "images": [
+        {
+          "height": 337,
+          "path": "images/a63cefdd-0bbe-5695-80a3-12743f1ccba2/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 1012,
+          "path": "images/a63cefdd-0bbe-5695-80a3-12743f1ccba2/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 2024,
+          "path": "images/a63cefdd-0bbe-5695-80a3-12743f1ccba2/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "128391",
+      "rarity": "common",
+      "source_url": "https://clevelandart.org/art/1951.355",
+      "title_en": "Portrait of a Family Playing Music",
+      "title_ru": "Portrait of a Family Playing Music",
+      "year_end": 1663,
+      "year_start": 1663
+    },
+    {
+      "artist_en": "Antoine Watteau",
+      "artist_ru": "\u0410\u043d\u0442\u0443\u0430\u043d \u0412\u0430\u0442\u0442\u043e",
+      "fame_score": 2,
+      "genre": "rococo",
+      "id": "a685b5b9-2b2f-5b06-9f2e-6508ed3938c4",
+      "images": [
+        {
+          "height": 318,
+          "path": "images/a685b5b9-2b2f-5b06-9f2e-6508ed3938c4/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 954,
+          "path": "images/a685b5b9-2b2f-5b06-9f2e-6508ed3938c4/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1908,
+          "path": "images/a685b5b9-2b2f-5b06-9f2e-6508ed3938c4/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437925",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437925",
+      "title_en": "The French Comedians",
+      "title_ru": "The French Comedians",
+      "year_end": 1725,
+      "year_start": 1715
+    },
+    {
+      "artist_en": "Jean-Baptiste Pater",
+      "artist_ru": "\u0416\u0430\u043d-\u0411\u0430\u043f\u0442\u0438\u0441\u0442 \u041f\u0430\u0442\u0435\u0440",
+      "fame_score": 2,
+      "genre": "rococo",
+      "id": "a796d8db-4dd4-5a38-b226-52e8e23334fd",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/a796d8db-4dd4-5a38-b226-52e8e23334fd/thumb.jpg",
+          "role": "thumb",
+          "width": 333
+        },
+        {
+          "height": 1200,
+          "path": "images/a796d8db-4dd4-5a38-b226-52e8e23334fd/medium.jpg",
+          "role": "medium",
+          "width": 999
+        },
+        {
+          "height": 2400,
+          "path": "images/a796d8db-4dd4-5a38-b226-52e8e23334fd/large.jpg",
+          "role": "large",
+          "width": 1998
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "117774",
+      "rarity": "common",
+      "source_url": "https://clevelandart.org/art/1938.392",
+      "title_en": "Dancers in a Pavilion",
+      "title_ru": "Dancers in a Pavilion",
+      "year_end": 1729,
+      "year_start": 1720
+    },
+    {
+      "artist_en": "Fran\u00e7ois Boucher",
+      "artist_ru": "\u0424\u0440\u0430\u043d\u0441\u0443\u0430 \u0411\u0443\u0448\u0435",
+      "fame_score": 0,
+      "genre": "rococo",
+      "id": "a8e6f50c-bb72-50f6-8fa8-e24699b7a216",
+      "images": [
+        {
+          "height": 313,
+          "path": "images/a8e6f50c-bb72-50f6-8fa8-e24699b7a216/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 938,
+          "path": "images/a8e6f50c-bb72-50f6-8fa8-e24699b7a216/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1876,
+          "path": "images/a8e6f50c-bb72-50f6-8fa8-e24699b7a216/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "435737",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/435737",
+      "title_en": "Imaginary Landscape with the Palatine Hill from Campo Vaccino",
+      "title_ru": "Imaginary Landscape with the Palatine Hill from Campo Vaccino",
+      "year_end": 1735,
+      "year_start": 1730
+    },
+    {
+      "artist_en": "Berthe Morisot",
+      "artist_ru": "\u0411\u0435\u0440\u0442\u0430 \u041c\u043e\u0440\u0438\u0437\u043e",
+      "fame_score": 2,
+      "genre": "impressionism",
+      "id": "ab623e36-3ac5-5a07-b1ba-51483ac2ba8f",
+      "images": [
+        {
+          "height": 299,
+          "path": "images/ab623e36-3ac5-5a07-b1ba-51483ac2ba8f/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 898,
+          "path": "images/ab623e36-3ac5-5a07-b1ba-51483ac2ba8f/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1262,
+          "path": "images/ab623e36-3ac5-5a07-b1ba-51483ac2ba8f/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "11723",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/11723",
+      "title_en": "Woman at Her Toilette",
+      "title_ru": "Woman at Her Toilette",
+      "year_end": 1880,
+      "year_start": 1870
+    },
+    {
+      "artist_en": "Paul C\u00e9zanne",
+      "artist_ru": "\u041f\u043e\u043b\u044c \u0421\u0435\u0437\u0430\u043d\u043d",
+      "fame_score": 2,
+      "genre": "post-impressionism",
+      "id": "abb85622-1682-5d5a-864c-8756b6053f81",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/abb85622-1682-5d5a-864c-8756b6053f81/thumb.jpg",
+          "role": "thumb",
+          "width": 307
+        },
+        {
+          "height": 1200,
+          "path": "images/abb85622-1682-5d5a-864c-8756b6053f81/medium.jpg",
+          "role": "medium",
+          "width": 921
+        },
+        {
+          "height": 2400,
+          "path": "images/abb85622-1682-5d5a-864c-8756b6053f81/large.jpg",
+          "role": "large",
+          "width": 1843
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "435876",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/435876",
+      "title_en": "Madame C\u00e9zanne (Hortense Fiquet, 1850\u20131922) in a Red Dress",
+      "title_ru": "Madame C\u00e9zanne (Hortense Fiquet, 1850\u20131922) in a Red Dress",
+      "year_end": 1890,
+      "year_start": 1888
+    },
+    {
+      "artist_en": "Jusepe de Ribera",
+      "artist_ru": "\u0425\u043e\u0441\u0435 \u0434\u0435 \u0420\u0438\u0431\u0435\u0440\u0430",
+      "fame_score": 2,
+      "genre": "baroque",
+      "id": "b0b00ba2-de93-52c4-8837-f8b9d172249a",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/b0b00ba2-de93-52c4-8837-f8b9d172249a/thumb.jpg",
+          "role": "thumb",
+          "width": 308
+        },
+        {
+          "height": 1200,
+          "path": "images/b0b00ba2-de93-52c4-8837-f8b9d172249a/medium.jpg",
+          "role": "medium",
+          "width": 924
+        },
+        {
+          "height": 2190,
+          "path": "images/b0b00ba2-de93-52c4-8837-f8b9d172249a/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "120172",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/120172",
+      "title_en": "Penitent Saint Peter",
+      "title_ru": "Penitent Saint Peter",
+      "year_end": 1632,
+      "year_start": 1628
+    },
+    {
+      "artist_en": "Eug\u00e8ne Delacroix",
+      "artist_ru": "\u042d\u0436\u0435\u043d \u0414\u0435\u043b\u0430\u043a\u0440\u0443\u0430",
+      "fame_score": 0,
+      "genre": "romanticism",
+      "id": "b1b6f2d7-835b-5beb-8afc-19c48c759f7a",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/b1b6f2d7-835b-5beb-8afc-19c48c759f7a/thumb.jpg",
+          "role": "thumb",
+          "width": 328
+        },
+        {
+          "height": 1200,
+          "path": "images/b1b6f2d7-835b-5beb-8afc-19c48c759f7a/medium.jpg",
+          "role": "medium",
+          "width": 985
+        },
+        {
+          "height": 2400,
+          "path": "images/b1b6f2d7-835b-5beb-8afc-19c48c759f7a/large.jpg",
+          "role": "large",
+          "width": 1969
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436179",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436179",
+      "title_en": "Madame Henri Fran\u00e7ois Riesener (F\u00e9licit\u00e9 Longrois, 1786\u20131847)",
+      "title_ru": "Madame Henri Fran\u00e7ois Riesener (F\u00e9licit\u00e9 Longrois, 1786\u20131847)",
+      "year_end": 1835,
+      "year_start": 1835
+    },
+    {
+      "artist_en": "Thomas Cole",
+      "artist_ru": "\u0422\u043e\u043c\u0430\u0441 \u041a\u043e\u0443\u043b",
+      "fame_score": 2,
+      "genre": "romanticism",
+      "id": "b36811e7-bb2e-59af-921f-2a545f9eb342",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/b36811e7-bb2e-59af-921f-2a545f9eb342/thumb.jpg",
+          "role": "thumb",
+          "width": 313
+        },
+        {
+          "height": 1200,
+          "path": "images/b36811e7-bb2e-59af-921f-2a545f9eb342/medium.jpg",
+          "role": "medium",
+          "width": 940
+        },
+        {
+          "height": 2152,
+          "path": "images/b36811e7-bb2e-59af-921f-2a545f9eb342/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "57163",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/57163",
+      "title_en": "New England Scenery",
+      "title_ru": "New England Scenery",
+      "year_end": 1839,
+      "year_start": 1839
+    },
+    {
+      "artist_en": "Paul C\u00e9zanne",
+      "artist_ru": "\u041f\u043e\u043b\u044c \u0421\u0435\u0437\u0430\u043d\u043d",
+      "fame_score": 4,
+      "genre": "post-impressionism",
+      "id": "b57513a0-99f3-58cd-a49b-9df2ae6d56d8",
+      "images": [
+        {
+          "height": 317,
+          "path": "images/b57513a0-99f3-58cd-a49b-9df2ae6d56d8/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 952,
+          "path": "images/b57513a0-99f3-58cd-a49b-9df2ae6d56d8/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1904,
+          "path": "images/b57513a0-99f3-58cd-a49b-9df2ae6d56d8/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "135185",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1958.21",
+      "title_en": "Mount Sainte-Victoire",
+      "title_ru": "Mount Sainte-Victoire",
+      "year_end": 1909,
+      "year_start": 1899
+    },
+    {
+      "artist_en": "Frans Hals",
+      "artist_ru": "\u0424\u0440\u0430\u043d\u0446 \u0425\u0430\u043b\u0441",
+      "fame_score": 4,
+      "genre": "dutch-golden-age",
+      "id": "b89db586-0bcd-57c3-8de4-883d0f31423b",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/b89db586-0bcd-57c3-8de4-883d0f31423b/thumb.jpg",
+          "role": "thumb",
+          "width": 298
+        },
+        {
+          "height": 1200,
+          "path": "images/b89db586-0bcd-57c3-8de4-883d0f31423b/medium.jpg",
+          "role": "medium",
+          "width": 893
+        },
+        {
+          "height": 2400,
+          "path": "images/b89db586-0bcd-57c3-8de4-883d0f31423b/large.jpg",
+          "role": "large",
+          "width": 1785
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "160885",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1999.173",
+      "title_en": "Portrait of Tieleman Roosterman",
+      "title_ru": "Portrait of Tieleman Roosterman",
+      "year_end": 1634,
+      "year_start": 1634
+    },
+    {
+      "artist_en": "Henri Fantin-Latour",
+      "artist_ru": "\u0410\u043d\u0440\u0438 \u0424\u0430\u043d\u0442\u0435\u043d-\u041b\u0430\u0442\u0443\u0440",
+      "fame_score": 2,
+      "genre": "realism",
+      "id": "ba24e222-d460-5705-bd47-d810a8f95c69",
+      "images": [
+        {
+          "height": 334,
+          "path": "images/ba24e222-d460-5705-bd47-d810a8f95c69/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 703,
+          "path": "images/ba24e222-d460-5705-bd47-d810a8f95c69/medium.jpg",
+          "role": "medium",
+          "width": 843
+        },
+        {
+          "height": 703,
+          "path": "images/ba24e222-d460-5705-bd47-d810a8f95c69/large.jpg",
+          "role": "large",
+          "width": 843
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "20534",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/20534",
+      "title_en": "Roses in a Bowl",
+      "title_ru": "Roses in a Bowl",
+      "year_end": 1881,
+      "year_start": 1881
+    },
+    {
+      "artist_en": "Bartolom\u00e9 Esteban Murillo",
+      "artist_ru": "\u0411\u0430\u0440\u0442\u043e\u043b\u043e\u043c\u0435 \u042d\u0441\u0442\u0435\u0431\u0430\u043d \u041c\u0443\u0440\u0438\u043b\u044c\u043e",
+      "fame_score": 2,
+      "genre": "baroque",
+      "id": "bb17a7f6-69b4-5f9b-9ff8-cd9f049c0031",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/bb17a7f6-69b4-5f9b-9ff8-cd9f049c0031/thumb.jpg",
+          "role": "thumb",
+          "width": 272
+        },
+        {
+          "height": 1200,
+          "path": "images/bb17a7f6-69b4-5f9b-9ff8-cd9f049c0031/medium.jpg",
+          "role": "medium",
+          "width": 815
+        },
+        {
+          "height": 2400,
+          "path": "images/bb17a7f6-69b4-5f9b-9ff8-cd9f049c0031/large.jpg",
+          "role": "large",
+          "width": 1631
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "11392",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/11392",
+      "title_en": "Ecce Agnus Dei",
+      "title_ru": "Ecce Agnus Dei",
+      "year_end": 1660,
+      "year_start": 1650
+    },
+    {
+      "artist_en": "Caspar David Friedrich",
+      "artist_ru": "\u041a\u0430\u0441\u043f\u0430\u0440 \u0414\u0430\u0432\u0438\u0434 \u0424\u0440\u0438\u0434\u0440\u0438\u0445",
+      "fame_score": 1,
+      "genre": "romanticism",
+      "id": "bb6a7de2-5410-504a-8b59-b2bba05725b0",
+      "images": [
+        {
+          "height": 324,
+          "path": "images/bb6a7de2-5410-504a-8b59-b2bba05725b0/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 971,
+          "path": "images/bb6a7de2-5410-504a-8b59-b2bba05725b0/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1942,
+          "path": "images/bb6a7de2-5410-504a-8b59-b2bba05725b0/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "438417",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/438417",
+      "title_en": "Two Men Contemplating the Moon",
+      "title_ru": "\u0414\u0432\u043e\u0435 \u043c\u0443\u0436\u0447\u0438\u043d \u0441\u043e\u0437\u0435\u0440\u0446\u0430\u044f \u041b\u0443\u043d\u0443",
+      "year_end": 1830,
+      "year_start": 1825
+    },
+    {
+      "artist_en": "Francisco Goya",
+      "artist_ru": "\u0424\u0440\u0430\u043d\u0441\u0438\u0441\u043a\u043e \u0413\u043e\u0439\u044f",
+      "fame_score": 2,
+      "genre": "romanticism",
+      "id": "bdd6c791-b545-5a34-86c1-ba5f0c3cfff0",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/bdd6c791-b545-5a34-86c1-ba5f0c3cfff0/thumb.jpg",
+          "role": "thumb",
+          "width": 323
+        },
+        {
+          "height": 1200,
+          "path": "images/bdd6c791-b545-5a34-86c1-ba5f0c3cfff0/medium.jpg",
+          "role": "medium",
+          "width": 970
+        },
+        {
+          "height": 2400,
+          "path": "images/bdd6c791-b545-5a34-86c1-ba5f0c3cfff0/large.jpg",
+          "role": "large",
+          "width": 1940
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436543",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436543",
+      "title_en": "Josefa de Castilla Portugal y van Asbrock de Garcini (1775\u2013about 1850)",
+      "title_ru": "Josefa de Castilla Portugal y van Asbrock de Garcini (1775\u2013about 1850)",
+      "year_end": 1804,
+      "year_start": 1804
+    },
+    {
+      "artist_en": "Alfred Sisley",
+      "artist_ru": "\u0410\u043b\u044c\u0444\u0440\u0435\u0434 \u0421\u0438\u0441\u043b\u0435\u0439",
+      "fame_score": 2,
+      "genre": "impressionism",
+      "id": "c140bba0-f90e-5818-84d2-c78bc07b15d4",
+      "images": [
+        {
+          "height": 286,
+          "path": "images/c140bba0-f90e-5818-84d2-c78bc07b15d4/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 857,
+          "path": "images/c140bba0-f90e-5818-84d2-c78bc07b15d4/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1204,
+          "path": "images/c140bba0-f90e-5818-84d2-c78bc07b15d4/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "16633",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/16633",
+      "title_en": "The Seine at Port-Marly, Piles of Sand",
+      "title_ru": "The Seine at Port-Marly, Piles of Sand",
+      "year_end": 1875,
+      "year_start": 1875
+    },
+    {
+      "artist_en": "Gustave Courbet",
+      "artist_ru": "\u0413\u044e\u0441\u0442\u0430\u0432 \u041a\u0443\u0440\u0431\u0435",
+      "fame_score": 4,
+      "genre": "realism",
+      "id": "c425d6f7-ccd2-5593-89af-03fad76eb8c0",
+      "images": [
+        {
+          "height": 286,
+          "path": "images/c425d6f7-ccd2-5593-89af-03fad76eb8c0/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 857,
+          "path": "images/c425d6f7-ccd2-5593-89af-03fad76eb8c0/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1714,
+          "path": "images/c425d6f7-ccd2-5593-89af-03fad76eb8c0/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "141168",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1964.420",
+      "title_en": "Panoramic View of the Alps, Les Dents du Midi",
+      "title_ru": "Panoramic View of the Alps, Les Dents du Midi",
+      "year_end": 1877,
+      "year_start": 1877
+    },
+    {
+      "artist_en": "Fr\u00e9d\u00e9ric Bazille",
+      "artist_ru": "\u0424\u0440\u0435\u0434\u0435\u0440\u0438\u043a \u0411\u0430\u0437\u0438\u043b\u044c",
+      "fame_score": 2,
+      "genre": "impressionism",
+      "id": "c50d6a34-1412-5b84-9616-d3a8c656e1d8",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/c50d6a34-1412-5b84-9616-d3a8c656e1d8/thumb.jpg",
+          "role": "thumb",
+          "width": 267
+        },
+        {
+          "height": 1200,
+          "path": "images/c50d6a34-1412-5b84-9616-d3a8c656e1d8/medium.jpg",
+          "role": "medium",
+          "width": 802
+        },
+        {
+          "height": 1262,
+          "path": "images/c50d6a34-1412-5b84-9616-d3a8c656e1d8/large.jpg",
+          "role": "large",
+          "width": 843
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "110661",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/110661",
+      "title_en": "Self-Portrait",
+      "title_ru": "Self-Portrait",
+      "year_end": 1866,
+      "year_start": 1865
+    },
+    {
+      "artist_en": "Henri de Toulouse-Lautrec",
+      "artist_ru": "\u0410\u043d\u0440\u0438 \u0434\u0435 \u0422\u0443\u043b\u0443\u0437-\u041b\u043e\u0442\u0440\u0435\u043a",
+      "fame_score": 2,
+      "genre": "post-impressionism",
+      "id": "c50f1a38-ddc1-522f-bf5d-8bfe9d89b3b9",
+      "images": [
+        {
+          "height": 352,
+          "path": "images/c50f1a38-ddc1-522f-bf5d-8bfe9d89b3b9/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 1056,
+          "path": "images/c50f1a38-ddc1-522f-bf5d-8bfe9d89b3b9/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1484,
+          "path": "images/c50f1a38-ddc1-522f-bf5d-8bfe9d89b3b9/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "14664",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/14664",
+      "title_en": "Moulin de la Galette",
+      "title_ru": "Moulin de la Galette",
+      "year_end": 1889,
+      "year_start": 1889
+    },
+    {
+      "artist_en": "Hans Holbein the Younger",
+      "artist_ru": "\u0413\u0430\u043d\u0441 \u0413\u043e\u043b\u044c\u0431\u0435\u0439\u043d \u041c\u043b\u0430\u0434\u0448\u0438\u0439",
+      "fame_score": 2,
+      "genre": "renaissance",
+      "id": "c5c837b9-eea2-52bb-8765-862abc98aecb",
+      "images": [
+        {
+          "height": 394,
+          "path": "images/c5c837b9-eea2-52bb-8765-862abc98aecb/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 1181,
+          "path": "images/c5c837b9-eea2-52bb-8765-862abc98aecb/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 2362,
+          "path": "images/c5c837b9-eea2-52bb-8765-862abc98aecb/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "145960",
+      "rarity": "common",
+      "source_url": "https://clevelandart.org/art/1971.166",
+      "title_en": "Terminus, the Device of Erasmus",
+      "title_ru": "Terminus, the Device of Erasmus",
+      "year_end": 1537,
+      "year_start": 1527
+    },
+    {
+      "artist_en": "\u00c9douard Manet",
+      "artist_ru": "\u042d\u0434\u0443\u0430\u0440\u0434 \u041c\u0430\u043d\u0435",
+      "fame_score": 0,
+      "genre": "impressionism",
+      "id": "cb0d7185-302a-5cc9-be6e-17a89a316e4d",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/cb0d7185-302a-5cc9-be6e-17a89a316e4d/thumb.jpg",
+          "role": "thumb",
+          "width": 326
+        },
+        {
+          "height": 1200,
+          "path": "images/cb0d7185-302a-5cc9-be6e-17a89a316e4d/medium.jpg",
+          "role": "medium",
+          "width": 977
+        },
+        {
+          "height": 2400,
+          "path": "images/cb0d7185-302a-5cc9-be6e-17a89a316e4d/large.jpg",
+          "role": "large",
+          "width": 1954
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436955",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436955",
+      "title_en": "Head of Jean-Baptiste Faure (1830\u20131914)",
+      "title_ru": "Head of Jean-Baptiste Faure (1830\u20131914)",
+      "year_end": 1883,
+      "year_start": 1882
+    },
+    {
+      "artist_en": "Jean-Fran\u00e7ois Millet",
+      "artist_ru": "\u0416\u0430\u043d-\u0424\u0440\u0430\u043d\u0441\u0443\u0430 \u041c\u0438\u043b\u043b\u0435",
+      "fame_score": 0,
+      "genre": "realism",
+      "id": "cb62aaf9-2533-5877-b927-0a6e52de9e47",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/cb62aaf9-2533-5877-b927-0a6e52de9e47/thumb.jpg",
+          "role": "thumb",
+          "width": 276
+        },
+        {
+          "height": 1200,
+          "path": "images/cb62aaf9-2533-5877-b927-0a6e52de9e47/medium.jpg",
+          "role": "medium",
+          "width": 827
+        },
+        {
+          "height": 2400,
+          "path": "images/cb62aaf9-2533-5877-b927-0a6e52de9e47/large.jpg",
+          "role": "large",
+          "width": 1654
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437095",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437095",
+      "title_en": "Calling the Cows Home",
+      "title_ru": "Calling the Cows Home",
+      "year_end": 1872,
+      "year_start": 1872
+    },
+    {
+      "artist_en": "Peter Paul Rubens",
+      "artist_ru": "\u041f\u0438\u0442\u0435\u0440 \u041f\u0430\u0443\u043b\u044c \u0420\u0443\u0431\u0435\u043d\u0441",
+      "fame_score": 2,
+      "genre": "baroque",
+      "id": "cec5db28-89c6-58b0-9f3e-c5728dc7a67b",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/cec5db28-89c6-58b0-9f3e-c5728dc7a67b/thumb.jpg",
+          "role": "thumb",
+          "width": 311
+        },
+        {
+          "height": 1200,
+          "path": "images/cec5db28-89c6-58b0-9f3e-c5728dc7a67b/medium.jpg",
+          "role": "medium",
+          "width": 933
+        },
+        {
+          "height": 2400,
+          "path": "images/cec5db28-89c6-58b0-9f3e-c5728dc7a67b/large.jpg",
+          "role": "large",
+          "width": 1867
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437532",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437532",
+      "title_en": "Rubens, Helena Fourment (1614\u20131673), and Their Son Frans (1633\u20131678)",
+      "title_ru": "\u0420\u0443\u0431\u0435\u043d\u0441, \u0435\u0433\u043e \u0436\u0435\u043d\u0430 \u0415\u043b\u0435\u043d\u0430 \u0424\u0443\u0440\u043c\u0435\u043d (1614\u20131673 \u0433\u0433.) \u0438 \u043e\u0434\u0438\u043d \u0438\u0437 \u0438\u0445 \u0434\u0435\u0442\u0435\u0439",
+      "year_end": 1640,
+      "year_start": 1630
+    },
+    {
+      "artist_en": "Tintoretto",
+      "artist_ru": "\u0422\u0438\u043d\u0442\u043e\u0440\u0435\u0442\u0442\u043e",
+      "fame_score": 2,
+      "genre": "renaissance",
+      "id": "cfa8bff9-0490-5349-99a0-ce119f07d5e2",
+      "images": [
+        {
+          "height": 173,
+          "path": "images/cfa8bff9-0490-5349-99a0-ce119f07d5e2/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 519,
+          "path": "images/cfa8bff9-0490-5349-99a0-ce119f07d5e2/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 729,
+          "path": "images/cfa8bff9-0490-5349-99a0-ce119f07d5e2/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "10509",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/10509",
+      "title_en": "Saint Helen Testing the True Cross",
+      "title_ru": "Saint Helen Testing the True Cross",
+      "year_end": 1550,
+      "year_start": 1540
+    },
+    {
+      "artist_en": "Henri de Toulouse-Lautrec",
+      "artist_ru": "\u0410\u043d\u0440\u0438 \u0434\u0435 \u0422\u0443\u043b\u0443\u0437-\u041b\u043e\u0442\u0440\u0435\u043a",
+      "fame_score": 2,
+      "genre": "post-impressionism",
+      "id": "d18324da-a795-53bc-8ade-9d4f597b87f4",
+      "images": [
+        {
+          "height": 252,
+          "path": "images/d18324da-a795-53bc-8ade-9d4f597b87f4/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 756,
+          "path": "images/d18324da-a795-53bc-8ade-9d4f597b87f4/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1062,
+          "path": "images/d18324da-a795-53bc-8ade-9d4f597b87f4/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "16146",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/16146",
+      "title_en": "Equestrienne (At the Cirque Fernando)",
+      "title_ru": "Equestrienne (At the Cirque Fernando)",
+      "year_end": 1888,
+      "year_start": 1887
+    },
+    {
+      "artist_en": "Vincent van Gogh",
+      "artist_ru": "\u0412\u0438\u043d\u0441\u0435\u043d\u0442 \u0412\u0430\u043d \u0413\u043e\u0433",
+      "fame_score": 4,
+      "genre": "post-impressionism",
+      "id": "d454c1c0-d8c3-5abe-9c5c-32db3cd0a001",
+      "images": [
+        {
+          "height": 319,
+          "path": "images/d454c1c0-d8c3-5abe-9c5c-32db3cd0a001/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 958,
+          "path": "images/d454c1c0-d8c3-5abe-9c5c-32db3cd0a001/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1915,
+          "path": "images/d454c1c0-d8c3-5abe-9c5c-32db3cd0a001/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "125249",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1947.209",
+      "title_en": "The Large Plane Trees (Road Menders at Saint-R\u00e9my)",
+      "title_ru": "The Large Plane Trees (Road Menders at Saint-R\u00e9my)",
+      "year_end": 1889,
+      "year_start": 1889
+    },
+    {
+      "artist_en": "John Singer Sargent",
+      "artist_ru": "\u0414\u0436\u043e\u043d \u0421\u0438\u043d\u0433\u0435\u0440 \u0421\u0430\u0440\u0434\u0436\u0435\u043d\u0442",
+      "fame_score": 2,
+      "genre": "realism",
+      "id": "d554e6ae-1046-522d-97cd-0e398bb92c5d",
+      "images": [
+        {
+          "height": 257,
+          "path": "images/d554e6ae-1046-522d-97cd-0e398bb92c5d/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 771,
+          "path": "images/d554e6ae-1046-522d-97cd-0e398bb92c5d/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1083,
+          "path": "images/d554e6ae-1046-522d-97cd-0e398bb92c5d/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "110761",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/110761",
+      "title_en": "Venetian Glass Workers",
+      "title_ru": "Venetian Glass Workers",
+      "year_end": 1882,
+      "year_start": 1880
+    },
+    {
+      "artist_en": "Aelbert Cuyp",
+      "artist_ru": "\u0410\u043b\u044c\u0431\u0435\u0440\u0442 \u041a\u0451\u0439\u043f",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "d871a49b-05b5-51dc-8613-f77b885b9770",
+      "images": [
+        {
+          "height": 291,
+          "path": "images/d871a49b-05b5-51dc-8613-f77b885b9770/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 873,
+          "path": "images/d871a49b-05b5-51dc-8613-f77b885b9770/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1227,
+          "path": "images/d871a49b-05b5-51dc-8613-f77b885b9770/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "181702",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/181702",
+      "title_en": "A View of Vianen with a Herdsman and Cattle by a River",
+      "title_ru": "A View of Vianen with a Herdsman and Cattle by a River",
+      "year_end": 1645,
+      "year_start": 1643
+    },
+    {
+      "artist_en": "Rosa Bonheur",
+      "artist_ru": "\u0420\u043e\u0437\u0430 \u0411\u043e\u043d\u0451\u0440",
+      "fame_score": 2,
+      "genre": "realism",
+      "id": "d88bfb52-50c6-584a-9dd8-f83d072395ca",
+      "images": [
+        {
+          "height": 330,
+          "path": "images/d88bfb52-50c6-584a-9dd8-f83d072395ca/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 991,
+          "path": "images/d88bfb52-50c6-584a-9dd8-f83d072395ca/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1393,
+          "path": "images/d88bfb52-50c6-584a-9dd8-f83d072395ca/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "39542",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/39542",
+      "title_en": "Cattle at Rest on a Hillside in the Alps",
+      "title_ru": "Cattle at Rest on a Hillside in the Alps",
+      "year_end": 1885,
+      "year_start": 1885
+    },
+    {
+      "artist_en": "Thomas Eakins",
+      "artist_ru": "\u0422\u043e\u043c\u0430\u0441 \u0418\u043a\u0438\u043d\u0441",
+      "fame_score": 4,
+      "genre": "realism",
+      "id": "d918e848-5c10-5b11-b934-5068b61a08d2",
+      "images": [
+        {
+          "height": 264,
+          "path": "images/d918e848-5c10-5b11-b934-5068b61a08d2/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 793,
+          "path": "images/d918e848-5c10-5b11-b934-5068b61a08d2/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1586,
+          "path": "images/d918e848-5c10-5b11-b934-5068b61a08d2/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "151904",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1927.1984",
+      "title_en": "The Biglin Brothers Turning the Stake",
+      "title_ru": "The Biglin Brothers Turning the Stake",
+      "year_end": 1873,
+      "year_start": 1873
+    },
+    {
+      "artist_en": "Jan van Goyen",
+      "artist_ru": "\u042f\u043d \u0432\u0430\u043d \u0413\u043e\u0439\u0435\u043d",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "ddd14b1c-a19f-50fe-b93c-f8cc18400d74",
+      "images": [
+        {
+          "height": 244,
+          "path": "images/ddd14b1c-a19f-50fe-b93c-f8cc18400d74/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 731,
+          "path": "images/ddd14b1c-a19f-50fe-b93c-f8cc18400d74/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1027,
+          "path": "images/ddd14b1c-a19f-50fe-b93c-f8cc18400d74/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "16370",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/16370",
+      "title_en": "Fishing Boats off an Estuary",
+      "title_ru": "Fishing Boats off an Estuary",
+      "year_end": 1633,
+      "year_start": 1633
+    },
+    {
+      "artist_en": "Titian",
+      "artist_ru": "\u0422\u0438\u0446\u0438\u0430\u043d",
+      "fame_score": 0,
+      "genre": "renaissance",
+      "id": "df642261-d74e-587f-911e-8af5d3d9e00e",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/df642261-d74e-587f-911e-8af5d3d9e00e/thumb.jpg",
+          "role": "thumb",
+          "width": 322
+        },
+        {
+          "height": 1200,
+          "path": "images/df642261-d74e-587f-911e-8af5d3d9e00e/medium.jpg",
+          "role": "medium",
+          "width": 966
+        },
+        {
+          "height": 2400,
+          "path": "images/df642261-d74e-587f-911e-8af5d3d9e00e/large.jpg",
+          "role": "large",
+          "width": 1933
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437823",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437823",
+      "title_en": "Filippo Archinto (born about 1500, died 1558), Archbishop of Milan",
+      "title_ru": "Filippo Archinto (born about 1500, died 1558), Archbishop of Milan",
+      "year_end": 1550,
+      "year_start": 1550
+    },
+    {
+      "artist_en": "Rembrandt",
+      "artist_ru": "\u0420\u0435\u043c\u0431\u0440\u0430\u043d\u0434\u0442",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "e9a4c05d-2d25-5794-8b4f-896a74958a6a",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/e9a4c05d-2d25-5794-8b4f-896a74958a6a/thumb.jpg",
+          "role": "thumb",
+          "width": 367
+        },
+        {
+          "height": 1200,
+          "path": "images/e9a4c05d-2d25-5794-8b4f-896a74958a6a/medium.jpg",
+          "role": "medium",
+          "width": 1101
+        },
+        {
+          "height": 1837,
+          "path": "images/e9a4c05d-2d25-5794-8b4f-896a74958a6a/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "95998",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/95998",
+      "title_en": "Old Man with a Gold Chain",
+      "title_ru": "Old Man with a Gold Chain",
+      "year_end": 1631,
+      "year_start": 1631
+    },
+    {
+      "artist_en": "Fran\u00e7ois Boucher",
+      "artist_ru": "\u0424\u0440\u0430\u043d\u0441\u0443\u0430 \u0411\u0443\u0448\u0435",
+      "fame_score": 0,
+      "genre": "rococo",
+      "id": "edd9b132-2d6f-5fea-b69b-fd163763489c",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/edd9b132-2d6f-5fea-b69b-fd163763489c/thumb.jpg",
+          "role": "thumb",
+          "width": 331
+        },
+        {
+          "height": 1200,
+          "path": "images/edd9b132-2d6f-5fea-b69b-fd163763489c/medium.jpg",
+          "role": "medium",
+          "width": 993
+        },
+        {
+          "height": 2400,
+          "path": "images/edd9b132-2d6f-5fea-b69b-fd163763489c/large.jpg",
+          "role": "large",
+          "width": 1986
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "435743",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/435743",
+      "title_en": "The Dispatch of the Messenger",
+      "title_ru": "The Dispatch of the Messenger",
+      "year_end": 1765,
+      "year_start": 1765
+    },
+    {
+      "artist_en": "Nicolas Poussin",
+      "artist_ru": "\u041d\u0438\u043a\u043e\u043b\u0430 \u041f\u0443\u0441\u0441\u0435\u043d",
+      "fame_score": 4,
+      "genre": "baroque",
+      "id": "eeaad512-bf0f-5c54-9426-78a8605f2a68",
+      "images": [
+        {
+          "height": 274,
+          "path": "images/eeaad512-bf0f-5c54-9426-78a8605f2a68/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 823,
+          "path": "images/eeaad512-bf0f-5c54-9426-78a8605f2a68/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1647,
+          "path": "images/eeaad512-bf0f-5c54-9426-78a8605f2a68/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "150389",
+      "rarity": "rare",
+      "source_url": "https://clevelandart.org/art/1981.18",
+      "title_en": "The Holy Family on the Steps",
+      "title_ru": "The Holy Family on the Steps",
+      "year_end": 1648,
+      "year_start": 1648
+    },
+    {
+      "artist_en": "Antoine Watteau",
+      "artist_ru": "\u0410\u043d\u0442\u0443\u0430\u043d \u0412\u0430\u0442\u0442\u043e",
+      "fame_score": 6,
+      "genre": "rococo",
+      "id": "ef91a2a3-0b46-579e-83b2-85756b61732e",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/ef91a2a3-0b46-579e-83b2-85756b61732e/thumb.jpg",
+          "role": "thumb",
+          "width": 315
+        },
+        {
+          "height": 1200,
+          "path": "images/ef91a2a3-0b46-579e-83b2-85756b61732e/medium.jpg",
+          "role": "medium",
+          "width": 944
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437926",
+      "rarity": "epic",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437926",
+      "title_en": "Mezzetin",
+      "title_ru": "\u041c\u0435\u0446\u0446\u0435\u0442\u0435\u043d",
+      "year_end": 1720,
+      "year_start": 1718
+    },
+    {
+      "artist_en": "Paul C\u00e9zanne",
+      "artist_ru": "\u041f\u043e\u043b\u044c \u0421\u0435\u0437\u0430\u043d\u043d",
+      "fame_score": 0,
+      "genre": "post-impressionism",
+      "id": "f2913b18-2f7b-50cc-8cfb-8efea6e5ce95",
+      "images": [
+        {
+          "height": 301,
+          "path": "images/f2913b18-2f7b-50cc-8cfb-8efea6e5ce95/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 902,
+          "path": "images/f2913b18-2f7b-50cc-8cfb-8efea6e5ce95/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1804,
+          "path": "images/f2913b18-2f7b-50cc-8cfb-8efea6e5ce95/large.jpg",
+          "role": "large",
+          "width": 2400
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "459092",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/459092",
+      "title_en": "Trees and Houses Near the Jas de Bouffan",
+      "title_ru": "Trees and Houses Near the Jas de Bouffan",
+      "year_end": 1886,
+      "year_start": 1885
+    },
+    {
+      "artist_en": "Willem Kalf",
+      "artist_ru": "\u0412\u0438\u043b\u043b\u0435\u043c \u041a\u0430\u043b\u044c\u0444",
+      "fame_score": 2,
+      "genre": "dutch-golden-age",
+      "id": "fc4166ea-bd62-508c-92fe-2361b0efd5dd",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/fc4166ea-bd62-508c-92fe-2361b0efd5dd/thumb.jpg",
+          "role": "thumb",
+          "width": 335
+        },
+        {
+          "height": 1200,
+          "path": "images/fc4166ea-bd62-508c-92fe-2361b0efd5dd/medium.jpg",
+          "role": "medium",
+          "width": 1004
+        },
+        {
+          "height": 2400,
+          "path": "images/fc4166ea-bd62-508c-92fe-2361b0efd5dd/large.jpg",
+          "role": "large",
+          "width": 2008
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "138359",
+      "rarity": "common",
+      "source_url": "https://clevelandart.org/art/1962.292",
+      "title_en": "Wineglass and a Bowl of Fruit",
+      "title_ru": "Wineglass and a Bowl of Fruit",
+      "year_end": 1663,
+      "year_start": 1663
+    },
+    {
+      "artist_en": "Jules Breton",
+      "artist_ru": "\u0416\u044e\u043b\u044c \u0411\u0440\u0435\u0442\u043e\u043d",
+      "fame_score": 2,
+      "genre": "realism",
+      "id": "fc9f8e62-0229-5fee-ad7c-7ffa142b9640",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/fc9f8e62-0229-5fee-ad7c-7ffa142b9640/thumb.jpg",
+          "role": "thumb",
+          "width": 309
+        },
+        {
+          "height": 1200,
+          "path": "images/fc9f8e62-0229-5fee-ad7c-7ffa142b9640/medium.jpg",
+          "role": "medium",
+          "width": 926
+        },
+        {
+          "height": 2186,
+          "path": "images/fc9f8e62-0229-5fee-ad7c-7ffa142b9640/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "94841",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/94841",
+      "title_en": "The Song of the Lark",
+      "title_ru": "The Song of the Lark",
+      "year_end": 1884,
+      "year_start": 1884
+    },
+    {
+      "artist_en": "Edgar Degas",
+      "artist_ru": "\u042d\u0434\u0433\u0430\u0440 \u0414\u0435\u0433\u0430",
+      "fame_score": 1,
+      "genre": "impressionism",
+      "id": "fcce07e7-d9a8-5f89-807d-9ce253e50983",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/fcce07e7-d9a8-5f89-807d-9ce253e50983/thumb.jpg",
+          "role": "thumb",
+          "width": 331
+        },
+        {
+          "height": 1200,
+          "path": "images/fcce07e7-d9a8-5f89-807d-9ce253e50983/medium.jpg",
+          "role": "medium",
+          "width": 992
+        },
+        {
+          "height": 2400,
+          "path": "images/fcce07e7-d9a8-5f89-807d-9ce253e50983/large.jpg",
+          "role": "large",
+          "width": 1984
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "436123",
+      "rarity": "common",
+      "source_url": "https://www.metmuseum.org/art/collection/search/436123",
+      "title_en": "The Ballet from \"Robert le Diable\"",
+      "title_ru": "The Ballet from \"Robert le Diable\"",
+      "year_end": 1871,
+      "year_start": 1871
+    },
+    {
+      "artist_en": "Honor\u00e9 Daumier",
+      "artist_ru": "\u041e\u043d\u043e\u0440\u0435 \u0414\u043e\u043c\u044c\u0435",
+      "fame_score": 2,
+      "genre": "realism",
+      "id": "fd6c9b44-3291-562e-b983-bd3670bca8d4",
+      "images": [
+        {
+          "height": 382,
+          "path": "images/fd6c9b44-3291-562e-b983-bd3670bca8d4/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 1147,
+          "path": "images/fd6c9b44-3291-562e-b983-bd3670bca8d4/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1612,
+          "path": "images/fd6c9b44-3291-562e-b983-bd3670bca8d4/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "14569",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/14569",
+      "title_en": "Two Lawyers",
+      "title_ru": "Two Lawyers",
+      "year_end": 1865,
+      "year_start": 1855
+    },
+    {
+      "artist_en": "Claude Monet",
+      "artist_ru": "\u041a\u043b\u043e\u0434 \u041c\u043e\u043d\u0435",
+      "fame_score": 2,
+      "genre": "impressionism",
+      "id": "fe00b340-abb5-5c62-b04c-a647ca526de1",
+      "images": [
+        {
+          "height": 296,
+          "path": "images/fe00b340-abb5-5c62-b04c-a647ca526de1/thumb.jpg",
+          "role": "thumb",
+          "width": 400
+        },
+        {
+          "height": 887,
+          "path": "images/fe00b340-abb5-5c62-b04c-a647ca526de1/medium.jpg",
+          "role": "medium",
+          "width": 1200
+        },
+        {
+          "height": 1246,
+          "path": "images/fe00b340-abb5-5c62-b04c-a647ca526de1/large.jpg",
+          "role": "large",
+          "width": 1686
+        }
+      ],
+      "license": "CC0",
+      "museum": "aic",
+      "object_id": "14598",
+      "rarity": "common",
+      "source_url": "https://www.artic.edu/artworks/14598",
+      "title_en": "The Beach at Sainte-Adresse",
+      "title_ru": "The Beach at Sainte-Adresse",
+      "year_end": 1867,
+      "year_start": 1867
+    },
+    {
+      "artist_en": "Paolo Veronese",
+      "artist_ru": "\u041f\u0430\u043e\u043b\u043e \u0412\u0435\u0440\u043e\u043d\u0435\u0437\u0435",
+      "fame_score": 2,
+      "genre": "renaissance",
+      "id": "feae39ab-4b85-5b32-b1ee-a5a168d23e00",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/feae39ab-4b85-5b32-b1ee-a5a168d23e00/thumb.jpg",
+          "role": "thumb",
+          "width": 360
+        },
+        {
+          "height": 1200,
+          "path": "images/feae39ab-4b85-5b32-b1ee-a5a168d23e00/medium.jpg",
+          "role": "medium",
+          "width": 1080
+        },
+        {
+          "height": 2400,
+          "path": "images/feae39ab-4b85-5b32-b1ee-a5a168d23e00/large.jpg",
+          "role": "large",
+          "width": 2161
+        }
+      ],
+      "license": "CC0",
+      "museum": "cleveland",
+      "object_id": "127572",
+      "rarity": "common",
+      "source_url": "https://clevelandart.org/art/1950.251",
+      "title_en": "The Annunciation",
+      "title_ru": "The Annunciation",
+      "year_end": 1585,
+      "year_start": 1575
+    },
+    {
+      "artist_en": "Georges Seurat",
+      "artist_ru": "\u0416\u043e\u0440\u0436-\u041f\u044c\u0435\u0440 \u0421\u0451\u0440\u0430",
+      "fame_score": 5,
+      "genre": "post-impressionism",
+      "id": "ff89cd73-d879-5056-9974-4807777235cb",
+      "images": [
+        {
+          "height": 400,
+          "path": "images/ff89cd73-d879-5056-9974-4807777235cb/thumb.jpg",
+          "role": "thumb",
+          "width": 319
+        },
+        {
+          "height": 1200,
+          "path": "images/ff89cd73-d879-5056-9974-4807777235cb/medium.jpg",
+          "role": "medium",
+          "width": 958
+        },
+        {
+          "height": 2400,
+          "path": "images/ff89cd73-d879-5056-9974-4807777235cb/large.jpg",
+          "role": "large",
+          "width": 1916
+        }
+      ],
+      "license": "CC0",
+      "museum": "met",
+      "object_id": "437655",
+      "rarity": "epic",
+      "source_url": "https://www.metmuseum.org/art/collection/search/437655",
+      "title_en": "The Forest at Pontaubert",
+      "title_ru": "The Forest at Pontaubert",
+      "year_end": 1881,
+      "year_start": 1881
+    }
+  ],
+  "sql": "/Users/arif/Desktop/heartgallary/services/catalog/seed/catalog.sql",
+  "trails": [
+    "impressionism-5",
+    "monet-manet"
+  ],
+  "wikidata_disabled": false,
+  "wikidata_errors": 0
+}

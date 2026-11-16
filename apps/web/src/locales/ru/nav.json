@@ -1,0 +1,21 @@
+{
+  "primary": "Основные разделы",
+  "secondary": "Другие разделы",
+  "more": "Ещё",
+  "accountMenu": "Меню аккаунта",
+  "resources": "Ресурсы",
+  "guest": "Гость",
+  "player": "Игрок",
+  "streak": "серия {{count}}",
+  "accountMeta": "{{role}} · {{streak}}",
+  "walletLine": "{{coins}} монет · {{shards}} осколков",
+  "home": "Главная",
+  "packs": "Паки",
+  "collection": "Мировая галерея",
+  "explore": "Исследовать",
+  "museum": "Профиль",
+  "onboarding": "Начало",
+  "friends": "Друзья",
+  "settings": "Настройки",
+  "admin": "Администрирование"
+}

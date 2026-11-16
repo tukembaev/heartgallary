@@ -1,0 +1,41 @@
+.root {
+  box-sizing: border-box;
+  color: var(--hg-ink);
+  font-family: var(--hg-font);
+}
+
+.label {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.count {
+  margin: 0.25rem 0 0.7rem;
+  font-family: var(--hg-serif);
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+
+.slash {
+  margin-inline: 0.25rem;
+  color: var(--hg-ink-soft);
+  font-weight: 400;
+}
+
+.track {
+  height: 8px;
+  border: 1px solid var(--hg-ink);
+  background: transparent;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--hg-oxide);
+}

@@ -1,0 +1,17 @@
+.root {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--hg-ink);
+  background: var(--hg-paper);
+  color: var(--hg-ink);
+}
+
+.glyph {
+  display: inline-flex;
+  line-height: 0;
+}

@@ -1,0 +1,47 @@
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly op?: string
+  readonly payload?: unknown
+
+  constructor(status: number, code: string, op?: string, payload?: unknown) {
+    super(code)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.op = op
+    this.payload = payload
+  }
+}
+
+export class NotImplementedError extends ApiError {
+  constructor(op: string) {
+    super(501, 'not_implemented', op)
+    this.name = 'NotImplementedError'
+  }
+}
+
+export class ConflictError extends ApiError {
+  constructor(payload: unknown) {
+    super(409, 'conflict', undefined, payload)
+    this.name = 'ConflictError'
+  }
+}
+
+export function isNotImplemented(error: unknown): error is NotImplementedError {
+  return error instanceof NotImplementedError
+}
+
+export function isConflict(error: unknown): error is ConflictError {
+  return error instanceof ConflictError
+}
+
+export type FailureKind = 'not_ready' | 'unauthorized' | 'forbidden' | 'invalid' | 'error'
+
+export function failureKind(error: unknown): FailureKind {
+  if (isNotImplemented(error)) return 'not_ready'
+  if (error instanceof ApiError && error.status === 401) return 'unauthorized'
+  if (error instanceof ApiError && error.status === 403) return 'forbidden'
+  if (error instanceof ApiError && error.code === 'invalid') return 'invalid'
+  return 'error'
+}

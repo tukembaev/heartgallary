@@ -1,0 +1,39 @@
+{
+  "title": "Мои карточки",
+  "friendTitle": "Карточки {{name}}",
+  "tabsLabel": "Разделы карточек",
+  "tab": {
+    "gallery": "Галерея",
+    "collection": "Коллекция"
+  },
+  "search": "Фильтр по картине или автору",
+  "results_one": "{{count}} результат",
+  "results_few": "{{count}} результата",
+  "results_many": "{{count}} результатов",
+  "results_other": "{{count}} результатов",
+  "duplicates": "Дубликат",
+  "genre": "Жанр",
+  "mastery": "Знание",
+  "sortLabel": "Сортировка",
+  "sort": {
+    "rarity": "Редкость",
+    "title": "Название",
+    "artist": "Автор"
+  },
+  "rarityFilter": "{{rarity}}: {{count}}",
+  "cardsEmpty": "Карточек пока нет. Они появятся после первого пака.",
+  "duplicatesEmpty": "Дубликатов пока нет.",
+  "filterEmpty": "Ничего не нашлось. Снимите часть фильтров.",
+  "collectionHidden": "Полная коллекция видна только владельцу профиля.",
+  "privateMuseum": "Этот профиль закрыт настройками приватности.",
+  "percentAll": "{{count}}% по всем жанрам",
+  "catalog": "Каталог",
+  "edition": "Коллекция жанра",
+  "boardLabel": "Карточки жанра {{name}}",
+  "uniqueStat": "{{owned}} из {{total}} картин",
+  "copyStat_one": "{{count}} экземпляр",
+  "copyStat_few": "{{count}} экземпляра",
+  "copyStat_many": "{{count}} экземпляров",
+  "copyStat_other": "{{count}} экземпляров",
+  "count": "×{{count}}"
+}

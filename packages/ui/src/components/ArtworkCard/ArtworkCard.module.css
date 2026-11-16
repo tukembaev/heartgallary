@@ -1,0 +1,56 @@
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  color: var(--hg-ink);
+  font-family: var(--hg-font);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  background: var(--hg-paper-deep);
+}
+
+.badge,
+.badgeDuplicate {
+  align-self: flex-start;
+  margin: 0.15rem 0 0;
+  padding: 0.18rem 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+}
+
+.badge {
+  background: var(--hg-oxide);
+  color: var(--hg-paper);
+}
+
+.badgeDuplicate {
+  border: 1px dashed var(--hg-ink);
+  background: var(--hg-paper);
+  color: var(--hg-ink);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--hg-serif);
+  font-size: 1.28rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.byline {
+  margin: 0;
+  color: var(--hg-ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.35;
+}

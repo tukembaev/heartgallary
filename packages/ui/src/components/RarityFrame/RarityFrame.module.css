@@ -1,0 +1,107 @@
+.figure {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  color: var(--hg-ink);
+  font-family: var(--hg-font);
+}
+
+.frame {
+  --cut: polygon(14% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 8.62%);
+  --cut-inner: polygon(14.93% 1.38%, 97.75% 1.38%, 97.75% 98.62%, 2.25% 98.62%, 2.25% 9.19%);
+  --cut-rule: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 325' preserveAspectRatio='none'><path d='M32.6 11 L189 11 L189 314 L11 314 L11 32.6 Z' fill='none' stroke='%23140e0c' stroke-width='2.8' stroke-linejoin='miter' stroke-miterlimit='2.2'/><path d='M32.6 11 L189 11 L189 314 L11 314 L11 32.6 Z' fill='none' stroke='%23f6edd2' stroke-width='1.05' stroke-linejoin='miter' stroke-miterlimit='2.2'/></svg>");
+  position: relative;
+  background: var(--rim, var(--hg-common));
+  clip-path: var(--cut);
+}
+
+.mat {
+  position: relative;
+  padding: 0;
+  background: var(--hg-paper);
+  clip-path: var(--cut-inner);
+}
+
+.mat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--cut-rule) center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.common {
+  --rim: linear-gradient(155deg, #e6d8c4 0%, #6e6458 42%, #f4ecdf 70%, #3d3732 100%);
+}
+
+.rare {
+  --rim: linear-gradient(155deg, #f6ecc4 0%, #1f6b4a 36%, #f8f3d4 58%, #143f2e 100%);
+  --cut: polygon(26% 0%, 97% 0%, 100% 2.46%, 100% 97.54%, 97% 100%, 18% 100%, 0% 88.92%, 0% 20.31%);
+  --cut-inner: polygon(27.09% 1.38%, 95.88% 1.38%, 97.75% 2.92%, 97.75% 97.08%, 95.88% 98.62%, 18.93% 98.62%, 2.25% 88.35%, 2.25% 20.79%);
+  --cut-rule: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 325' preserveAspectRatio='none'><path d='M57.3 11 L188.5 11 L189 11.7 L189 313.3 L188.5 314 L40.6 314 L11 284.4 L11 69.8 Z' fill='none' stroke='%23140e0c' stroke-width='2.8' stroke-linejoin='miter' stroke-miterlimit='2.2'/><path d='M57.3 11 L188.5 11 L189 11.7 L189 313.3 L188.5 314 L40.6 314 L11 284.4 L11 69.8 Z' fill='none' stroke='%23f6edd2' stroke-width='1.05' stroke-linejoin='miter' stroke-miterlimit='2.2'/></svg>");
+}
+
+.epic {
+  --rim: linear-gradient(155deg, #dfe6ff 0%, #1e3a8a 36%, #f4e7b8 58%, #15275e 100%);
+  --cut: polygon(23% 0%, 79% 0%, 100% 9.85%, 100% 89.23%, 83% 100%, 19% 100%, 0% 87.38%, 0% 17.23%);
+  --cut-inner: polygon(24.06% 1.38%, 78.24% 1.38%, 97.75% 10.53%, 97.75% 88.67%, 82.05% 98.62%, 19.98% 98.62%, 2.25% 86.84%, 2.25% 17.73%);
+  --cut-rule: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 325' preserveAspectRatio='none'><path d='M51.2 11 L154.3 11 L189 37.4 L189 285.5 L161.3 314 L42.8 314 L11 279.7 L11 59.9 Z' fill='none' stroke='%23140e0c' stroke-width='2.8' stroke-linejoin='miter' stroke-miterlimit='2.2'/><path d='M51.2 11 L154.3 11 L189 37.4 L189 285.5 L161.3 314 L42.8 314 L11 279.7 L11 59.9 Z' fill='none' stroke='%23f6edd2' stroke-width='1.05' stroke-linejoin='miter' stroke-miterlimit='2.2'/></svg>");
+}
+
+.legendary {
+  --rim: linear-gradient(155deg, #fff6cf 0%, #d4a64a 28%, #fff8dc 54%, #8a6420 100%);
+  --cut: polygon(32% 0%, 86% 0%, 100% 6.77%, 100% 80.62%, 91% 92.92%, 77% 100%, 16% 100%, 0% 89.23%, 0% 24%);
+  --cut-inner: polygon(33.06% 1.38%, 85.22% 1.38%, 97.75% 7.44%, 97.75% 80.32%, 89.16% 92.06%, 76.19% 98.62%, 16.99% 98.62%, 2.25% 88.69%, 2.25% 24.5%);
+  --cut-rule: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 325' preserveAspectRatio='none'><path d='M69.2 11 L168.2 11 L189 27.3 L189 259.6 L173 295.1 L150.1 314 L36.8 314 L11 285.7 L11 81.9 Z' fill='none' stroke='%23140e0c' stroke-width='2.8' stroke-linejoin='miter' stroke-miterlimit='2.2'/><path d='M69.2 11 L168.2 11 L189 27.3 L189 259.6 L173 295.1 L150.1 314 L36.8 314 L11 285.7 L11 81.9 Z' fill='none' stroke='%23f6edd2' stroke-width='1.05' stroke-linejoin='miter' stroke-miterlimit='2.2'/></svg>");
+}
+
+.seal {
+  position: absolute;
+  top: 11%;
+  right: 10%;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--hg-ink) 0 2.5px, transparent 3px),
+    radial-gradient(circle, transparent 0 9px, var(--hg-gold) 9.5px 11px, var(--hg-paper) 11.5px 13.5px, var(--hg-gold) 14px);
+  box-shadow: 0 0 0 1px var(--hg-ink);
+}
+
+.caption {
+  display: inline-block;
+  margin: 0.55rem 0 0;
+  padding: 0.22rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.caption_common {
+  border-radius: 0;
+  background: var(--hg-common);
+  color: var(--hg-on-common);
+}
+
+.caption_rare {
+  border-radius: 999px;
+  background: var(--hg-rare);
+  color: var(--hg-on-rare);
+}
+
+.caption_epic {
+  padding-inline: 0.9rem;
+  background: var(--hg-epic);
+  color: var(--hg-on-epic);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+}
+
+.caption_legendary {
+  background: var(--hg-gold);
+  color: var(--hg-on-legend);
+  box-shadow: inset 0 0 0 1px var(--hg-ink);
+}

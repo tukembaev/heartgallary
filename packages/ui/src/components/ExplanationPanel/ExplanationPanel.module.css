@@ -1,0 +1,24 @@
+.panel {
+  box-sizing: border-box;
+  max-width: 40rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--hg-ink);
+  box-shadow: inset 0 4px 0 var(--hg-paper), inset 0 5px 0 var(--hg-ink);
+  color: var(--hg-ink);
+  font-family: var(--hg-font);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--hg-serif);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.body {
+  margin: 0.7rem 0 1rem;
+  font-size: 1.05rem;
+  line-height: 1.55;
+}

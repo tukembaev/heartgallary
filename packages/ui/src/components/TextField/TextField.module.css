@@ -1,0 +1,58 @@
+.root {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-width: 28rem;
+  color: var(--hg-ink);
+  font-family: var(--hg-font);
+}
+
+.label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--hg-ink);
+  border-radius: 0;
+  background: var(--hg-paper);
+  color: var(--hg-ink);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.input::placeholder {
+  color: var(--hg-ink-soft);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--hg-oxide);
+  outline-offset: 3px;
+}
+
+.invalid {
+  border-color: var(--hg-oxide);
+  box-shadow: inset 3px 0 0 var(--hg-oxide);
+}
+
+.hint,
+.error {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.hint {
+  color: var(--hg-ink-soft);
+}
+
+.error {
+  color: var(--hg-oxide);
+}

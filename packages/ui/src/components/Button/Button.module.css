@@ -1,0 +1,40 @@
+.root {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid transparent;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  text-decoration: none;
+  color: var(--hg-ink);
+  background: transparent;
+}
+
+.primary {
+  background: var(--hg-ink);
+  color: var(--hg-paper);
+  border-color: var(--hg-ink);
+}
+
+.quiet {
+  background: transparent;
+  color: var(--hg-ink);
+  border-color: var(--hg-line);
+}
+
+.oxide {
+  background: var(--hg-oxide);
+  color: var(--hg-paper);
+  border-color: var(--hg-oxide);
+}
+
+.gold {
+  background: var(--hg-paper);
+  color: var(--hg-ink);
+  border-color: var(--hg-gold);
+  box-shadow: inset 0 0 0 1px var(--hg-gold);
+}

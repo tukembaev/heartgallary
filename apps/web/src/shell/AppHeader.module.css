@@ -1,0 +1,361 @@
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: calc(56px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 0.85rem 0 0.85rem;
+  background: #0b0b0b;
+  color: #f3f3f3;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color-scheme: dark;
+  font-size: 0.92rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: none;
+  min-height: 40px;
+  padding: 0 0.35rem 0 0.15rem;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+.brand:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #2f6fed;
+  color: #fff;
+}
+
+.logo svg {
+  width: 16px;
+  height: 16px;
+}
+
+.brandName {
+  font-weight: 680;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.navCluster {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 0.1rem;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.links::-webkit-scrollbar {
+  display: none;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex: none;
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #c8c8c8;
+  font: inherit;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.link:hover,
+.account:hover,
+.stat:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.linkOn {
+  color: #fff;
+}
+
+.chevron {
+  width: 12px;
+  height: 12px;
+}
+
+.chevronOpen {
+  transform: rotate(180deg);
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-left: auto;
+  flex: none;
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  color: #f5f5f5;
+  text-decoration: none;
+}
+
+.stat svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.statValue {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.statMax {
+  color: #8e8e8e;
+  font-weight: 500;
+}
+
+.statEnergy svg {
+  color: #d6f25c;
+}
+
+.statCoins svg {
+  color: #f0c14b;
+}
+
+.statShards svg {
+  color: #c4b5fd;
+}
+
+.account {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.accountOn {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.avatar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  border-radius: 999px;
+  overflow: hidden;
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+
+.avatar span {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pop {
+  position: relative;
+  flex: none;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: min(280px, calc(100vw - 1rem));
+  padding: 0.4rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  background: #1b1b1b;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.menu[data-align='start'] {
+  left: 0;
+}
+
+.menu[data-align='end'] {
+  right: 0;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.55rem 0.7rem;
+}
+
+.identityText {
+  min-width: 0;
+}
+
+.name,
+.sub,
+.wallet,
+.hint {
+  margin: 0;
+}
+
+.name {
+  overflow: hidden;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub,
+.wallet,
+.hint {
+  color: #9a9a9a;
+  font-size: 0.82rem;
+}
+
+.wallet {
+  margin-top: 0.15rem;
+}
+
+.walletList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0 0 0.25rem;
+  list-style: none;
+}
+
+.walletList li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 36px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  color: #eee;
+}
+
+.walletList b {
+  margin-left: auto;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  padding: 0 0.55rem 0.45rem;
+}
+
+.divider {
+  height: 1px;
+  margin: 0.25rem 0.35rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 40px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  color: #f2f2f2;
+  text-decoration: none;
+}
+
+.item:hover,
+.itemOn {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.itemIcon {
+  display: inline-flex;
+  color: #d0d0d0;
+}
+
+.itemIcon svg,
+.walletList svg {
+  width: 18px;
+  height: 18px;
+}
+
+.energyIcon {
+  color: #d6f25c;
+}
+
+.coinIcon {
+  color: #f0c14b;
+}
+
+.shardIcon {
+  color: #c4b5fd;
+}
+
+@media (max-width: 960px) {
+  .brandName {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .links {
+    display: none;
+  }
+
+  .stat {
+    padding-inline: 0.4rem;
+  }
+
+  .bar {
+    padding-inline: 0.55rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevronOpen {
+    transform: none;
+  }
+}

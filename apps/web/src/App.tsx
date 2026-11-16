@@ -1,0 +1,53 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+
+import { ErrorBoundary } from './components/ErrorBoundary'
+import {
+  AdminPage,
+  ArtistPage,
+  ArtworkPage,
+  CollectionGenrePage,
+  CollectionPage,
+  ExplorePage,
+  FriendsPage,
+  GenrePage,
+  HomePage,
+  MuseumPage,
+  NotFoundPage,
+  OnboardingPage,
+  PacksPage,
+  SettingsPage,
+  TrailPage,
+} from './pages'
+import { SessionProvider } from './session'
+import { AppShell } from './shell/AppShell'
+
+export function App() {
+  return (
+    <BrowserRouter>
+      <SessionProvider>
+        <ErrorBoundary>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/" element={<OnboardingPage />} />
+              <Route path="/home" element={<HomePage />} />
+              <Route path="/packs" element={<PacksPage />} />
+              <Route path="/collection" element={<CollectionPage />} />
+              <Route path="/collection/:genre" element={<CollectionGenrePage />} />
+              <Route path="/explore" element={<ExplorePage />} />
+              <Route path="/museum" element={<MuseumPage />} />
+              <Route path="/profile" element={<MuseumPage />} />
+              <Route path="/encyclopedia/artwork/:id" element={<ArtworkPage />} />
+              <Route path="/encyclopedia/artist/:id" element={<ArtistPage />} />
+              <Route path="/encyclopedia/genre/:id" element={<GenrePage />} />
+              <Route path="/trails/:slug" element={<TrailPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/friends" element={<FriendsPage />} />
+              <Route path="/admin" element={<AdminPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </ErrorBoundary>
+      </SessionProvider>
+    </BrowserRouter>
+  )
+}
