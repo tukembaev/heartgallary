@@ -1,0 +1,12 @@
+.row {
+  display: inline-flex;
+  gap: 0.2rem;
+  align-items: center;
+  color: var(--hg-gold);
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+}
+
+.empty {
+  color: var(--hg-line);
+}

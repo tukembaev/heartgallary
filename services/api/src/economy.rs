@@ -21,6 +21,12 @@ pub struct Economy {
     pub accuracy_target: AccuracyTarget,
     pub fast_answer_ms: i32,
     pub famous_sitelinks: i32,
+    #[serde(default)]
+    pub paths: Paths,
+    #[serde(default)]
+    pub unlocks: Unlocks,
+    #[serde(default)]
+    pub quests: Quests,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -115,6 +121,99 @@ pub struct MasteryMultiplier {
 pub struct AccuracyTarget {
     pub low: f64,
     pub high: f64,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct NodeEconomy {
+    pub energy: i32,
+    pub xp: i32,
+    #[serde(default)]
+    pub coins: i32,
+    #[serde(default)]
+    pub pass_percent: i32,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Paths {
+    pub lesson: NodeEconomy,
+    pub practice: NodeEconomy,
+    pub exam: NodeEconomy,
+}
+
+impl Default for Paths {
+    fn default() -> Self {
+        Self {
+            lesson: NodeEconomy {
+                energy: 0,
+                xp: 20,
+                coins: 0,
+                pass_percent: 0,
+            },
+            practice: NodeEconomy {
+                energy: 2,
+                xp: 40,
+                coins: 12,
+                pass_percent: 70,
+            },
+            exam: NodeEconomy {
+                energy: 6,
+                xp: 150,
+                coins: 30,
+                pass_percent: 80,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Unlocks {
+    pub lesson_min: i32,
+    pub lesson_max: i32,
+    pub exam_min: i32,
+    pub exam_max: i32,
+    pub exam_growth: f64,
+    pub baseline_per_genre: i32,
+    pub milestone_every_exams: i32,
+    pub milestone_size: i32,
+    pub shortage_shards_per_work: i32,
+}
+
+impl Default for Unlocks {
+    fn default() -> Self {
+        Self {
+            lesson_min: 5,
+            lesson_max: 12,
+            exam_min: 20,
+            exam_max: 120,
+            exam_growth: 1.15,
+            baseline_per_genre: 6,
+            milestone_every_exams: 3,
+            milestone_size: 25,
+            shortage_shards_per_work: 10,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct QuestDef {
+    pub key: String,
+    pub goal: i32,
+    pub coins: i32,
+    pub shards: i32,
+    #[serde(default)]
+    pub chest: bool,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct Quests {
+    #[serde(default)]
+    pub items: Vec<QuestDef>,
+}
+
+impl Default for Quests {
+    fn default() -> Self {
+        Self { items: Vec::new() }
+    }
 }
 
 /// Validates the economy file and stores version 1 in `config_releases`.

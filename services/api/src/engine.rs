@@ -6,11 +6,14 @@
 use std::collections::HashSet;
 
 use chrono::{Datelike, NaiveDate};
-use heart_domain::config::{BonusCfg, CraftCfg, EnergyCfg, HuntCfg, MasteryCfg, PackCfg, PityCfg, RarityMap, ShardCfg};
+use heart_domain::config::{
+    BonusCfg, CraftCfg, EnergyCfg, HuntCfg, LessonCfg, MasteryCfg, PackCfg, PathCfg, PityCfg, QuestCfg, QuestsCfg,
+    RarityMap, ScoredCfg, ShardCfg, UnlockCfg,
+};
 use heart_domain::museum::{coins_with_museum_bonus, resolve_showcase, BonusKind, ShowcaseSlot};
 use heart_domain::rarity::Rarity;
 use heart_domain::{
-    apply_mastery, energy_at, open_pack, try_spend, AnswerFormat, Config, DomainError, DomainRng,
+    apply_mastery, energy_at, open_pack, try_spend, try_spend_cost, AnswerFormat, Config, DomainError, DomainRng,
     EnergySpend, EnergyState, HuntTarget, MasteryCard, MasteryEvent, MasteryLevel, PackKind,
     PackOpen, PityState, PoolCard,
 };
@@ -95,11 +98,64 @@ pub fn to_config(economy: &Economy) -> Config {
         },
         fast_answer_ms: economy.fast_answer_ms.max(0) as u64,
         famous_sitelinks: pos(economy.famous_sitelinks),
+        paths: PathCfg {
+            lesson: LessonCfg {
+                energy: pos(economy.paths.lesson.energy),
+                xp: pos(economy.paths.lesson.xp).max(1),
+                coins: pos(economy.paths.lesson.coins),
+            },
+            practice: ScoredCfg {
+                energy: pos(economy.paths.practice.energy).max(1),
+                xp: pos(economy.paths.practice.xp).max(1),
+                pass_percent: percent_or(economy.paths.practice.pass_percent, 70),
+                coins: pos(economy.paths.practice.coins),
+            },
+            exam: ScoredCfg {
+                energy: pos(economy.paths.exam.energy).max(1),
+                xp: pos(economy.paths.exam.xp).max(1),
+                pass_percent: percent_or(economy.paths.exam.pass_percent, 80),
+                coins: pos(economy.paths.exam.coins),
+            },
+        },
+        unlocks: UnlockCfg {
+            lesson_min: pos(economy.unlocks.lesson_min).max(1),
+            lesson_max: pos(economy.unlocks.lesson_max).max(pos(economy.unlocks.lesson_min).max(1)),
+            exam_min: pos(economy.unlocks.exam_min).max(1),
+            exam_max: pos(economy.unlocks.exam_max).max(pos(economy.unlocks.exam_min).max(1)),
+            exam_growth: if economy.unlocks.exam_growth.is_finite() && economy.unlocks.exam_growth >= 1.0 {
+                economy.unlocks.exam_growth
+            } else {
+                1.15
+            },
+            baseline_per_genre: pos(economy.unlocks.baseline_per_genre).max(1),
+            milestone_every_exams: pos(economy.unlocks.milestone_every_exams).max(1),
+            milestone_size: pos(economy.unlocks.milestone_size).max(1),
+            shortage_shards_per_work: pos(economy.unlocks.shortage_shards_per_work),
+        },
+        quests: QuestsCfg {
+            items: economy
+                .quests
+                .items
+                .iter()
+                .map(|item| QuestCfg {
+                    key: item.key.clone(),
+                    goal: pos(item.goal).max(1),
+                    coins: pos(item.coins),
+                    shards: pos(item.shards),
+                    chest: item.chest,
+                })
+                .collect(),
+        },
     }
 }
 
 fn pos(value: i32) -> u32 {
     value.max(0) as u32
+}
+
+fn percent_or(value: i32, fallback: u32) -> u32 {
+    let value = pos(value);
+    if (1..=100).contains(&value) { value } else { fallback }
 }
 
 fn map_counts(counts: &crate::economy::RarityCounts) -> RarityMap {
@@ -313,6 +369,10 @@ pub fn refreshed(state: EnergyState, now: i64, cfg: &Config) -> EnergyState {
 
 pub fn spend(state: EnergyState, now: i64, cfg: &Config) -> EnergySpend {
     try_spend(state, now, cfg)
+}
+
+pub fn spend_cost(state: EnergyState, now: i64, cost: u32, cfg: &Config) -> EnergySpend {
+    try_spend_cost(state, now, cost, cfg)
 }
 
 pub fn showcase(slots: &[ShowcaseSlot], cfg: &Config) -> heart_domain::museum::ShowcaseBonuses {

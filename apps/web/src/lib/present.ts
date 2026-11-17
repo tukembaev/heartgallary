@@ -59,6 +59,7 @@ export function toPackCard(
     artist: string
     year: string
     newLabel: string
+    earlyLabel?: string
     duplicateText: string
   },
 ): PackCard {
@@ -72,7 +73,9 @@ export function toPackCard(
     rarity: card.artwork.rarity,
     rarityLabel: text.rarity,
   }
-  if (card.isNew) return { ...shared, badge: 'new', newLabel: text.newLabel }
+  if (card.isNew) {
+    return { ...shared, badge: 'new', newLabel: card.early && text.earlyLabel ? text.earlyLabel : text.newLabel }
+  }
   return { ...shared, badge: 'duplicate', duplicateText: text.duplicateText }
 }
 

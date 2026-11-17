@@ -155,6 +155,7 @@ export function OnboardingPage() {
       artist: t('common:artistUnknown'),
       year: t('common:yearUnknown'),
       newLabel: t('packs:newCard'),
+      earlyLabel: t('packs:earlyCard'),
       duplicateText: t('packs:duplicateShards', { count: card.shards }),
     }),
   )

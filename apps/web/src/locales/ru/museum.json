@@ -35,5 +35,6 @@
   "copyStat_few": "{{count}} экземпляра",
   "copyStat_many": "{{count}} экземпляров",
   "copyStat_other": "{{count}} экземпляров",
-  "count": "×{{count}}"
+  "count": "×{{count}}",
+  "favorites": "Любимые авторы"
 }

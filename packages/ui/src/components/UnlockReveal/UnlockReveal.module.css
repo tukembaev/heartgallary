@@ -1,0 +1,67 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(28, 25, 21, 0.55);
+}
+
+.panel {
+  width: min(52rem, 100%);
+  max-height: min(88vh, 48rem);
+  overflow: auto;
+  padding: 1.2rem;
+  border: 1px solid var(--hg-ink);
+  background: var(--hg-paper);
+  color: var(--hg-ink);
+  font-family: var(--hg-font);
+}
+
+.panel h2 {
+  margin: 0 0 0.8rem;
+  font-family: var(--hg-serif);
+}
+
+.one {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  text-align: center;
+}
+
+.one img,
+.grid img {
+  width: 100%;
+  max-width: 18rem;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  background: var(--hg-paper-deep);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.8rem;
+}
+
+.grid figure {
+  margin: 0;
+}
+
+.grid img {
+  max-width: none;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.spotlight {
+  outline: 2px solid var(--hg-gold);
+  outline-offset: 3px;
+}

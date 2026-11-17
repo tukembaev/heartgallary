@@ -10,7 +10,8 @@ import { AppHeader } from './AppHeader'
 function tabValue(pathname: string): string {
   if (pathname.startsWith('/collection')) return '/collection'
   if (pathname === '/museum' || pathname === '/profile') return '/museum'
-  if (pathname === '/home' || pathname === '/packs' || pathname === '/explore') return pathname
+  if (pathname === '/home' || pathname.startsWith('/paths')) return '/home'
+  if (pathname === '/packs' || pathname === '/explore') return pathname
   return ''
 }
 
@@ -21,6 +22,7 @@ export function AppShell() {
   const location = useLocation()
   const wide =
     location.pathname === '/home' ||
+    location.pathname.startsWith('/paths') ||
     location.pathname === '/museum' ||
     location.pathname === '/profile' ||
     location.pathname === '/collection' ||
@@ -48,14 +50,14 @@ export function AppShell() {
   }, [location.pathname])
 
   const market = location.pathname === '/home'
-  const packs = location.pathname === '/packs'
   const museum = location.pathname === '/museum' || location.pathname === '/profile'
+  const explore = location.pathname === '/explore'
   const shellClass = market
     ? 'shell shell--home'
-    : packs
-      ? 'shell shell--packs'
-      : museum
-        ? 'shell shell--museum'
+    : museum
+      ? 'shell shell--museum'
+      : explore
+        ? 'shell shell--explore'
         : 'shell'
 
   return (

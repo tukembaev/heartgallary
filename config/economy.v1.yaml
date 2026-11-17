@@ -66,3 +66,44 @@ accuracy_target:
   high: 0.75
 fast_answer_ms: 1500
 famous_sitelinks: 20
+paths:
+  lesson: { energy: 0, xp: 20, coins: 0 }
+  practice: { energy: 2, xp: 40, coins: 12, pass_percent: 70 }
+  exam: { energy: 6, xp: 150, coins: 30, pass_percent: 80 }
+unlocks:
+  lesson_min: 5
+  lesson_max: 12
+  exam_min: 20
+  exam_max: 120
+  exam_growth: 1.15
+  baseline_per_genre: 6
+  milestone_every_exams: 3
+  milestone_size: 25
+  shortage_shards_per_work: 10
+quests:
+  items:
+    - key: daily_painting
+      goal: 1
+      coins: 15
+      shards: 5
+    - key: answer_five
+      goal: 5
+      coins: 12
+      shards: 4
+    - key: review_cards
+      goal: 3
+      coins: 8
+      shards: 3
+    - key: credit_node
+      goal: 1
+      coins: 10
+      shards: 4
+    - key: pass_test
+      goal: 1
+      coins: 20
+      shards: 8
+    - key: chest
+      goal: 5
+      coins: 0
+      shards: 0
+      chest: true

@@ -1,4 +1,5 @@
 use axum::extract::{Query, State};
+use axum::http::HeaderMap;
 use axum::response::Response;
 use serde::Deserialize;
 
@@ -12,6 +13,13 @@ pub struct SearchQuery {
     q: Option<String>,
 }
 
-pub async fn show(State(state): State<AppState>, Query(query): Query<SearchQuery>) -> Result<Response, ApiError> {
-    Ok(json_ok(ops::search(&state, query.q.as_deref().unwrap_or("")).await?))
+pub async fn show(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<SearchQuery>,
+) -> Result<Response, ApiError> {
+    let viewer = ops::maybe_user(&state, &headers).await?;
+    Ok(json_ok(
+        ops::search(&state, viewer.map(|user| user.id), query.q.as_deref().unwrap_or("")).await?,
+    ))
 }

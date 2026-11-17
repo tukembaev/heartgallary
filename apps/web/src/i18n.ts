@@ -12,6 +12,7 @@ import museum from './locales/ru/museum.json'
 import nav from './locales/ru/nav.json'
 import onboarding from './locales/ru/onboarding.json'
 import packs from './locales/ru/packs.json'
+import paths from './locales/ru/paths.json'
 import quiz from './locales/ru/quiz.json'
 import settings from './locales/ru/settings.json'
 
@@ -22,6 +23,7 @@ export const namespaces = [
   'home',
   'quiz',
   'packs',
+  'paths',
   'collection',
   'explore',
   'museum',
@@ -40,6 +42,7 @@ void i18n.use(initReactI18next).init({
       home,
       quiz,
       packs,
+      paths,
       collection,
       explore,
       museum,

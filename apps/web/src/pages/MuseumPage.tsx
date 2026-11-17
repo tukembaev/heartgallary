@@ -5,14 +5,14 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client'
 import { ApiError, NotImplementedError } from '../api/errors'
-import type { Artwork, CollectionGenre, GenreRef, Mastery, MuseumView, Rarity } from '../api/types'
+import type { ArtistRef, Artwork, CollectionGenre, GenreRef, Mastery, MuseumView, Rarity } from '../api/types'
+import { ArtworkPlate } from '../components/ArtworkPlate'
 import { Failure, Notice, usePageTitle } from '../components/Chrome'
-import { artworkAlt, MISSING_IMAGE } from '../lib/present'
+import { artworkAlt } from '../lib/present'
 import { useSession } from '../session'
 import styles from './MuseumPage.module.css'
 
 const TABS = ['gallery', 'collection'] as const
-const RARITIES: Rarity[] = ['common', 'rare', 'epic', 'legendary']
 const MASTERY: Mastery[] = ['seen', 'recognized', 'known', 'master']
 const SORTS = ['rarity', 'title', 'artist'] as const
 const SLOT_COUNT = 20
@@ -117,13 +117,13 @@ export function MuseumPage() {
   const [cardsError, setCardsError] = useState<unknown>(null)
   const [tick, setTick] = useState(0)
   const [query, setQuery] = useState('')
-  const [rarityOn, setRarityOn] = useState<Rarity[]>([])
   const [genreOn, setGenreOn] = useState<string[]>([])
   const [masteryOn, setMasteryOn] = useState<Mastery[]>([])
   const [duplicatesOnly, setDuplicatesOnly] = useState(false)
   const [sort, setSort] = useState<SortKey>('rarity')
   const [genreOpen, setGenreOpen] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
+  const [favorites, setFavorites] = useState<ArtistRef[]>([])
   const sortRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -200,6 +200,25 @@ export function MuseumPage() {
   }, [mine, userId, tick, session.status])
 
   useEffect(() => {
+    if (!mine || !userId) {
+      setFavorites([])
+      return
+    }
+    let live = true
+    void api.favoriteArtists().then(
+      (next) => {
+        if (live) setFavorites(next)
+      },
+      () => {
+        if (live) setFavorites([])
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [mine, userId, tick])
+
+  useEffect(() => {
     if (!sortOpen) return
     function onPointer(event: PointerEvent) {
       if (!sortRef.current?.contains(event.target as Node)) setSortOpen(false)
@@ -227,11 +246,6 @@ export function MuseumPage() {
   const heading = mine ? t('museum:title') : t('museum:friendTitle', { name: name || t('museum:title') })
   usePageTitle(heading)
 
-  const rarityCounts = useMemo(() => {
-    const counts: Record<Rarity, number> = { common: 0, rare: 0, epic: 0, legendary: 0 }
-    for (const card of ownedCards) counts[card.artwork.rarity] += 1
-    return counts
-  }, [ownedCards])
   const masteryCounts = useMemo(() => {
     const counts: Record<Mastery, number> = { seen: 0, recognized: 0, known: 0, master: 0 }
     for (const card of ownedCards) {
@@ -245,13 +259,12 @@ export function MuseumPage() {
     return ownedCards
       .filter((card) => {
         if (duplicatesOnly && card.count < 2) return false
-        if (rarityOn.length > 0 && !rarityOn.includes(card.artwork.rarity)) return false
         if (genreOn.length > 0 && !genreOn.includes(card.artwork.genreSlug ?? '')) return false
         if (masteryOn.length > 0 && (!card.mastery || !masteryOn.includes(card.mastery))) return false
         return matchesText(card, needle)
       })
       .sort(bySort(sort))
-  }, [ownedCards, duplicatesOnly, rarityOn, genreOn, masteryOn, query, sort])
+  }, [ownedCards, duplicatesOnly, genreOn, masteryOn, query, sort])
 
   const ownedTotal = (shelves ?? []).reduce((sum, shelf) => sum + shelf.owned, 0)
   const catalogTotal = (shelves ?? []).reduce((sum, shelf) => sum + shelf.total, 0)
@@ -283,7 +296,7 @@ export function MuseumPage() {
 
   const galleryEmptyKey = duplicatesOnly
     ? 'museum:duplicatesEmpty'
-    : query.trim() || rarityOn.length || genreOn.length || masteryOn.length
+    : query.trim() || genreOn.length || masteryOn.length
       ? 'museum:filterEmpty'
       : 'museum:cardsEmpty'
 
@@ -315,6 +328,18 @@ export function MuseumPage() {
         <Notice kind="empty">{t('museum:privateMuseum')}</Notice>
       ) : (
         <>
+          {mine && favorites.length > 0 ? (
+            <section className={styles.favorites} aria-label={t('museum:favorites')}>
+              <h2>{t('museum:favorites')}</h2>
+              <ul>
+                {favorites.map((artist) => (
+                  <li key={artist.id}>
+                    <Link to={`/encyclopedia/artist/${artist.id}`}>{artist.name}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <div className={styles.tabs} role="tablist" aria-label={t('museum:tabsLabel')} onKeyDown={onTabKey}>
             {TABS.map((id) => (
               <button
@@ -339,9 +364,6 @@ export function MuseumPage() {
             {tab === 'gallery' ? (
               <div className={styles.layout}>
                 <GallerySide
-                  counts={rarityCounts}
-                  rarityOn={rarityOn}
-                  onRarity={(rarity) => setRarityOn((current) => toggleValue(current, rarity))}
                   query={query}
                   onQuery={setQuery}
                   results={filteredGallery.length}
@@ -400,17 +422,15 @@ export function MuseumPage() {
                         const label = cardLabel(card, altFor(card.artwork), t(`common:rarity.${card.artwork.rarity}`))
                         return (
                           <li key={card.cardId}>
-                            <Link className={styles.galleryCard} to={`/encyclopedia/artwork/${card.artwork.id}`} aria-label={label}>
-                              <span className={styles.galleryPlate}>
-                                <Plate
-                                  rarity={card.artwork.rarity}
-                                  imageUrl={card.artwork.imageUrl}
-                                  countLabel={card.count > 1 ? t('museum:count', { count: card.count }) : null}
-                                />
-                              </span>
-                              <span className={styles.galleryTitle} aria-hidden="true">
-                                {card.artwork.title}
-                              </span>
+                            <Link className={`${styles.galleryCard} platePeek`} to={`/encyclopedia/artwork/${card.artwork.id}`} aria-label={label}>
+                              <ArtworkPlate
+                                rarity={card.artwork.rarity}
+                                imageUrl={card.artwork.imageUrl}
+                                title={card.artwork.title}
+                                artist={card.artwork.artist || t('common:artistUnknown')}
+                                styleSlug={card.artwork.genreSlug}
+                                note={card.count > 1 ? t('museum:count', { count: card.count }) : null}
+                              />
                             </Link>
                           </li>
                         )
@@ -427,9 +447,6 @@ export function MuseumPage() {
                 percent={percent}
                 query={query}
                 onQuery={setQuery}
-                rarityOn={rarityOn}
-                counts={rarityCounts}
-                onRarity={(rarity) => setRarityOn((current) => toggleValue(current, rarity))}
                 genreOn={genreOn}
                 onGenre={(slug) => setGenreOn((current) => toggleValue(current, slug))}
                 altFor={altFor}
@@ -447,9 +464,6 @@ function cardLabel(card: ShelfCard, alt: string, rarity: string) {
 }
 
 function GallerySide({
-  counts,
-  rarityOn,
-  onRarity,
   query,
   onQuery,
   results,
@@ -464,9 +478,6 @@ function GallerySide({
   masteryOn,
   onMastery,
 }: {
-  counts: Record<Rarity, number>
-  rarityOn: Rarity[]
-  onRarity: (rarity: Rarity) => void
   query: string
   onQuery: (value: string) => void
   results: number
@@ -484,7 +495,6 @@ function GallerySide({
   const { t } = useTranslation(['museum', 'common'])
   return (
     <aside className={styles.side}>
-      <RarityBox counts={counts} selected={rarityOn} onToggle={onRarity} />
       <SearchField value={query} onChange={onQuery} />
       <p className={styles.results}>{t('museum:results', { count: results })}</p>
       <div className={styles.switchRow}>
@@ -547,9 +557,6 @@ function CollectionBoard({
   percent,
   query,
   onQuery,
-  rarityOn,
-  counts,
-  onRarity,
   genreOn,
   onGenre,
   altFor,
@@ -558,24 +565,18 @@ function CollectionBoard({
   percent: number
   query: string
   onQuery: (value: string) => void
-  rarityOn: Rarity[]
-  counts: Record<Rarity, number>
-  onRarity: (rarity: Rarity) => void
   genreOn: string[]
   onGenre: (slug: string) => void
   altFor: (artwork: Artwork) => string
 }) {
   const { t } = useTranslation(['museum', 'common'])
   const needle = needleOf(query)
-  const narrowing = needle.length > 0 || rarityOn.length > 0
+  const narrowing = needle.length > 0
   const visible = shelves.flatMap((shelf) => {
     if (genreOn.length > 0 && !genreOn.includes(shelf.slug)) return []
     const nameHit = needle.length > 0 && shelf.name.toLocaleLowerCase('ru').includes(needle)
     const cards = shelf.cards
-      .filter((card) => {
-        if (rarityOn.length > 0 && !rarityOn.includes(card.artwork.rarity)) return false
-        return nameHit || matchesText(card, needle)
-      })
+      .filter((card) => nameHit || matchesText(card, needle))
       .sort(byRarity)
     if (narrowing && cards.length === 0) return []
     return [{ shelf, cards: cards.slice(0, SLOT_COUNT) }]
@@ -592,7 +593,6 @@ function CollectionBoard({
           <span>{t('museum:catalog')}</span>
           <StarIcon />
         </div>
-        <RarityBox counts={counts} selected={rarityOn} onToggle={onRarity} />
         <SearchField value={query} onChange={onQuery} />
         <section className={styles.group}>
           <h2 className={styles.groupTitle}>{t('museum:genre')}</h2>
@@ -677,13 +677,18 @@ function GenreBoard({
           >
             {card ? (
               <Link
-                className={styles.owned}
+                className={`${styles.owned} platePeek platePeekFloat`}
                 data-rarity={card.artwork.rarity}
                 to={`/encyclopedia/artwork/${card.artwork.id}`}
                 aria-label={cardLabel(card, altFor(card.artwork), t(`common:rarity.${card.artwork.rarity}`))}
-                title={card.artwork.title}
               >
-                <Plate rarity={card.artwork.rarity} imageUrl={card.artwork.imageUrl} countLabel={null} />
+                <ArtworkPlate
+                  rarity={card.artwork.rarity}
+                  imageUrl={card.artwork.imageUrl}
+                  title={card.artwork.title}
+                  artist={card.artwork.artist || t('common:artistUnknown')}
+                  styleSlug={shelf.slug}
+                />
               </Link>
             ) : (
               <span className={styles.blank} aria-hidden="true">
@@ -694,36 +699,6 @@ function GenreBoard({
         ))}
       </ul>
     </section>
-  )
-}
-
-function RarityBox({
-  counts,
-  selected,
-  onToggle,
-}: {
-  counts: Record<Rarity, number>
-  selected: Rarity[]
-  onToggle: (rarity: Rarity) => void
-}) {
-  const { t } = useTranslation(['museum', 'common'])
-  return (
-    <div className={styles.rarityBox} role="group" aria-label={t('museum:sort.rarity')}>
-      {RARITIES.map((rarity) => (
-        <button
-          key={rarity}
-          type="button"
-          className={styles.rarityButton}
-          data-rarity={rarity}
-          aria-pressed={selected.includes(rarity)}
-          aria-label={t('museum:rarityFilter', { rarity: t(`common:rarity.${rarity}`), count: counts[rarity] })}
-          onClick={() => onToggle(rarity)}
-        >
-          <Shape rarity={rarity} />
-          <span aria-hidden="true">{counts[rarity]}</span>
-        </button>
-      ))}
-    </div>
   )
 }
 
@@ -772,51 +747,10 @@ function CheckRow({
   )
 }
 
-function Plate({ rarity, imageUrl, countLabel }: { rarity: Rarity; imageUrl: string; countLabel: string | null }) {
-  return (
-    <span className="profilePlate" data-rarity={rarity}>
-      <span className="profilePlateCut">
-        <img className="profileCardImage" src={imageUrl || MISSING_IMAGE} alt="" />
-        {countLabel ? <span className="profileCount">{countLabel}</span> : null}
-        {rarity === 'legendary' ? <span className="profileSeal" aria-hidden="true" /> : null}
-      </span>
-    </span>
-  )
-}
-
 function Chevron({ open }: { open: boolean }) {
   return (
     <svg className={open ? `${styles.chevron} ${styles.chevronOpen}` : styles.chevron} viewBox="0 0 12 12" aria-hidden="true">
       <path d="M2.2 4.2 6 8l3.8-3.8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function Shape({ rarity }: { rarity: Rarity }) {
-  if (rarity === 'common') {
-    return (
-      <svg className={styles.shape} viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="7.5" fill="currentColor" />
-      </svg>
-    )
-  }
-  if (rarity === 'rare') {
-    return (
-      <svg className={styles.shape} viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3.2 21.2 20.2H2.8Z" fill="currentColor" />
-      </svg>
-    )
-  }
-  if (rarity === 'epic') {
-    return (
-      <svg className={styles.shape} viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 2.4 21.2 12 12 21.6 2.8 12Z" fill="currentColor" />
-      </svg>
-    )
-  }
-  return (
-    <svg className={styles.shape} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 2.2 14.8 8.6 21.8 9.2 16.6 13.8 18.2 20.6 12 17 5.8 20.6 7.4 13.8 2.2 9.2 9.2 8.6Z" fill="currentColor" />
     </svg>
   )
 }

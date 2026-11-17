@@ -93,6 +93,26 @@ pub fn try_spend(state: EnergyState, now: i64, cfg: &Config) -> EnergySpend {
     }
 }
 
+/// Spend `cost` points after regeneration.
+///
+/// A cost of zero leaves the bar unchanged and still counts as a spend.
+/// When the bar is short of `cost`, nothing is removed and the result is
+/// [`EnergySpend::FreePractice`].
+pub fn try_spend_cost(state: EnergyState, now: i64, cost: u32, cfg: &Config) -> EnergySpend {
+    let refreshed = energy_at(state, now, cfg);
+    if cost == 0 {
+        return EnergySpend::Spent(refreshed);
+    }
+    if refreshed.amount < cost {
+        EnergySpend::FreePractice(refreshed)
+    } else {
+        EnergySpend::Spent(EnergyState {
+            amount: refreshed.amount - cost,
+            as_of: refreshed.as_of,
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

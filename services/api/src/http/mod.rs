@@ -32,6 +32,7 @@ mod me;
 mod media;
 mod museum;
 mod packs;
+mod paths;
 mod search;
 mod session;
 mod swipes;
@@ -68,6 +69,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/daily/claim", post(daily::claim))
         .route("/v1/packs/open", post(packs::open))
         .route("/v1/packs/odds", get(packs::odds))
+        .route("/v1/packs/offers", get(packs::offers).post(packs::buy))
         .route("/v1/cards/craft", post(cards::craft))
         .route("/v1/collection", get(collection::list))
         .route("/v1/collection/catalog", get(collection::catalog))
@@ -87,12 +89,30 @@ pub fn router(state: AppState) -> Router {
             "/v1/encyclopedia/artworks/{id}/beacons/{beacon_id}",
             delete(encyclopedia::delete_beacon),
         )
+        .route("/v1/encyclopedia/artists/by-qid", get(encyclopedia::artists_by_qid))
         .route("/v1/encyclopedia/artists/{id}", get(encyclopedia::artist))
+        .route(
+            "/v1/encyclopedia/artists/{id}/favorite",
+            post(encyclopedia::favorite).delete(encyclopedia::unfavorite),
+        )
+        .route("/v1/me/favorite-artists", get(me::favorite_artists))
         .route("/v1/encyclopedia/genres/{id}", get(encyclopedia::genre))
         .route("/v1/search", get(search::show))
         .route("/v1/trails", get(trails::list))
         .route("/v1/trails/{slug}", get(trails::show))
         .route("/v1/trails/{slug}/progress", post(trails::progress))
+        .route("/v1/paths", get(paths::list))
+        .route("/v1/paths/nodes/{id}", get(paths::node))
+        .route("/v1/paths/nodes/{id}/preview", get(paths::preview))
+        .route("/v1/paths/nodes/{id}/complete", post(paths::complete))
+        .route("/v1/paths/nodes/{id}/attempts", post(paths::start_attempt))
+        .route("/v1/paths/attempts/{id}/submit", post(paths::submit_attempt))
+        .route("/v1/paths/nodes/{id}/test", post(paths::test))
+        .route("/v1/explore/feed", get(collection::feed))
+        .route("/v1/paths/{slug}", get(paths::show))
+        .route("/v1/paths/{slug}/rewards/{tier}/claim", post(paths::claim_reward))
+        .route("/v1/quests/daily", get(paths::quests))
+        .route("/v1/quests/daily/{id}/claim", post(paths::claim_quest))
         .route("/v1/friends", get(friends::list).post(friends::create))
         .route("/v1/friends/accept", post(friends::accept))
         .route("/v1/reports", post(admin::create_report))
@@ -101,6 +121,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/admin/daily", get(admin::daily).put(admin::put_daily))
         .route("/v1/admin/reports", get(admin::reports))
         .route("/v1/admin/reports/{id}", post(admin::update_report))
+        .route("/v1/admin/unlocks/allocate", post(admin::allocate_unlocks))
         .layer(tower_http::catch_panic::CatchPanicLayer::new())
         .layer(tower_http::trace::TraceLayer::new_for_http())
         .with_state(state)

@@ -8,8 +8,12 @@ import {
   ExplanationPanel,
   HuntScale,
   IconButton,
+  HoverCard,
   Modal,
   MuseumSlots,
+  NodeModal,
+  StarRating,
+  UnlockReveal,
   PackOpener,
   QuizChoices,
   ResourcePills,
@@ -222,6 +226,8 @@ export function Preview() {
   const [artistName, setArtistName] = useState('')
   const [artistError, setArtistError] = useState<string | undefined>()
   const [modalOpen, setModalOpen] = useState(false)
+  const [nodeOpen, setNodeOpen] = useState(false)
+  const [revealOpen, setRevealOpen] = useState(false)
   const [caption, setCaption] = useState('')
 
   const currentSwipe = swipeCards[swipeIndex] ?? swipeCards[0]
@@ -493,6 +499,38 @@ export function Preview() {
           hint="Текст никуда не отправляется."
         />
       </Modal>
+      <section className={styles.section}>
+        <HoverCard title="Итоговый тест" content={<span>Энергия 6 · откроет 48 работ</span>}>
+          <Button onClick={() => setNodeOpen(true)}>Точка пути</Button>
+        </HoverCard>
+        <StarRating value={2} label="2 из 3" />
+        <Button onClick={() => setRevealOpen(true)}>Показать открытие</Button>
+      </section>
+      <NodeModal
+        open={nodeOpen}
+        title="Итоговый тест"
+        closeLabel="Закрыть"
+        onClose={() => setNodeOpen(false)}
+        kicker="Раздел 1"
+        summary="Смесь заданий по пройденным урокам."
+        insideTitle="Внутри"
+        inside={<p>12 заданий</p>}
+        rewardTitle="Награда"
+        reward={<p>+150 XP · +30 монет · 48 работ</p>}
+        requirementTitle="Чтобы открыть"
+        requirement={<p>Пройдите предыдущую точку</p>}
+        actionLabel="Начать"
+        onAction={() => setNodeOpen(false)}
+      />
+      <UnlockReveal
+        open={revealOpen}
+        title="Зал открыт"
+        mode="hall"
+        nextLabel="Дальше"
+        closeLabel="Закрыть"
+        onClose={() => setRevealOpen(false)}
+        cards={[{ id: 'a', imageUrl: '', title: 'Работа', rarityLabel: 'Редкая' }]}
+      />
     </div>
   )
 }

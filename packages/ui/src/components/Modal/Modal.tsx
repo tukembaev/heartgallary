@@ -24,9 +24,10 @@ export type ModalProps = {
   closeLabel: string
   onClose: () => void
   children: ReactNode
+  tone?: 'paper' | 'stage'
 }
 
-export function Modal({ open, title, closeLabel, onClose, children }: ModalProps) {
+export function Modal({ open, title, closeLabel, onClose, children, tone = 'paper' }: ModalProps) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDivElement>(null)
   const onCloseRef = useRef(onClose)
@@ -81,9 +82,10 @@ export function Modal({ open, title, closeLabel, onClose, children }: ModalProps
   if (!open || typeof document === 'undefined') return null
 
   return createPortal(
-    <div className={styles.overlay} data-component="modal">
+    <div className={styles.overlay} data-component="modal" data-tone={tone}>
       <div
         className={styles.dialog}
+        data-tone={tone}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

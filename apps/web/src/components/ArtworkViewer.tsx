@@ -8,8 +8,8 @@ import {
 } from 'react'
 import { useTranslation } from 'react-i18next'
 
-const SWING = 40
-const CYCLE = 14000
+const SWING = 16
+const CYCLE = 24000
 const MIN_LOUPE = 1.5
 const MAX_LOUPE = 4
 
@@ -44,6 +44,25 @@ function sharpSrc(src: string): string {
   return src.includes('/medium.jpg') ? src.replace('/medium.jpg', '/large.jpg') : src
 }
 
+function measureCallout(target: HTMLElement): {
+  left: number
+  top: number
+  side: 'left' | 'right'
+  rise: 'up' | 'down'
+} {
+  const rect = target.getBoundingClientRect()
+  const left = rect.left + rect.width / 2
+  const top = rect.top + rect.height / 2
+  const copyLeft = document.querySelector('.galleryCopy')?.getBoundingClientRect().left ?? window.innerWidth
+  const limit = Math.min(window.innerWidth - 20, copyLeft - 20)
+  const elbow = 42
+  const roomRight = limit - left - elbow
+  const roomLeft = left - elbow - 16
+  const side: 'left' | 'right' = roomRight >= 150 || roomRight >= roomLeft ? 'right' : 'left'
+  const rise: 'up' | 'down' = top < 168 ? 'down' : 'up'
+  return { left, top, side, rise }
+}
+
 export function ArtworkViewer({
   src,
   alt,
@@ -73,6 +92,7 @@ export function ArtworkViewer({
   const pointerRef = useRef('')
   const hideCardRef = useRef(0)
   const loupeOnRef = useRef(false)
+  const stillRef = useRef(false)
   const loupePowerRef = useRef(2)
   const lensPointRef = useRef<{ x: number; y: number } | null>(null)
   const [placing, setPlacing] = useState(false)
@@ -80,15 +100,31 @@ export function ArtworkViewer({
   const [marksOn, setMarksOn] = useState(true)
   const [loupeOn, setLoupeOn] = useState(false)
   const [loupePower, setLoupePower] = useState(2)
+  const [gridOn, setGridOn] = useState(false)
+  const [still, setStill] = useState(false)
+  const [light, setLight] = useState(1)
   const [lensUrl, setLensUrl] = useState(() => sharpSrc(src))
   const [draft, setDraft] = useState<{ x: number; y: number; left: number; top: number; text: string } | null>(null)
-  const [card, setCard] = useState<{ id: string; left: number; top: number; text: string; place: 'above' | 'side' } | null>(
-    null,
-  )
+  const [card, setCard] = useState<{
+    id: string
+    left: number
+    top: number
+    text: string
+    side: 'left' | 'right'
+    rise: 'up' | 'down'
+    phase: 'in' | 'out'
+  } | null>(null)
+  const anchorRef = useRef<HTMLElement | null>(null)
+  const dropCardRef = useRef(0)
 
   function syncHold() {
     facingRef.current =
-      overRef.current || touchHoldRef.current || draftOpenRef.current || cardHoldRef.current || placingRef.current
+      stillRef.current ||
+      overRef.current ||
+      touchHoldRef.current ||
+      draftOpenRef.current ||
+      cardHoldRef.current ||
+      placingRef.current
   }
 
   function placeLens(clientX: number, clientY: number) {
@@ -193,7 +229,7 @@ export function ArtworkViewer({
       phase += (dt / CYCLE) * Math.PI * 2
       const hold = facingRef.current || prefersStill()
       const target = hold ? 0 : Math.sin(phase) * SWING
-      const follow = hold ? 160 : 320
+      const follow = hold ? 160 : 420
       let angle = angleRef.current + (target - angleRef.current) * (1 - Math.exp(-dt / follow))
       if (hold && Math.abs(angle) < 0.35) angle = 0
       angleRef.current = angle
@@ -203,7 +239,7 @@ export function ArtworkViewer({
         setSettled(settledNow)
       }
       const node = printRef.current
-      if (node) node.style.transform = `rotateX(${angle}deg)`
+      if (node) node.style.transform = `rotateY(${angle}deg)`
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
@@ -211,34 +247,52 @@ export function ArtworkViewer({
   }, [])
 
   useEffect(() => {
-    return () => window.clearTimeout(hideCardRef.current)
+    return () => {
+      window.clearTimeout(hideCardRef.current)
+      window.clearTimeout(dropCardRef.current)
+    }
   }, [])
+
+  useEffect(() => {
+    if (card?.phase !== 'out') return
+    dropCardRef.current = window.setTimeout(() => {
+      setCard((current) => (current?.phase === 'out' ? null : current))
+    }, 560)
+    return () => window.clearTimeout(dropCardRef.current)
+  }, [card?.phase, card?.id])
+
+  useEffect(() => {
+    if (!settled) return
+    const anchor = anchorRef.current
+    if (!anchor) return
+    const place = measureCallout(anchor)
+    setCard((current) => {
+      if (!current || current.phase !== 'in') return current
+      if (
+        current.left === place.left &&
+        current.top === place.top &&
+        current.side === place.side &&
+        current.rise === place.rise
+      ) {
+        return current
+      }
+      return { ...current, ...place }
+    })
+  }, [settled])
 
   function showCard(beacon: StageBeacon, target: HTMLElement) {
     window.clearTimeout(hideCardRef.current)
-    const rect = target.getBoundingClientRect()
-    const width = 256
-    const copyLeft = document.querySelector('.galleryCopy')?.getBoundingClientRect().left ?? window.innerWidth
-    const limit = Math.min(window.innerWidth - 12, copyLeft - 12)
-    let left = rect.left
-    let top = rect.top - 10
-    let place: 'above' | 'side' = 'above'
-    if (left + width > limit) left = limit - width
-    if (left < 12) left = 12
-    if (top < 56) {
-      place = 'side'
-      left = Math.max(12, Math.min(rect.left - width - 12, limit - width))
-      top = rect.top + rect.height / 2
-    }
-    setCard({ id: beacon.id, text: beacon.text, left, top, place })
+    window.clearTimeout(dropCardRef.current)
+    anchorRef.current = target
+    setCard({ id: beacon.id, text: beacon.text, phase: 'in', ...measureCallout(target) })
   }
 
   function scheduleHideCard(id: string) {
     window.clearTimeout(hideCardRef.current)
     hideCardRef.current = window.setTimeout(() => {
       if (cardHoldRef.current) return
-      setCard((current) => (current?.id === id ? null : current))
-    }, 140)
+      setCard((current) => (current?.id === id ? { ...current, phase: 'out' } : current))
+    }, 90)
   }
 
   function onPrintClick(event: ReactMouseEvent<HTMLDivElement>) {
@@ -294,7 +348,14 @@ export function ArtworkViewer({
             onPointerMove={(event: ReactPointerEvent<HTMLDivElement>) => placeLens(event.clientX, event.clientY)}
             onClick={onPrintClick}
           >
-            <img ref={imageRef} src={src} alt={alt} draggable={false} />
+            <img
+              ref={imageRef}
+              src={src}
+              alt={alt}
+              draggable={false}
+              style={light === 1 ? undefined : { filter: `brightness(${light})` }}
+            />
+            {gridOn ? <div className="galleryGrid" aria-hidden="true" /> : null}
             <div className="galleryBack" aria-hidden="true" />
             {showMarks
               ? beacons.map((beacon) => (
@@ -304,6 +365,7 @@ export function ArtworkViewer({
                     className="galleryBeacon"
                     style={{ left: `${beacon.x * 100}%`, top: `${beacon.y * 100}%` }}
                     aria-label={beacon.text}
+                    data-open={card?.id === beacon.id && card.phase === 'in' ? 'true' : 'false'}
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={(event) => event.stopPropagation()}
                     onPointerEnter={(event) => showCard(beacon, event.currentTarget)}
@@ -331,10 +393,33 @@ export function ArtworkViewer({
           }}
         />
       </div>
-      <div className="galleryTools" role="group" aria-label={t('viewerLabel')}>
+      <div
+        className="galleryDock"
+        onPointerLeave={(event) => {
+          if (event.pointerType === 'touch') return
+          const active = document.activeElement
+          if (active instanceof HTMLElement && event.currentTarget.contains(active)) active.blur()
+        }}
+      >
+      <button type="button" className="galleryToolsToggle">
+        {t('toolsTitle')}
+      </button>
+      <div className="galleryTools" role="group" aria-label={t('toolsTitle')}>
+        <p className="galleryToolsTitle">{t('toolsTitle')}</p>
         <button type="button" aria-pressed={marksOn} onClick={() => setMarksOn((value) => !value)}>
           {t('marksToggle')}
         </button>
+        <button
+          type="button"
+          aria-pressed={placing}
+          onClick={() => {
+            setPlacing((value) => !value)
+            setDraft(null)
+          }}
+        >
+          {placing ? t('beaconDone') : t('beaconPlace')}
+        </button>
+        {placing ? <p className="galleryToolHint">{t('beaconHint')}</p> : null}
         <button
           type="button"
           aria-pressed={loupeOn}
@@ -353,70 +438,101 @@ export function ArtworkViewer({
           {t('loupeToggle')}
         </button>
         {loupeOn ? (
-          <span className="galleryLoupeScale">
-            <button
-              type="button"
-              onClick={() => setPower(loupePower - 0.5)}
-              disabled={loupePower <= MIN_LOUPE}
-              aria-label={t('loupeOut')}
-            >
-              −
-            </button>
-            <span role="status">{t('loupeLevel', { power: loupePower.toLocaleString('ru-RU') })}</span>
-            <button
-              type="button"
-              onClick={() => setPower(loupePower + 0.5)}
-              disabled={loupePower >= MAX_LOUPE}
-              aria-label={t('loupeIn')}
-            >
-              +
-            </button>
-          </span>
+          <label className="galleryToolField">
+            <span>
+              {t('loupeToggle')}
+              <b>{t('loupeLevel', { power: loupePower.toLocaleString('ru-RU') })}</b>
+            </span>
+            <input
+              type="range"
+              min={MIN_LOUPE}
+              max={MAX_LOUPE}
+              step={0.25}
+              value={loupePower}
+              aria-label={t('loupeToggle')}
+              onChange={(event) => setPower(Number(event.target.value))}
+            />
+          </label>
         ) : null}
+        <button type="button" aria-pressed={gridOn} onClick={() => setGridOn((value) => !value)}>
+          {t('gridToggle')}
+        </button>
+        <button
+          type="button"
+          aria-pressed={still}
+          onClick={() => {
+            setStill((value) => {
+              const next = !value
+              stillRef.current = next
+              syncHold()
+              return next
+            })
+          }}
+        >
+          {t('stillToggle')}
+        </button>
+        <label className="galleryToolField">
+          <span>
+            {t('lightLabel')}
+            <b>{Math.round(light * 100)}%</b>
+          </span>
+          <input
+            type="range"
+            min={0.7}
+            max={1.6}
+            step={0.05}
+            value={light}
+            aria-label={t('lightLabel')}
+            onChange={(event) => setLight(Number(event.target.value))}
+          />
+        </label>
       </div>
-      <button
-        type="button"
-        className="galleryPlace"
-        data-on={placing ? 'true' : 'false'}
-        aria-pressed={placing}
-        onClick={() => {
-          setPlacing((value) => !value)
-          setDraft(null)
-        }}
-      >
-        {placing ? t('beaconDone') : t('beaconPlace')}
-      </button>
-      {placing ? <p className="galleryPlaceHint">{t('beaconHint')}</p> : null}
-      {card && settled && showMarks ? (
+      </div>
+      {card && showMarks && (settled || card.phase === 'out') ? (
         <div
-          className="galleryCard"
+          className="galleryCallout"
           role="tooltip"
-          data-place={card.place}
+          data-side={card.side}
+          data-rise={card.rise}
+          data-phase={card.phase}
           style={{ left: card.left, top: card.top }}
           data-live={placing ? 'true' : 'false'}
           onPointerEnter={() => {
             cardHoldRef.current = true
             syncHold()
             window.clearTimeout(hideCardRef.current)
+            window.clearTimeout(dropCardRef.current)
+            setCard((current) => (current ? { ...current, phase: 'in' } : current))
           }}
           onPointerLeave={() => {
             cardHoldRef.current = false
             syncHold()
-            setCard(null)
+            setCard((current) => (current ? { ...current, phase: 'out' } : current))
           }}
         >
-          <p>{card.text}</p>
-          {placing ? (
-            <button
-              type="button"
-              onClick={() => {
-                onRemove(card.id)
-                setCard(null)
-              }}
-            >
-              {t('beaconRemove')}
-            </button>
-          ) : null}
+          <svg className="galleryCalloutElbow" viewBox="0 0 34 46" aria-hidden="true">
+            <path d="M0 46 L34 0" />
+          </svg>
+          <div className="galleryCalloutRail">
+            <p>{card.text}</p>
+            <span className="galleryCalloutLine">
+              <span className="galleryCalloutShaft" />
+              <svg className="galleryCalloutHead" viewBox="0 0 10 10" aria-hidden="true">
+                <path d="M1 1.4 L8.2 5 L1 8.6" />
+              </svg>
+            </span>
+            {placing ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onRemove(card.id)
+                  setCard(null)
+                }}
+              >
+                {t('beaconRemove')}
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
       {draft ? (

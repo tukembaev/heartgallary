@@ -9,6 +9,7 @@ import {
   parseCollection,
   parseCollectionGenre,
   parseDailyView,
+  parseArtistRefs,
   parseEncyclopediaArtist,
   parseEncyclopediaArtwork,
   parseEncyclopediaGenre,
@@ -18,12 +19,25 @@ import {
   parseMuseum,
   parsePackOdds,
   parsePackOpen,
+  parseShopOffers,
   parseProfile,
   parseQuestion,
   parseSearch,
   parseSwipe,
   parseTrail,
   parseTrails,
+  parseExploreFeed,
+  parsePathAttempt,
+  parsePathAttemptResult,
+  parsePathClaim,
+  parsePathCredit,
+  parsePathDetail,
+  parsePathList,
+  parsePathNode,
+  parsePathPreview,
+  parsePathTest,
+  parseDailyQuests,
+  parseQuestClaim,
   parseWorldGallery,
   asRecord,
 } from './parse'
@@ -33,6 +47,8 @@ import type {
   AdminReport,
   AnswerBody,
   AnswerResult,
+  ArtistRef,
+  Artwork,
   ArtworkBeacon,
   ClaimResult,
   CollectionGenre,
@@ -48,6 +64,7 @@ import type {
   OpenPackBody,
   PackOdds,
   PackOpenResult,
+  ShopOffers,
   Profile,
   ProfilePatch,
   Question,
@@ -57,6 +74,17 @@ import type {
   TrailDetail,
   TrailSummary,
   WorldGallery,
+  PathAttempt,
+  PathAttemptResult,
+  PathClaim,
+  PathCredit,
+  PathDetail,
+  PathNodeDetail,
+  PathPreview,
+  PathSummary,
+  PathTestResult,
+  DailyQuestsView,
+  QuestClaim,
 } from './types'
 
 async function request(path: string, method: string, body?: unknown): Promise<unknown> {
@@ -157,6 +185,12 @@ export const api = {
   openPack(body: OpenPackBody): Promise<PackOpenResult> {
     return request('/v1/packs/open', 'POST', body).then(parsePackOpen)
   },
+  getOffers(): Promise<ShopOffers> {
+    return request('/v1/packs/offers', 'GET').then(parseShopOffers)
+  },
+  buyOffer(artworkId: string): Promise<PackOpenResult> {
+    return request('/v1/packs/offers', 'POST', { artwork_id: artworkId }).then(parsePackOpen)
+  },
   craftCard(artworkId: string): Promise<PackOpenResult> {
     return request('/v1/cards/craft', 'POST', { artwork_id: artworkId }).then(parsePackOpen)
   },
@@ -165,6 +199,9 @@ export const api = {
   },
   getWorldGallery(): Promise<WorldGallery> {
     return request('/v1/collection/catalog', 'GET').then(parseWorldGallery)
+  },
+  exploreFeed(): Promise<{ artwork: Artwork; fresh: boolean }[]> {
+    return request('/v1/explore/feed', 'GET').then(parseExploreFeed)
   },
   getCollectionGenre(genre: string): Promise<CollectionGenre> {
     return request(`/v1/collection/${encodeURIComponent(genre)}`, 'GET').then((payload) =>
@@ -207,6 +244,19 @@ export const api = {
   getArtist(id: string): Promise<EncyclopediaArtist> {
     return request(`/v1/encyclopedia/artists/${encodeURIComponent(id)}`, 'GET').then(parseEncyclopediaArtist)
   },
+  artistsByQid(qids: string[]): Promise<ArtistRef[]> {
+    const unique = [...new Set(qids.filter((qid) => /^Q\d+$/.test(qid)))].slice(0, 50)
+    if (unique.length === 0) return Promise.resolve([])
+    const params = new URLSearchParams({ qids: unique.join(',') })
+    return request(`/v1/encyclopedia/artists/by-qid?${params.toString()}`, 'GET').then(parseArtistRefs)
+  },
+  setFavoriteArtist(id: string, favorite: boolean): Promise<void> {
+    const path = `/v1/encyclopedia/artists/${encodeURIComponent(id)}/favorite`
+    return request(path, favorite ? 'POST' : 'DELETE').then(() => undefined)
+  },
+  favoriteArtists(): Promise<ArtistRef[]> {
+    return request('/v1/me/favorite-artists', 'GET').then(parseArtistRefs)
+  },
   getGenre(id: string): Promise<EncyclopediaGenre> {
     return request(`/v1/encyclopedia/genres/${encodeURIComponent(id)}`, 'GET').then(parseEncyclopediaGenre)
   },
@@ -220,10 +270,51 @@ export const api = {
   getTrail(slug: string): Promise<TrailDetail> {
     return request(`/v1/trails/${encodeURIComponent(slug)}`, 'GET').then((payload) => parseTrail(payload, slug))
   },
-  progressTrail(slug: string, dayIndex: number): Promise<TrailDetail> {
-    return request(`/v1/trails/${encodeURIComponent(slug)}/progress`, 'POST', { day_index: dayIndex }).then(
-      (payload) => parseTrail(payload, slug),
-    )
+  progressTrail(slug: string, dayIndex: number, answers: string[] = []): Promise<TrailDetail> {
+    return request(`/v1/trails/${encodeURIComponent(slug)}/progress`, 'POST', {
+      day_index: dayIndex,
+      answers,
+    }).then((payload) => parseTrail(payload, slug))
+  },
+  listPaths(): Promise<PathSummary[]> {
+    return request('/v1/paths', 'GET').then(parsePathList)
+  },
+  getPath(slug: string): Promise<PathDetail> {
+    return request(`/v1/paths/${encodeURIComponent(slug)}`, 'GET').then((payload) => parsePathDetail(payload, slug))
+  },
+  getPathNode(id: string): Promise<PathNodeDetail> {
+    return request(`/v1/paths/nodes/${encodeURIComponent(id)}`, 'GET').then(parsePathNode)
+  },
+  completePathNode(id: string): Promise<PathCredit> {
+    return request(`/v1/paths/nodes/${encodeURIComponent(id)}/complete`, 'POST', {}).then(parsePathCredit)
+  },
+  previewPathNode(id: string): Promise<PathPreview> {
+    return request(`/v1/paths/nodes/${encodeURIComponent(id)}/preview`, 'GET').then(parsePathPreview)
+  },
+  startPathAttempt(id: string): Promise<PathAttempt> {
+    return request(`/v1/paths/nodes/${encodeURIComponent(id)}/attempts`, 'POST', {}).then(parsePathAttempt)
+  },
+  submitPathAttempt(
+    id: string,
+    answers: { id: string; value: string; stage?: number }[],
+  ): Promise<PathAttemptResult> {
+    return request(`/v1/paths/attempts/${encodeURIComponent(id)}/submit`, 'POST', { answers }).then(parsePathAttemptResult)
+  },
+  submitPathTest(id: string, answers: string[]): Promise<PathTestResult> {
+    return request(`/v1/paths/nodes/${encodeURIComponent(id)}/test`, 'POST', { answers }).then(parsePathTest)
+  },
+  claimPathReward(slug: string, tierId: string): Promise<PathClaim> {
+    return request(
+      `/v1/paths/${encodeURIComponent(slug)}/rewards/${encodeURIComponent(tierId)}/claim`,
+      'POST',
+      {},
+    ).then(parsePathClaim)
+  },
+  getDailyQuests(): Promise<DailyQuestsView> {
+    return request('/v1/quests/daily', 'GET').then(parseDailyQuests)
+  },
+  claimDailyQuest(id: string): Promise<QuestClaim> {
+    return request(`/v1/quests/daily/${encodeURIComponent(id)}/claim`, 'POST', {}).then(parseQuestClaim)
   },
   getFriends(): Promise<FriendsView> {
     return request('/v1/friends', 'GET').then(parseFriends)

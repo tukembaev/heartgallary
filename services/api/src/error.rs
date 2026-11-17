@@ -37,6 +37,7 @@ pub enum ApiError {
     NotFound,
     BadRequest(String),
     Conflict(Value),
+    Locked(Value),
     TooMany,
     Internal(String),
 }
@@ -54,7 +55,7 @@ impl fmt::Display for ApiError {
             Self::Forbidden => f.write_str("forbidden"),
             Self::NotFound => f.write_str("not found"),
             Self::BadRequest(message) | Self::Internal(message) => f.write_str(message),
-            Self::Conflict(body) => write!(f, "{body}"),
+            Self::Conflict(body) | Self::Locked(body) => write!(f, "{body}"),
             Self::TooMany => f.write_str("rate limited"),
         }
     }
@@ -73,6 +74,7 @@ impl IntoResponse for ApiError {
                 json!({"error": "bad_request", "message": message}),
             ),
             Self::Conflict(body) => (StatusCode::CONFLICT, body.clone()),
+            Self::Locked(body) => (StatusCode::LOCKED, body.clone()),
             Self::TooMany => (StatusCode::TOO_MANY_REQUESTS, json!({"error": "rate_limited"})),
             Self::Internal(_) => (StatusCode::INTERNAL_SERVER_ERROR, json!({"error": "internal"})),
         };

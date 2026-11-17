@@ -17,6 +17,11 @@ pub async fn catalog(State(state): State<AppState>, headers: HeaderMap) -> Resul
     Ok(json_ok(ops::catalog(&state, user.id).await?))
 }
 
+pub async fn feed(State(state): State<AppState>, headers: HeaderMap) -> Result<Response, ApiError> {
+    let user = ops::require_user(&state, &headers).await?;
+    Ok(json_ok(ops::explore_feed(&state, user.id).await?))
+}
+
 pub async fn by_genre(
     State(state): State<AppState>,
     headers: HeaderMap,

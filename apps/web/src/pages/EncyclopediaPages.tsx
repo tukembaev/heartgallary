@@ -9,6 +9,8 @@ import { ApiError } from '../api/errors'
 import type { ArtworkBeacon, EncyclopediaArtist, EncyclopediaArtwork, EncyclopediaGenre } from '../api/types'
 import { ArtworkViewer } from '../components/ArtworkViewer'
 import { Failure, Notice, Page, Section, usePageTitle } from '../components/Chrome'
+import { cardStyle } from '../lib/cardStyle'
+import { AuthorPortrait, portraitFor } from '../lib/portrait.tsx'
 import { artworkAlt, MISSING_IMAGE, safeHttpUrl } from '../lib/present'
 
 function beaconKey(id: string): string {
@@ -39,12 +41,20 @@ function writeLocalBeacons(id: string, beacons: ArtworkBeacon[]) {
   localStorage.setItem(beaconKey(id), JSON.stringify(beacons))
 }
 
+type StageMode = 'split' | 'picture' | 'read'
+
 function paragraphs(text: string | null): string[] {
   if (!text) return []
   return text
     .split(/\n{2,}/)
     .map((part) => part.trim())
     .filter((part) => part.length > 0)
+}
+
+function tagRank(kind: string): number {
+  if (kind === 'era') return 0
+  if (kind === 'region') return 1
+  return 2
 }
 
 export function ArtworkPage() {
@@ -60,6 +70,10 @@ export function ArtworkPage() {
   const [reportSent, setReportSent] = useState(false)
   const [pending, setPending] = useState(false)
   const [beacons, setBeacons] = useState<ArtworkBeacon[]>([])
+  const [stage, setStage] = useState<StageMode>('split')
+  const [author, setAuthor] = useState<EncyclopediaArtist | null>(null)
+  const [portrait, setPortrait] = useState<string | null>(null)
+  const [genreDetail, setGenreDetail] = useState<EncyclopediaGenre | null>(null)
   const serverBeacons = useRef(false)
   const navigate = useNavigate()
 
@@ -90,6 +104,52 @@ export function ArtworkPage() {
     serverBeacons.current = artwork.beaconsFromServer
     setBeacons(artwork.beaconsFromServer ? artwork.beacons : readLocalBeacons(artwork.id))
   }, [artwork])
+
+  useEffect(() => {
+    setStage('split')
+    setAuthor(null)
+    setPortrait(null)
+    setGenreDetail(null)
+  }, [id])
+
+  useEffect(() => {
+    if (stage !== 'read' || !artwork) return
+    let live = true
+    if (artwork.artistId) {
+      void api.getArtist(artwork.artistId).then(
+        (next) => {
+          if (live) setAuthor(next)
+        },
+        () => undefined,
+      )
+    }
+    if (artwork.genreId) {
+      void api.getGenre(artwork.genreId).then(
+        (next) => {
+          if (live) setGenreDetail(next)
+        },
+        () => undefined,
+      )
+    }
+    return () => {
+      live = false
+    }
+  }, [stage, artwork])
+
+  useEffect(() => {
+    const qid = author?.qid
+    if (!qid) {
+      setPortrait(null)
+      return
+    }
+    let live = true
+    void portraitFor(qid).then((next) => {
+      if (live) setPortrait(next)
+    })
+    return () => {
+      live = false
+    }
+  }, [author])
 
   useEffect(() => {
     const previous = document.body.style.overflow
@@ -130,6 +190,11 @@ export function ArtworkPage() {
 
   function closeStage() {
     navigate(-1)
+  }
+
+  function chooseStage(next: StageMode) {
+    setStage(next)
+    document.querySelector('.galleryVeil')?.scrollTo(0, 0)
   }
 
   async function createBeacon(point: { x: number; y: number; text: string }) {
@@ -201,7 +266,7 @@ export function ArtworkPage() {
 
   const copy = artwork ? (
     <div className="galleryCopy">
-      <h1>{title}</h1>
+      <h1 data-style={cardStyle(artwork.genreSlug)}>{title}</h1>
       <p className="galleryByline">
         {artwork.artistId ? (
           <Link to={`/encyclopedia/artist/${artwork.artistId}`}>{artwork.artist || t('common:artistUnknown')}</Link>
@@ -252,11 +317,195 @@ export function ArtworkPage() {
     </div>
   ) : null
 
+  const story = paragraphs(artwork?.description ?? null).filter((part) => !part.startsWith('Автор —'))
+  const aliases = (artwork?.aliases ?? []).filter(
+    (name) => name.localeCompare(title, undefined, { sensitivity: 'accent' }) !== 0,
+  )
+  const tags = [...(artwork?.tags ?? [])].sort((left, right) => tagRank(left.kind) - tagRank(right.kind))
+  const popular = [...(author?.artworks ?? [])]
+    .sort((left, right) => (right.fame ?? -1) - (left.fame ?? -1))
+    .slice(0, 4)
+  const authorName = author?.name || artwork?.artist || t('common:artistUnknown')
+
+  const essay = artwork ? (
+    <article className="galleryEssay">
+      <div className="galleryDossier">
+        <div className="galleryDossierMain">
+          <h1 data-style={cardStyle(artwork.genreSlug)}>{title}</h1>
+          <p className="galleryByline">
+            {artwork.artistId ? (
+              <Link to={`/encyclopedia/artist/${artwork.artistId}`}>{artwork.artist || t('common:artistUnknown')}</Link>
+            ) : (
+              <span>{artwork.artist || t('common:artistUnknown')}</span>
+            )}
+            <span aria-hidden="true">·</span>
+            <span>{artwork.year || t('common:yearUnknown')}</span>
+          </p>
+          {tags.length > 0 ? <p className="galleryTags">{tags.map((tag) => tag.name).join(' · ')}</p> : null}
+          <p className="galleryRarity" data-rarity={artwork.rarity}>
+            {t(`common:rarity.${artwork.rarity}`)}
+          </p>
+          {artwork.owned !== null ? (
+            <p className="galleryOwned" data-owned={artwork.owned ? 'true' : 'false'}>
+              {artwork.owned ? t('common:owned') : t('common:unowned')}
+            </p>
+          ) : null}
+          <section>
+            <h2 className="galleryChapter">{t('encyclopedia:paintingSection')}</h2>
+            {story.map((part) => (
+              <p key={part} className="galleryProse">
+                {part}
+              </p>
+            ))}
+            {specs.map((row) => (
+              <p key={row.key} className="galleryLine">
+                <span>{row.label}</span>
+                {row.value}
+              </p>
+            ))}
+          </section>
+          {aliases.length > 0 ? (
+            <section>
+              <h2 className="galleryChapter">{t('encyclopedia:otherTitles')}</h2>
+              {aliases.map((name) => (
+                <p key={name} className="galleryLine">
+                  {name}
+                </p>
+              ))}
+            </section>
+          ) : null}
+          {artwork.look.length > 0 ? (
+            <section>
+              <h2 className="galleryChapter">{t('encyclopedia:look')}</h2>
+              {artwork.look.map((item) => (
+                <p key={item} className="galleryProse">
+                  {item}
+                </p>
+              ))}
+            </section>
+          ) : null}
+          {artwork.facts.length > 0 ? (
+            <section>
+              <h2 className="galleryChapter">{t('encyclopedia:facts')}</h2>
+              {artwork.facts.map((item) => (
+                <p key={item} className="galleryProse">
+                  {item}
+                </p>
+              ))}
+            </section>
+          ) : null}
+          {artwork.genreId ? (
+            <section>
+              <h2 className="galleryChapter">{t('encyclopedia:howToLook')}</h2>
+              {!genreDetail ? <p className="galleryWait">{t('common:loading')}</p> : null}
+              {genreDetail ? (
+                <p className="galleryByline">
+                  <Link to={`/encyclopedia/genre/${genreDetail.id}`}>{genreDetail.name}</Link>
+                  {genreDetail.era ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{genreDetail.era}</span>
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
+              {paragraphs(genreDetail?.description ?? null).map((part) => (
+                <p key={part} className="galleryProse">
+                  {part}
+                </p>
+              ))}
+              {genreDetail && genreDetail.traits.length > 0 ? (
+                <ul className="galleryTraits">
+                  {genreDetail.traits.map((trait) => (
+                    <li key={trait}>{trait}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
+          ) : null}
+          {artwork.similar.length > 0 ? (
+            <section>
+              <h2 className="galleryChapter">{t('encyclopedia:similar')}</h2>
+              <ul className="galleryWorks">
+                {artwork.similar.map((item) => (
+                  <li key={item.id}>
+                    <Link to={`/encyclopedia/artwork/${item.id}`}>{item.title}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <button type="button" className="galleryReport" onClick={() => setReportOpen(true)}>
+            {t('encyclopedia:report')}
+          </button>
+          {reportSent ? <p className="galleryOwned">{t('encyclopedia:reportSent')}</p> : null}
+        </div>
+        {artwork.artistId ? (
+          <aside className="galleryAuthor" aria-label={t('encyclopedia:authorSection')}>
+            {!author ? <p className="galleryWait">{t('common:loading')}</p> : null}
+            {author ? (
+              <>
+                <AuthorPortrait src={portrait} name={authorName} />
+                <h2 className="galleryAuthorName">
+                  <Link to={`/encyclopedia/artist/${author.id}`}>{author.name}</Link>
+                </h2>
+                {paragraphs(author.bio).length > 0 ? (
+                  paragraphs(author.bio).map((part) => (
+                    <p key={part} className="galleryProse">
+                      {part}
+                    </p>
+                  ))
+                ) : author.birth || author.death ? (
+                  <p className="galleryProse">{t('encyclopedia:life', { birth: author.birth ?? '…', death: author.death ?? '…' })}</p>
+                ) : null}
+                {popular.length > 0 ? (
+                  <>
+                    <h3 className="galleryChapter">{t('encyclopedia:popularWorks')}</h3>
+                    <div className="galleryAuthorWorks">
+                      {popular.map((item) => (
+                        <Link key={item.id} to={`/encyclopedia/artwork/${item.id}`} data-current={item.id === artwork.id ? 'true' : 'false'}>
+                          <img src={item.imageUrl || MISSING_IMAGE} alt="" />
+                          <span>{item.title}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+              </>
+            ) : null}
+          </aside>
+        ) : null}
+      </div>
+    </article>
+  ) : null
+
+  const stages = [
+    ['split', 'stageSplit'],
+    ['picture', 'stagePicture'],
+    ['read', 'stageRead'],
+  ] as const
+
   return createPortal(
-    <div className="galleryVeil" role="dialog" aria-modal="true" aria-label={title} aria-busy={loading || undefined}>
+    <div
+      className="galleryVeil"
+      data-stage={artwork ? stage : undefined}
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      aria-busy={loading || undefined}
+    >
       <button type="button" className="galleryClose" onClick={closeStage} autoFocus>
         {t('common:close')}
       </button>
+      {artwork ? (
+        <div className="galleryStageSwitch" role="radiogroup" aria-label={t('encyclopedia:stageLabel')}>
+          {stages.map(([mode, label]) => (
+            <button key={mode} type="button" role="radio" aria-checked={stage === mode} onClick={() => chooseStage(mode)}>
+              {t(`encyclopedia:${label}`)}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {loading ? <p className="galleryStatus">{t('common:loading')}</p> : null}
       {error ? <Failure error={error} onRetry={() => setTick((value) => value + 1)} /> : null}
       {!loading && !error && !artwork ? <p className="galleryStatus">{t('encyclopedia:missing')}</p> : null}
@@ -269,7 +518,7 @@ export function ArtworkPage() {
           onRemove={(beaconId) => void removeBeacon(beaconId)}
         />
       ) : null}
-      {copy}
+      {stage === 'read' ? essay : stage === 'picture' ? null : copy}
       <Modal
         open={reportOpen}
         title={t('encyclopedia:reportTitle')}
@@ -298,87 +547,6 @@ export function ArtworkPage() {
       </Modal>
     </div>,
     document.body,
-  )
-}
-
-export function ArtistPage() {
-  const { id = '' } = useParams()
-  const { t } = useTranslation(['encyclopedia', 'common'])
-  const [artist, setArtist] = useState<EncyclopediaArtist | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<unknown>(null)
-  const [tick, setTick] = useState(0)
-
-  useEffect(() => {
-    let live = true
-    setLoading(true)
-    void api.getArtist(id).then(
-      (next) => {
-        if (!live) return
-        setArtist(next)
-        setError(null)
-        setLoading(false)
-      },
-      (caught: unknown) => {
-        if (!live) return
-        setError(caught)
-        setLoading(false)
-      },
-    )
-    return () => {
-      live = false
-    }
-  }, [id, tick])
-
-  const name = artist?.name || t('encyclopedia:artistFallback')
-
-  return (
-    <Page title={t('encyclopedia:artistTitle', { name })} lead={t('encyclopedia:artistLead')} busy={loading}>
-      {loading ? <Notice kind="loading">{t('common:loading')}</Notice> : null}
-      {error ? <Failure error={error} onRetry={() => setTick((value) => value + 1)} /> : null}
-      {artist ? (
-        <div className="stack">
-          {artist.birth || artist.death ? (
-            <p>{t('encyclopedia:life', { birth: artist.birth ?? '…', death: artist.death ?? '…' })}</p>
-          ) : null}
-          {paragraphs(artist.bio).map((part) => (
-            <p key={part} className="copy">
-              {part}
-            </p>
-          ))}
-          {artist.genres.length > 0 ? (
-            <Section title={t('encyclopedia:genres')}>
-              <ul className="plain">
-                {artist.genres.map((genre) => (
-                  <li key={genre.id}>
-                    <Link className="textLink" to={`/encyclopedia/genre/${genre.id}`}>
-                      {genre.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          ) : null}
-          <Section title={t('encyclopedia:works')}>
-            {artist.artworks.length === 0 ? <Notice kind="empty">{t('encyclopedia:missing')}</Notice> : null}
-            <WorkLinks artworks={artist.artworks} />
-          </Section>
-          {artist.related.length > 0 ? (
-            <Section title={t('encyclopedia:related')}>
-              <ul className="plain">
-                {artist.related.map((person) => (
-                  <li key={person.id}>
-                    <Link className="textLink" to={`/encyclopedia/artist/${person.id}`}>
-                      {person.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          ) : null}
-        </div>
-      ) : null}
-    </Page>
   )
 }
 
@@ -421,6 +589,11 @@ export function GenrePage() {
         <div className="stack">
           {genre.owned !== null && genre.total !== null ? (
             <CollectionMeter label={t('collection:ownedMeter', { name: genre.name })} value={genre.owned} total={genre.total} />
+          ) : null}
+          {genre.opened !== null && genre.total !== null ? (
+            <p className="note">
+              {t('encyclopedia:openedLine', { opened: genre.opened, total: genre.total })}
+            </p>
           ) : null}
           {genre.era ? (
             <p>

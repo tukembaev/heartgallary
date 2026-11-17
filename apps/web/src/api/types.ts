@@ -35,7 +35,9 @@ export type Artwork = {
   license: string | null
   sourceUrl: string | null
   owned: boolean | null
+  unlocked?: boolean | null
   description: string | null
+  fame: number | null
 }
 
 export type Profile = {
@@ -146,6 +148,7 @@ export type GenreRef = {
   slug: string
   name: string
   owned: number
+  opened: number
   total: number
   wanted: number
   wantedTotal: number
@@ -171,6 +174,7 @@ export type PackOdds = {
   huntWeight: number | null
   genreCost: number
   genreSize: number
+  shardCost: number
   genres: GenreRef[]
   hunts: Hunt[]
   chanceText: string | null
@@ -179,6 +183,7 @@ export type PackOdds = {
 export type OpenedCard = {
   id: string
   isNew: boolean
+  early: boolean
   shards: number
   artwork: Artwork
 }
@@ -208,6 +213,8 @@ export type GalleryCard = {
   artwork: Artwork
   titleEn: string
   owned: boolean
+  unlocked: boolean
+  unlockHint: string | null
   count: number
   owners: number
   ownersPercent: number
@@ -261,6 +268,12 @@ export type ArtworkBeacon = {
   text: string
 }
 
+export type CatalogTag = {
+  slug: string
+  kind: string
+  name: string
+}
+
 export type EncyclopediaArtwork = Artwork & {
   medium: string | null
   dimensions: string | null
@@ -268,19 +281,36 @@ export type EncyclopediaArtwork = Artwork & {
   facts: string[]
   similar: Artwork[]
   artistWorks: Artwork[]
+  tags: CatalogTag[]
+  aliases: string[]
   beacons: ArtworkBeacon[]
   beaconsFromServer: boolean
+}
+
+export type ArtistRef = {
+  id: string
+  name: string
+  qid: string | null
+  birth: string | null
+  death: string | null
 }
 
 export type EncyclopediaArtist = {
   id: string
   name: string
+  nameEn: string | null
   bio: string | null
   birth: string | null
   death: string | null
+  qid: string | null
+  favorite: boolean
+  owned: number
+  opened: number
   genres: NamedRef[]
+  museums: string[]
   artworks: Artwork[]
-  related: NamedRef[]
+  similar: ArtistRef[]
+  hidden: number
 }
 
 export type EncyclopediaGenre = {
@@ -293,13 +323,16 @@ export type EncyclopediaGenre = {
   authors: NamedRef[]
   artworks: Artwork[]
   owned: number | null
+  opened: number | null
   total: number | null
+  hidden: number | null
 }
 
 export type SearchResults = {
   artworks: Artwork[]
   artists: NamedRef[]
   genres: NamedRef[]
+  hidden: number
 }
 
 export type TrailDay = {
@@ -388,5 +421,245 @@ export type AnswerBody = {
 
 export type OpenPackBody = {
   genre_slug?: string
+  artist_id?: string
   pack_type?: PackType
+  pay_with?: 'coins' | 'shards'
+}
+
+export type ShopOffer = {
+  artwork: Artwork
+  price: number
+}
+
+export type ShopOffers = {
+  endsAt: string
+  items: ShopOffer[]
+}
+
+export type PathMapTheme = 'curve' | 'drift' | 'grid'
+
+export type PathNodeKind = 'lesson' | 'practice' | 'exam'
+
+export type PathNodeStatus = 'locked' | 'open' | 'read' | 'credited'
+
+export type PathRewardKind = 'coins' | 'shards' | 'frame' | 'title' | 'trail_pack'
+
+export type PathEnergy = {
+  amount: number
+  max: number
+  nextSeconds: number
+}
+
+export type PathSummary = {
+  slug: string
+  title: string
+  blurb: string
+  mapTheme: PathMapTheme
+  genreSlug: string | null
+  sectionsDone: number
+  sectionsTotal: number
+  xp: number
+  xpMax: number
+}
+
+export type PathNodeSummary = {
+  id: string
+  position: number
+  kind: PathNodeKind
+  title: string
+  status: PathNodeStatus
+  lockReason: string | null
+  lockLabel: string | null
+  energyCost: number
+  passPercent: number
+  bestStars: number
+  unlockCount: number
+  xp: number
+  coins: number
+}
+
+export type PathSection = {
+  id: string
+  position: number
+  title: string
+  unlocked: boolean
+  lockReason: string | null
+  nodes: PathNodeSummary[]
+}
+
+export type PathReward = {
+  id: string
+  position: number
+  xpRequired: number
+  kind: PathRewardKind
+  coins: number
+  shards: number
+  frame: string | null
+  title: string | null
+  reached: boolean
+  claimed: boolean
+}
+
+export type PathDetail = {
+  slug: string
+  title: string
+  blurb: string
+  mapTheme: PathMapTheme
+  genreSlug: string | null
+  xp: number
+  xpMax: number
+  energy: PathEnergy
+  sections: PathSection[]
+  rewards: PathReward[]
+}
+
+export type PathQuestion = {
+  prompt: string
+  options: { id: string; label: string }[]
+}
+
+export type PathArtist = {
+  id: string
+  name: string
+}
+
+export type PathNodeDetail = {
+  id: string
+  pathSlug: string
+  sectionPosition: number
+  sectionTitle: string
+  position: number
+  kind: PathNodeKind
+  title: string
+  body: string
+  status: PathNodeStatus
+  artworks: Artwork[]
+  artists: PathArtist[]
+  questions: PathQuestion[]
+  nextNodeId: string | null
+}
+
+export type PathCredit = {
+  status: PathNodeStatus
+  xpGained: number
+  coinsGained: number
+  xp: number
+  energy: PathEnergy
+  practice: boolean
+  unlocked: UnlockedWork[]
+  unlockedTotal: number
+}
+
+export type PathTaskOutline = {
+  type: string
+  count: number
+}
+
+export type PathTaskChoice = {
+  id: string
+  label: string
+  title: string | null
+  imageUrl: string | null
+}
+
+export type PathTask = {
+  id: string
+  type: string
+  prompt: string
+  imageUrl: string | null
+  title: string | null
+  options: PathTaskChoice[]
+  items: PathTaskChoice[]
+  left: PathTaskChoice[]
+  right: PathTaskChoice[]
+  halls: string[]
+}
+
+export type PathPreview = {
+  id: string
+  pathSlug: string
+  pathTitle: string
+  sectionTitle: string
+  kind: PathNodeKind
+  title: string
+  summary: string
+  outcomes: string[]
+  tasks: PathTaskOutline[]
+  taskCount: number
+  durationMin: number
+  status: PathNodeStatus
+  lockLabel: string | null
+  energyCost: number
+  passPercent: number
+  xp: number
+  coins: number
+  bestStars: number
+  unlockCount: number
+  artists: string[]
+  rarities: { rarity: string; count: number }[]
+  nextLabel: string | null
+  mode: 'lesson' | 'ranked' | 'training'
+}
+
+export type PathAttempt = {
+  attemptId: string
+  mode: 'ranked' | 'training'
+  tasks: PathTask[]
+}
+
+export type UnlockedWork = {
+  id: string
+  title: string
+  imageUrl: string
+  rarity: Rarity
+}
+
+export type PathAttemptResult = PathCredit & {
+  attemptId: string
+  mode: string
+  percent: number
+  stars: number
+  passed: boolean
+  shortageShards: number
+  results: { id: string; correct: boolean; points: number; explanation: string }[]
+}
+
+export type PathTestResult = PathCredit & {
+  correct: boolean
+  results: { correct: boolean; correctOptionId: string | null; explanation: string }[]
+}
+
+export type PathClaim = {
+  replayed: boolean
+  kind: PathRewardKind
+  coins: number
+  shards: number
+  title: string | null
+  frame: string | null
+  pack: PackOpenResult | null
+}
+
+export type DailyQuest = {
+  id: string
+  key: string
+  goal: number
+  progress: number
+  coins: number
+  shards: number
+  claimed: boolean
+  claimable: boolean
+  chest: boolean
+  artwork: Artwork | null
+}
+
+export type DailyQuestsView = {
+  reviewsDue: number
+  quests: DailyQuest[]
+}
+
+export type QuestClaim = {
+  replayed: boolean
+  coins: number
+  shards: number
+  pack: PackOpenResult | null
 }

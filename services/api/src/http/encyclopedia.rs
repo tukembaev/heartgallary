@@ -1,4 +1,4 @@
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::HeaderMap;
 use axum::response::Response;
 use axum::Json;
@@ -33,6 +33,59 @@ pub async fn artist(
 ) -> Result<Response, ApiError> {
     let viewer = ops::maybe_user(&state, &headers).await?;
     Ok(json_ok(ops::artist(&state, viewer.map(|user| user.id), id).await?))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct QidQuery {
+    qids: Option<String>,
+}
+
+pub async fn artists_by_qid(
+    State(state): State<AppState>,
+    Query(query): Query<QidQuery>,
+) -> Result<Response, ApiError> {
+    Ok(json_ok(ops::artists_by_qid(&state, &clean_qids(query.qids.as_deref().unwrap_or(""))?).await?))
+}
+
+pub async fn favorite(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Result<Response, ApiError> {
+    let user = ops::require_user(&state, &headers).await?;
+    limit_user(&state, user.id)?;
+    Ok(json_ok(ops::set_favorite_artist(&state, user.id, id, true).await?))
+}
+
+pub async fn unfavorite(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(id): Path<Uuid>,
+) -> Result<Response, ApiError> {
+    let user = ops::require_user(&state, &headers).await?;
+    limit_user(&state, user.id)?;
+    Ok(json_ok(ops::set_favorite_artist(&state, user.id, id, false).await?))
+}
+
+fn clean_qids(raw: &str) -> Result<Vec<String>, ApiError> {
+    let mut qids = Vec::new();
+    for part in raw.split([',', '|', ' ']) {
+        let qid = part.trim();
+        if qid.is_empty() {
+            continue;
+        }
+        let body = qid.strip_prefix('Q').unwrap_or("");
+        if body.is_empty() || body.len() > 12 || !body.chars().all(|ch| ch.is_ascii_digit()) {
+            return Err(ApiError::bad("invalid qid"));
+        }
+        if !qids.iter().any(|item: &String| item == qid) {
+            qids.push(qid.to_string());
+        }
+        if qids.len() > 50 {
+            return Err(ApiError::bad("too many qids"));
+        }
+    }
+    Ok(qids)
 }
 
 pub async fn create_beacon(

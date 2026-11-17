@@ -36,3 +36,8 @@ pub async fn export(State(state): State<AppState>, headers: HeaderMap) -> Result
     let user = ops::require_user(&state, &headers).await?;
     Ok(json_ok(ops::export_me(&state, &user).await?))
 }
+
+pub async fn favorite_artists(State(state): State<AppState>, headers: HeaderMap) -> Result<Response, ApiError> {
+    let user = ops::require_user(&state, &headers).await?;
+    Ok(json_ok(ops::favorite_artists(&state, user.id).await?))
+}

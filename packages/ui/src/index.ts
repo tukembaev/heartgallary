@@ -46,6 +46,18 @@ export type { TextFieldProps } from './components/TextField/TextField'
 export { Modal } from './components/Modal/Modal'
 export type { ModalProps } from './components/Modal/Modal'
 
+export { HoverCard } from './components/HoverCard/HoverCard'
+export type { HoverCardProps } from './components/HoverCard/HoverCard'
+
+export { NodeModal } from './components/NodeModal/NodeModal'
+export type { NodeModalProps } from './components/NodeModal/NodeModal'
+
+export { UnlockReveal } from './components/UnlockReveal/UnlockReveal'
+export type { UnlockCard, UnlockRevealProps } from './components/UnlockReveal/UnlockReveal'
+
+export { StarRating } from './components/StarRating/StarRating'
+export type { StarRatingProps } from './components/StarRating/StarRating'
+
 export type {
   ArtworkBadgeProps,
   ArtworkCardProps,

@@ -12,6 +12,7 @@ import {
   GenrePage,
   HomePage,
   MuseumPage,
+  PathNodePage,
   NotFoundPage,
   OnboardingPage,
   PacksPage,
@@ -30,6 +31,7 @@ export function App() {
             <Route element={<AppShell />}>
               <Route path="/" element={<OnboardingPage />} />
               <Route path="/home" element={<HomePage />} />
+              <Route path="/paths/:slug/:nodeId" element={<PathNodePage />} />
               <Route path="/packs" element={<PacksPage />} />
               <Route path="/collection" element={<CollectionPage />} />
               <Route path="/collection/:genre" element={<CollectionGenrePage />} />

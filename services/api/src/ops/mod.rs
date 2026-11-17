@@ -3,8 +3,11 @@
 mod account;
 mod admin;
 mod game;
+mod path_tasks;
+mod paths;
 mod read;
 mod social;
+mod unlocks;
 
 use chrono::{DateTime, Utc};
 use heart_domain::EnergyState;
@@ -24,15 +27,21 @@ pub use admin::{
     resolve_report,
 };
 pub use game::{
-    answer, claim_daily, craft, create_hunt, delete_hunt, equip, list_hunts, next_question, odds,
-    open_pack, swipe, undo_swipe,
+    answer, buy_offer, claim_daily, craft, create_hunt, delete_hunt, equip, list_hunts, next_question, odds,
+    offers, open_pack, swipe, undo_swipe,
 };
 pub use read::{
-    artwork, artist, by_genre, catalog, collection, genre, home, museum, search, trail, trails,
+    artist, artists_by_qid, artwork, by_genre, catalog, collection, explore_feed, favorite_artists, genre, home,
+    museum, search, set_favorite_artist, trail, trails,
 };
+pub use paths::{
+    claim_quest, claim_reward, complete_node, list_paths, list_quests, node_detail, path_detail, preview_node,
+    start_attempt, submit_attempt, submit_test,
+};
+pub use unlocks::allocate_unlocks;
 pub use social::{accept_friend, create_friend, create_report, list_friends, trail_progress};
 
-type Tx<'a> = Transaction<'a, sqlx::Postgres>;
+pub(crate) type Tx<'a> = Transaction<'a, sqlx::Postgres>;
 
 /// Cards are always read with this predicate. User A cannot see user B.
 #[allow(dead_code)]
@@ -188,6 +197,32 @@ pub async fn save_energy(tx: &mut Tx<'_>, user_id: Uuid, state: EnergyState) -> 
         .execute(&mut **tx)
         .await
         .map_err(db)?;
+    Ok(())
+}
+
+pub async fn load_receipt(tx: &mut Tx<'_>, user_id: Uuid, key: &str) -> Result<Option<Value>, ApiError> {
+    let value: Option<Value> = sqlx::query_scalar(
+        "SELECT result FROM mutation_receipts WHERE user_id = $1 AND idempotency_key = $2",
+    )
+    .bind(user_id)
+    .bind(key)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(db)?;
+    Ok(value)
+}
+
+pub async fn save_receipt(tx: &mut Tx<'_>, user_id: Uuid, key: &str, result: &Value) -> Result<(), ApiError> {
+    sqlx::query(
+        "INSERT INTO mutation_receipts (user_id, idempotency_key, result) VALUES ($1, $2, $3) \
+         ON CONFLICT (user_id, idempotency_key) DO NOTHING",
+    )
+    .bind(user_id)
+    .bind(key)
+    .bind(result)
+    .execute(&mut **tx)
+    .await
+    .map_err(db)?;
     Ok(())
 }
 

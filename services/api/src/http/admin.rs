@@ -95,6 +95,28 @@ pub async fn reports(State(state): State<AppState>, headers: HeaderMap) -> Resul
     Ok(json_ok(ops::admin_reports(&state).await?))
 }
 
+#[derive(Debug, Default, Deserialize)]
+pub struct DryRunQuery {
+    #[serde(default)]
+    dry_run: bool,
+}
+
+pub async fn allocate_unlocks(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(query): Query<DryRunQuery>,
+) -> Result<Response, ApiError> {
+    let user = ops::require_user(&state, &headers).await?;
+    require_admin(&user)?;
+    limit_user(&state, user.id)?;
+    let key = match super::idempotency_key(&headers)? {
+        Some(key) => key,
+        None if query.dry_run => "dry".to_string(),
+        None => return Err(ApiError::bad("idempotency key is required")),
+    };
+    Ok(json_ok(ops::allocate_unlocks(&state, user.id, query.dry_run, &key).await?))
+}
+
 pub async fn update_report(
     State(state): State<AppState>,
     headers: HeaderMap,

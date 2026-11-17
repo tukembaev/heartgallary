@@ -153,6 +153,117 @@ pub struct AccuracyTarget {
     pub high: f64,
 }
 
+/// A lesson spends no energy. Coins default to zero when the document omits them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LessonCfg {
+    pub energy: u32,
+    pub xp: u32,
+    #[serde(default)]
+    pub coins: u32,
+}
+
+/// Practice and the section exam. `pass_percent` is the ranked threshold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScoredCfg {
+    pub energy: u32,
+    pub xp: u32,
+    pub pass_percent: u32,
+    #[serde(default)]
+    pub coins: u32,
+}
+
+/// Experience, energy, and pass marks for the three node kinds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PathCfg {
+    pub lesson: LessonCfg,
+    pub practice: ScoredCfg,
+    pub exam: ScoredCfg,
+}
+
+impl Default for PathCfg {
+    fn default() -> Self {
+        Self {
+            lesson: LessonCfg {
+                energy: 0,
+                xp: 20,
+                coins: 0,
+            },
+            practice: ScoredCfg {
+                energy: 2,
+                xp: 40,
+                pass_percent: 70,
+                coins: 12,
+            },
+            exam: ScoredCfg {
+                energy: 6,
+                xp: 150,
+                pass_percent: 80,
+                coins: 30,
+            },
+        }
+    }
+}
+
+/// How the allocator splits a genre across baseline, lessons, exams, and the rest.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UnlockCfg {
+    pub lesson_min: u32,
+    pub lesson_max: u32,
+    pub exam_min: u32,
+    pub exam_max: u32,
+    pub exam_growth: f64,
+    pub baseline_per_genre: u32,
+    pub milestone_every_exams: u32,
+    pub milestone_size: u32,
+    pub shortage_shards_per_work: u32,
+}
+
+impl Default for UnlockCfg {
+    fn default() -> Self {
+        Self {
+            lesson_min: 5,
+            lesson_max: 12,
+            exam_min: 20,
+            exam_max: 120,
+            exam_growth: 1.15,
+            baseline_per_genre: 6,
+            milestone_every_exams: 3,
+            milestone_size: 25,
+            shortage_shards_per_work: 10,
+        }
+    }
+}
+
+/// One shared daily quest. `chest` opens the daily gift pack instead of paying energy.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuestCfg {
+    pub key: String,
+    pub goal: u32,
+    pub coins: u32,
+    pub shards: u32,
+    #[serde(default)]
+    pub chest: bool,
+}
+
+/// Daily quest catalog. Missing from older documents, so the default is empty.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct QuestsCfg {
+    #[serde(default)]
+    pub items: Vec<QuestCfg>,
+}
+
+impl Default for QuestsCfg {
+    fn default() -> Self {
+        Self { items: Vec::new() }
+    }
+}
+
 /// Full v1 economy. Construct it with [`load_config_from_str`].
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -173,6 +284,15 @@ pub struct Config {
     pub fast_answer_ms: u64,
     /// A work is famous when its Wikipedia sitelink count is at least this.
     pub famous_sitelinks: u32,
+    /// Path experience and energy. Older documents omit this and receive the defaults.
+    #[serde(default)]
+    pub paths: PathCfg,
+    /// Artwork baskets. Older documents omit this and receive the defaults.
+    #[serde(default)]
+    pub unlocks: UnlockCfg,
+    /// Shared daily quests. Rewards are coins and shards, never energy.
+    #[serde(default)]
+    pub quests: QuestsCfg,
 }
 
 impl Config {
@@ -266,6 +386,46 @@ fn validate(cfg: &Config) -> Result<(), DomainError> {
     }
     if cfg.fast_answer_ms == 0 {
         return invalid("fast_answer_ms must be at least 1");
+    }
+    if cfg.paths.lesson.xp == 0 || cfg.paths.practice.xp == 0 || cfg.paths.exam.xp == 0 {
+        return invalid("path experience must be at least 1");
+    }
+    if cfg.paths.practice.energy == 0 || cfg.paths.exam.energy == 0 {
+        return invalid("practice and exam energy must be at least 1");
+    }
+    for (name, percent) in [
+        ("practice", cfg.paths.practice.pass_percent),
+        ("exam", cfg.paths.exam.pass_percent),
+    ] {
+        if !(1..=100).contains(&percent) {
+            return invalid(format!("paths.{name}.pass_percent must be from 1 to 100"));
+        }
+    }
+    if cfg.unlocks.lesson_min == 0 || cfg.unlocks.lesson_min > cfg.unlocks.lesson_max {
+        return invalid("unlocks.lesson_min must be at least 1 and not above lesson_max");
+    }
+    if cfg.unlocks.exam_min == 0 || cfg.unlocks.exam_min > cfg.unlocks.exam_max {
+        return invalid("unlocks.exam_min must be at least 1 and not above exam_max");
+    }
+    if !cfg.unlocks.exam_growth.is_finite() || cfg.unlocks.exam_growth < 1.0 {
+        return invalid("unlocks.exam_growth must be a finite number of at least 1");
+    }
+    if cfg.unlocks.baseline_per_genre == 0 || cfg.unlocks.milestone_every_exams == 0 || cfg.unlocks.milestone_size == 0 {
+        return invalid("unlock basket sizes must be at least 1");
+    }
+    let mut seen_quests = Vec::new();
+    for quest in &cfg.quests.items {
+        let key = quest.key.trim();
+        if key.is_empty() || key.len() > 40 || !key.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_') {
+            return invalid("quest keys must be short ascii identifiers");
+        }
+        if seen_quests.iter().any(|existing: &String| existing == key) {
+            return invalid(format!("duplicate quest key {key}"));
+        }
+        seen_quests.push(key.to_string());
+        if quest.goal == 0 {
+            return invalid(format!("quest {key} goal must be at least 1"));
+        }
     }
     Ok(())
 }

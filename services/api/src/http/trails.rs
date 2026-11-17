@@ -3,7 +3,7 @@ use axum::http::HeaderMap;
 use axum::response::Response;
 use serde::Deserialize;
 
-use super::{json_ok, limit_user, JsonOrEmpty};
+use super::{idempotency_key, json_ok, limit_user, JsonOrEmpty};
 use crate::error::ApiError;
 use crate::ops;
 use crate::state::AppState;
@@ -13,7 +13,7 @@ pub struct ProgressBody {
     #[serde(default)]
     day_index: i32,
     #[serde(default)]
-    quiz_passed: bool,
+    answers: Vec<String>,
 }
 
 pub async fn list(State(state): State<AppState>, headers: HeaderMap) -> Result<Response, ApiError> {
@@ -38,5 +38,11 @@ pub async fn progress(
 ) -> Result<Response, ApiError> {
     let user = ops::require_user(&state, &headers).await?;
     limit_user(&state, user.id)?;
-    Ok(json_ok(ops::trail_progress(&state, user.id, &slug, body.day_index, body.quiz_passed).await?))
+    let key = idempotency_key(&headers)?.ok_or_else(|| ApiError::bad("idempotency key is required"))?;
+    if body.day_index < 0 {
+        return Err(ApiError::bad("day_index"));
+    }
+    Ok(json_ok(
+        ops::trail_progress(&state, user.id, &slug, body.day_index, &body.answers, &key).await?,
+    ))
 }

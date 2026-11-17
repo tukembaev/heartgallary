@@ -7,9 +7,9 @@
 }
 
 .frame {
-  --cut: polygon(14% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 8.62%);
-  --cut-inner: polygon(14.93% 1.38%, 97.75% 1.38%, 97.75% 98.62%, 2.25% 98.62%, 2.25% 9.19%);
-  --cut-rule: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 325' preserveAspectRatio='none'><path d='M32.6 11 L189 11 L189 314 L11 314 L11 32.6 Z' fill='none' stroke='%23140e0c' stroke-width='2.8' stroke-linejoin='miter' stroke-miterlimit='2.2'/><path d='M32.6 11 L189 11 L189 314 L11 314 L11 32.6 Z' fill='none' stroke='%23f6edd2' stroke-width='1.05' stroke-linejoin='miter' stroke-miterlimit='2.2'/></svg>");
+  --cut: polygon(15% 0%, 85% 0%, 100% 9.23%, 100% 90.77%, 85% 100%, 15% 100%, 0% 90.77%, 0% 9.23%);
+  --cut-inner: polygon(15.93% 1.38%, 84.07% 1.38%, 97.75% 9.8%, 97.75% 90.2%, 84.07% 98.62%, 15.93% 98.62%, 2.25% 90.2%, 2.25% 9.8%);
+  --cut-rule: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 325' preserveAspectRatio='none'><path d='M34.6 11 L165.4 11 L189 34.6 L189 290.4 L165.4 314 L34.6 314 L11 290.4 L11 34.6 Z' fill='none' stroke='%23140e0c' stroke-width='2.8' stroke-linejoin='miter' stroke-miterlimit='2.2'/><path d='M34.6 11 L165.4 11 L189 34.6 L189 290.4 L165.4 314 L34.6 314 L11 290.4 L11 34.6 Z' fill='none' stroke='%23f6edd2' stroke-width='1.05' stroke-linejoin='miter' stroke-miterlimit='2.2'/></svg>");
   position: relative;
   background: var(--rim, var(--hg-common));
   clip-path: var(--cut);
@@ -37,23 +37,14 @@
 
 .rare {
   --rim: linear-gradient(155deg, #f6ecc4 0%, #1f6b4a 36%, #f8f3d4 58%, #143f2e 100%);
-  --cut: polygon(26% 0%, 97% 0%, 100% 2.46%, 100% 97.54%, 97% 100%, 18% 100%, 0% 88.92%, 0% 20.31%);
-  --cut-inner: polygon(27.09% 1.38%, 95.88% 1.38%, 97.75% 2.92%, 97.75% 97.08%, 95.88% 98.62%, 18.93% 98.62%, 2.25% 88.35%, 2.25% 20.79%);
-  --cut-rule: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 325' preserveAspectRatio='none'><path d='M57.3 11 L188.5 11 L189 11.7 L189 313.3 L188.5 314 L40.6 314 L11 284.4 L11 69.8 Z' fill='none' stroke='%23140e0c' stroke-width='2.8' stroke-linejoin='miter' stroke-miterlimit='2.2'/><path d='M57.3 11 L188.5 11 L189 11.7 L189 313.3 L188.5 314 L40.6 314 L11 284.4 L11 69.8 Z' fill='none' stroke='%23f6edd2' stroke-width='1.05' stroke-linejoin='miter' stroke-miterlimit='2.2'/></svg>");
 }
 
 .epic {
   --rim: linear-gradient(155deg, #dfe6ff 0%, #1e3a8a 36%, #f4e7b8 58%, #15275e 100%);
-  --cut: polygon(23% 0%, 79% 0%, 100% 9.85%, 100% 89.23%, 83% 100%, 19% 100%, 0% 87.38%, 0% 17.23%);
-  --cut-inner: polygon(24.06% 1.38%, 78.24% 1.38%, 97.75% 10.53%, 97.75% 88.67%, 82.05% 98.62%, 19.98% 98.62%, 2.25% 86.84%, 2.25% 17.73%);
-  --cut-rule: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 325' preserveAspectRatio='none'><path d='M51.2 11 L154.3 11 L189 37.4 L189 285.5 L161.3 314 L42.8 314 L11 279.7 L11 59.9 Z' fill='none' stroke='%23140e0c' stroke-width='2.8' stroke-linejoin='miter' stroke-miterlimit='2.2'/><path d='M51.2 11 L154.3 11 L189 37.4 L189 285.5 L161.3 314 L42.8 314 L11 279.7 L11 59.9 Z' fill='none' stroke='%23f6edd2' stroke-width='1.05' stroke-linejoin='miter' stroke-miterlimit='2.2'/></svg>");
 }
 
 .legendary {
   --rim: linear-gradient(155deg, #fff6cf 0%, #d4a64a 28%, #fff8dc 54%, #8a6420 100%);
-  --cut: polygon(32% 0%, 86% 0%, 100% 6.77%, 100% 80.62%, 91% 92.92%, 77% 100%, 16% 100%, 0% 89.23%, 0% 24%);
-  --cut-inner: polygon(33.06% 1.38%, 85.22% 1.38%, 97.75% 7.44%, 97.75% 80.32%, 89.16% 92.06%, 76.19% 98.62%, 16.99% 98.62%, 2.25% 88.69%, 2.25% 24.5%);
-  --cut-rule: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 325' preserveAspectRatio='none'><path d='M69.2 11 L168.2 11 L189 27.3 L189 259.6 L173 295.1 L150.1 314 L36.8 314 L11 285.7 L11 81.9 Z' fill='none' stroke='%23140e0c' stroke-width='2.8' stroke-linejoin='miter' stroke-miterlimit='2.2'/><path d='M69.2 11 L168.2 11 L189 27.3 L189 259.6 L173 295.1 L150.1 314 L36.8 314 L11 285.7 L11 81.9 Z' fill='none' stroke='%23f6edd2' stroke-width='1.05' stroke-linejoin='miter' stroke-miterlimit='2.2'/></svg>");
 }
 
 .seal {

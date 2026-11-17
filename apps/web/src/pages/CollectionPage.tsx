@@ -6,6 +6,7 @@ import { Link, useParams } from 'react-router-dom'
 
 import { api } from '../api/client'
 import type { CollectionCard, CollectionGenre, GalleryCard, Rarity, WorldGallery } from '../api/types'
+import { ArtworkPlate } from '../components/ArtworkPlate'
 import { Failure, Notice, Page } from '../components/Chrome'
 import { cardStyle } from '../lib/cardStyle'
 import { artworkAlt, CRAFT_COST, MISSING_IMAGE } from '../lib/present'
@@ -196,15 +197,15 @@ export function CollectionPage() {
 function GalleryTile({ card }: { card: GalleryCard }) {
   const { t } = useTranslation(['collection', 'common'])
   const { artwork } = card
-  const style = cardStyle(artwork.genreSlug)
   const title = artwork.title || t('common:missingImage')
   const artist = artwork.artist || t('common:artistUnknown')
   const percentLabel = t('collection:owners', { percent: card.ownersPercent })
 
   return (
     <Link
-      className="worldCard"
+      className="worldCard platePeek"
       data-owned={card.owned ? 'true' : 'false'}
+      data-unlocked={card.unlocked ? 'true' : 'false'}
       to={`/encyclopedia/artwork/${artwork.id}`}
       aria-label={t('collection:cardLabel', {
         title,
@@ -213,24 +214,21 @@ function GalleryTile({ card }: { card: GalleryCard }) {
         owned: card.owned ? t('common:owned') : t('common:unowned'),
       })}
     >
-      <CardPlate rarity={artwork.rarity}>
-        <img
-          className="profileCardImage"
-          src={artwork.imageUrl || MISSING_IMAGE}
-          alt=""
-          loading="lazy"
-          decoding="async"
-        />
-        <span className="worldPercent">{card.ownersPercent}%</span>
-        {card.owned ? (
-          <span className="worldYours">{card.count > 1 ? t('collection:count', { count: card.count }) : t('collection:yours')}</span>
-        ) : null}
-      </CardPlate>
-      <span className="worldTitle" data-style={style}>
-        {title}
-      </span>
-      <span className="worldMeta">{artist}</span>
-      <span className="worldOwners">{percentLabel}</span>
+      <ArtworkPlate
+        rarity={artwork.rarity}
+        imageUrl={artwork.imageUrl}
+        title={title}
+        artist={artist}
+        styleSlug={artwork.genreSlug}
+        note={
+          <>
+            <span>{percentLabel}</span>
+            {card.owned ? (
+              <span>{card.count > 1 ? t('collection:count', { count: card.count }) : t('collection:yours')}</span>
+            ) : null}
+          </>
+        }
+      />
     </Link>
   )
 }
@@ -304,10 +302,15 @@ export function CollectionGenrePage() {
         <dl className="statRow">
           <div>
             <dt>{t('collection:summaryOwned')}</dt>
-            <dd>
-              {data.owned}
-              <small> / {data.total}</small>
-            </dd>
+            <dd>{data.owned}</dd>
+          </div>
+          <div>
+            <dt>{t('collection:summaryOpened')}</dt>
+            <dd>{data.opened}</dd>
+          </div>
+          <div>
+            <dt>{t('collection:summaryTotal')}</dt>
+            <dd>{data.total}</dd>
           </div>
           <div>
             <dt>{t('collection:summaryWanted')}</dt>
@@ -336,28 +339,27 @@ export function CollectionGenrePage() {
         <section className="profileSection">
           {!loading && owned.length === 0 ? <Notice kind="empty">{t('collection:cardsEmpty')}</Notice> : null}
           <div className="profileGrid">
-            {owned.map((item) => (
-              <Link
-                key={item.cardId ?? item.artwork.id}
-                className="profileCard"
-                data-rarity={item.artwork.rarity}
-                to={`/encyclopedia/artwork/${item.artwork.id}`}
-              >
-                <CardPlate rarity={item.artwork.rarity}>
-                  <img
-                    className="profileCardImage"
-                    src={item.artwork.imageUrl || MISSING_IMAGE}
-                    alt={artworkAlt(item.artwork, (values) => t('common:artworkAlt', values)) || t('common:missingImage')}
+            {owned.map((item) => {
+              const title = item.artwork.title
+              const artist = item.artwork.artist || t('common:artistUnknown')
+              return (
+                <Link
+                  key={item.cardId ?? item.artwork.id}
+                  className="profileCard platePeek"
+                  data-rarity={item.artwork.rarity}
+                  to={`/encyclopedia/artwork/${item.artwork.id}`}
+                >
+                  <ArtworkPlate
+                    rarity={item.artwork.rarity}
+                    imageUrl={item.artwork.imageUrl}
+                    title={title}
+                    artist={artist}
+                    styleSlug={item.artwork.genreSlug || genre}
+                    note={item.count > 1 ? t('collection:count', { count: item.count }) : null}
                   />
-                  {item.count > 1 ? <span className="profileCount">{t('collection:count', { count: item.count })}</span> : null}
-                </CardPlate>
-                <span className="profileCardTitle">{item.artwork.title}</span>
-                <span className="profileCardMeta">{item.artwork.artist || t('common:artistUnknown')}</span>
-                <span className="profileCardRarity" data-rarity={item.artwork.rarity}>
-                  {item.mastery ? t(`common:mastery.${item.mastery}`) : t(`common:rarity.${item.artwork.rarity}`)}
-                </span>
-              </Link>
-            ))}
+                </Link>
+              )
+            })}
           </div>
         </section>
       ) : (
@@ -366,27 +368,23 @@ export function CollectionGenrePage() {
           {craftable.length === 0 ? <Notice kind="empty">{t('collection:craftEmpty')}</Notice> : null}
           <div className="profileGrid">
             {craftable.map((item) => {
-              const cost = item.craftCost ?? CRAFT_COST[item.artwork.rarity]
+              const title = item.artwork.title
+              const artist = item.artwork.artist || t('common:artistUnknown')
               return (
                 <button
                   key={item.artwork.id}
                   type="button"
-                  className="profileCard"
+                  className="profileCard platePeek"
                   data-rarity={item.artwork.rarity}
                   onClick={() => setChosen(item)}
                 >
-                  <CardPlate rarity={item.artwork.rarity}>
-                    <img
-                      className="profileCardImage"
-                      src={item.artwork.imageUrl || MISSING_IMAGE}
-                      alt={artworkAlt(item.artwork, (values) => t('common:artworkAlt', values)) || t('common:missingImage')}
-                    />
-                  </CardPlate>
-                  <span className="profileCardTitle">{item.artwork.title}</span>
-                  <span className="profileCardMeta">{item.artwork.artist || t('common:artistUnknown')}</span>
-                  <span className="profileCardRarity" data-rarity={item.artwork.rarity}>
-                    {t('collection:craftCost', { cost })}
-                  </span>
+                  <ArtworkPlate
+                    rarity={item.artwork.rarity}
+                    imageUrl={item.artwork.imageUrl}
+                    title={title}
+                    artist={artist}
+                    styleSlug={item.artwork.genreSlug || genre}
+                  />
                 </button>
               )
             })}
@@ -410,7 +408,9 @@ export function CollectionGenrePage() {
                 />
               </CardPlate>
             </div>
-            <p className="profileCardTitle">{chosen.artwork.title}</p>
+            <p className="craftChosenTitle" data-style={cardStyle(chosen.artwork.genreSlug || genre)}>
+              {chosen.artwork.title}
+            </p>
             <p className="note">{chosen.artwork.artist || t('common:artistUnknown')}</p>
             <p>{t('collection:craftCost', { cost: chosen.craftCost ?? CRAFT_COST[chosen.artwork.rarity] })}</p>
             {chosen.artwork.rarity === 'legendary' ? (
