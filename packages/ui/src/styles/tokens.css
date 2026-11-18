@@ -1,5 +1,15 @@
 @import './fonts.css';
 
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 /*
   Label contrast on these chips is WCAG AA:
   #f4efe6 on #5c564e, #f4efe6 on #1f6b4a, #f4efe6 on #1e3a8a,
@@ -22,14 +32,12 @@
   --hg-on-legend: #1c1915;
   --hg-font: Manrope, 'Source Sans 3', sans-serif;
   --hg-serif: 'Source Serif 4', Literata, Palatino, 'Palatino Linotype', serif;
-  --hg-swipe-duration: 240ms;
   --hg-flip-duration: 420ms;
   color-scheme: light;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --hg-swipe-duration: 70ms;
     --hg-flip-duration: 0ms;
   }
 }

@@ -19,6 +19,14 @@ function CardMark() {
   )
 }
 
+function ShardMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path d="M12 3.2 19.2 9.4 15.6 20.6 7.2 18.2 4.8 8.4 12 3.2Z" fill="currentColor" />
+    </svg>
+  )
+}
+
 function XpMark() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -34,22 +42,27 @@ export function Gains({
   xp,
   coins,
   works,
+  shards = 0,
   xpLabel,
   coinsLabel,
   worksLabel,
+  shardsLabel = '',
   tone = 'path',
 }: {
   xp: number
   coins: number
   works: number
+  shards?: number
   xpLabel: string
   coinsLabel: string
   worksLabel: string
+  shardsLabel?: string
   tone?: 'path' | 'stage'
 }) {
   const items: { kind: string; label: string; value: number; icon: ReactNode }[] = []
   if (xp > 0) items.push({ kind: 'xp', label: xpLabel, value: xp, icon: <XpMark /> })
   if (coins > 0) items.push({ kind: 'coins', label: coinsLabel, value: coins, icon: <CoinMark /> })
+  if (shards > 0) items.push({ kind: 'shards', label: shardsLabel, value: shards, icon: <ShardMark /> })
   if (works > 0) items.push({ kind: 'works', label: worksLabel, value: works, icon: <CardMark /> })
   if (items.length === 0) return null
   return (

@@ -5,7 +5,7 @@
 //! tasks run as training: no experience, no coins, and no artwork unlocks.
 //! The next section opens when the exam is credited.
 
-use crate::config::{LessonCfg, PathCfg, ScoredCfg};
+use crate::config::{Config, LessonCfg, PathCfg, ScoredCfg};
 
 /// A point on the path. Older rows used topic, painting, artist, guide, and test.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,6 +38,7 @@ impl NodeKind {
                 energy: cfg.lesson.energy,
                 xp: cfg.lesson.xp,
                 coins: cfg.lesson.coins,
+                shards: cfg.lesson.shards,
                 pass_percent: 0,
             },
             Self::Practice => scored(cfg.practice),
@@ -51,6 +52,7 @@ fn scored(cfg: ScoredCfg) -> NodeEconomy {
         energy: cfg.energy,
         xp: cfg.xp,
         coins: cfg.coins,
+        shards: cfg.shards,
         pass_percent: cfg.pass_percent,
     }
 }
@@ -60,6 +62,7 @@ pub struct NodeEconomy {
     pub energy: u32,
     pub xp: u32,
     pub coins: u32,
+    pub shards: u32,
     pub pass_percent: u32,
 }
 
@@ -317,4 +320,16 @@ pub fn credit_lesson(already: bool, cfg: &LessonCfg) -> (u32, u32) {
 
 pub fn threshold_reached(xp: u32, required: u32) -> bool {
     xp >= required
+}
+
+/// Coins and shards for finishing a path of `sections` sections.
+///
+/// Coins are `clamp(sections * coins_per_section, coins_min, coins_max)`.
+/// Shards are the flat `paths.completion.shards` grant. Zero sections still
+/// pays `coins_min`, because the clamp lifts a zero product.
+pub fn completion_reward(sections: u32, cfg: &Config) -> (u32, u32) {
+    let completion = cfg.paths.completion;
+    let raw = sections.saturating_mul(completion.coins_per_section);
+    let coins = raw.clamp(completion.coins_min, completion.coins_max);
+    (coins, completion.shards)
 }

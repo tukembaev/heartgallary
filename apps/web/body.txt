@@ -1,0 +1,1 @@
+{"analytics_consent":false,"avatar_card_id":null,"coins":0,"email":null,"id":"1f886971-962a-44c7-989c-91782a952e7b","invite_code":"YY5U9XXG","is_guest":true,"locale":"ru","nickname":"guest-1d8046d8","notify_daily":true,"notify_review":true,"privacy":"friends","reduce_motion":false,"role":"player","shards":0,"streak_count":0,"streak_last_date":null}

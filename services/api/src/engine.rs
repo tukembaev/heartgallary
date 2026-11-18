@@ -7,15 +7,15 @@ use std::collections::HashSet;
 
 use chrono::{Datelike, NaiveDate};
 use heart_domain::config::{
-    BonusCfg, CraftCfg, EnergyCfg, HuntCfg, LessonCfg, MasteryCfg, PackCfg, PathCfg, PityCfg, QuestCfg, QuestsCfg,
-    RarityMap, ScoredCfg, ShardCfg, UnlockCfg,
+    AccessCfg, BonusCfg, CalibrationCfg, CompletionCfg, CraftCfg, EnergyCfg, KnowledgeCfg, LessonCfg, MasteryCfg,
+    MasteryXpCfg, MeltCfg, MeltRecipes, OffersCfg, PackCfg, PathCfg, PityCfg, PointsCfg, QuestCfg, QuestsCfg,
+    RarityMap, ScoredCfg, ShardCfg, StyleCfg, UnlockCfg,
 };
 use heart_domain::museum::{coins_with_museum_bonus, resolve_showcase, BonusKind, ShowcaseSlot};
 use heart_domain::rarity::Rarity;
 use heart_domain::{
     apply_mastery, energy_at, open_pack, try_spend, try_spend_cost, AnswerFormat, Config, DomainError, DomainRng,
-    EnergySpend, EnergyState, HuntTarget, MasteryCard, MasteryEvent, MasteryLevel, PackKind,
-    PackOpen, PityState, PoolCard,
+    EnergySpend, EnergyState, MasteryCard, MasteryEvent, MasteryLevel, PackKind, PackOpen, PityState, PoolCard,
 };
 use heart_domain::mastery::Review;
 
@@ -23,9 +23,16 @@ use crate::economy::Economy;
 
 pub use heart_domain::{
     author_title_bonus, can_craft, daily_painting_reward, difficulty_hint, is_famous, is_fast_answer,
-    match_answer, onboarding_coins, quiz_coins, settle_quiz, swipe_exploration, Difficulty, SplitMix64,
+    match_answer, onboarding_coins, quiz_coins, settle_quiz, Difficulty, SplitMix64,
 };
 
+/// Maps the economy document onto [`Config`].
+///
+/// YAML keeps `familiar` / `know` / `master` and `common_to_rare_extras` /
+/// `rare_to_epic_extras`. The domain names those `recognized` / `known` /
+/// `master` (Узнал / Знаю / Мастер) and `common_extras` / `rare_extras`.
+/// `legendary_craft_mastery` is not in the document; the domain default is
+/// [`MasteryLevel::Known`]. Pack opens do not receive hunt targets.
 pub fn to_config(economy: &Economy) -> Config {
     let percent = rarity_points(&economy.bonus.rarity_percent);
     Config {
@@ -45,9 +52,6 @@ pub fn to_config(economy: &Economy) -> Config {
             title_bonus: pos(economy.coins.title_bonus),
             famous_bonus_factor: economy.coins.famous_bonus_factor,
             onboarding_total: pos(economy.coins.onboarding_total),
-            swipe_views_per_shard: pos(economy.coins.swipe_views_per_shard),
-            swipe_shard_reward: pos(economy.coins.swipe_shard_reward),
-            swipe_shards_daily_cap: pos(economy.coins.swipe_shards_daily_cap),
         },
         packs: PackCfg {
             genre_size: pos(economy.packs.genre_size),
@@ -69,10 +73,6 @@ pub fn to_config(economy: &Economy) -> Config {
             epic: pos(economy.craft.epic),
             legendary: pos(economy.craft.legendary),
             legend_known_required: pos(economy.craft.legend_known_required),
-        },
-        hunt: HuntCfg {
-            weight: pos(economy.hunt.weight),
-            pity: map_counts(&economy.hunt.pity),
         },
         mastery: MasteryCfg {
             intervals_days: economy
@@ -103,18 +103,27 @@ pub fn to_config(economy: &Economy) -> Config {
                 energy: pos(economy.paths.lesson.energy),
                 xp: pos(economy.paths.lesson.xp).max(1),
                 coins: pos(economy.paths.lesson.coins),
+                shards: pos(economy.paths.lesson.shards),
             },
             practice: ScoredCfg {
                 energy: pos(economy.paths.practice.energy).max(1),
                 xp: pos(economy.paths.practice.xp).max(1),
                 pass_percent: percent_or(economy.paths.practice.pass_percent, 70),
                 coins: pos(economy.paths.practice.coins),
+                shards: pos(economy.paths.practice.shards),
             },
             exam: ScoredCfg {
                 energy: pos(economy.paths.exam.energy).max(1),
                 xp: pos(economy.paths.exam.xp).max(1),
                 pass_percent: percent_or(economy.paths.exam.pass_percent, 80),
                 coins: pos(economy.paths.exam.coins),
+                shards: pos(economy.paths.exam.shards),
+            },
+            completion: CompletionCfg {
+                coins_per_section: pos(economy.paths.completion.coins_per_section),
+                coins_min: pos(economy.paths.completion.coins_min),
+                coins_max: pos(economy.paths.completion.coins_max),
+                shards: pos(economy.paths.completion.shards),
             },
         },
         unlocks: UnlockCfg {
@@ -145,6 +154,44 @@ pub fn to_config(economy: &Economy) -> Config {
                     chest: item.chest,
                 })
                 .collect(),
+        },
+        access: AccessCfg {
+            depth_by_rarity: map_counts(&economy.access.depth_by_rarity),
+        },
+        style: StyleCfg {
+            coin_price: pos(economy.style.coin_price),
+        },
+        points: PointsCfg {
+            by_rarity: map_counts(&economy.points.by_rarity),
+            calibration: CalibrationCfg {
+                trials: pos(economy.points.calibration.trials),
+                percentile: pos(economy.points.calibration.percentile),
+                viable_min: economy.points.calibration.viable_min,
+                viable_max: economy.points.calibration.viable_max,
+            },
+        },
+        melt: MeltCfg {
+            dismantle_shards: map_counts(&economy.melt.dismantle_shards),
+            craft_shards: map_counts(&economy.melt.craft_shards),
+            legendary_craft_known: pos(economy.melt.legendary_craft_known),
+            legendary_craft_mastery: heart_domain::MasteryLevel::Known,
+            recipes: MeltRecipes {
+                common_extras: pos(economy.melt.recipes.common_to_rare_extras),
+                rare_extras: pos(economy.melt.recipes.rare_to_epic_extras),
+            },
+        },
+        knowledge: KnowledgeCfg {
+            min_reference_xp: pos(economy.knowledge.min_reference_xp),
+            mastery_xp: MasteryXpCfg {
+                recognized: pos(economy.knowledge.mastery_xp.familiar),
+                known: pos(economy.knowledge.mastery_xp.know),
+                master: pos(economy.knowledge.mastery_xp.master),
+            },
+            answer_xp: pos(economy.knowledge.answer_xp),
+            level_fractions: economy.knowledge.level_fractions.clone(),
+        },
+        offers: OffersCfg {
+            prices: map_counts(&economy.offers.prices),
         },
     }
 }
@@ -198,13 +245,12 @@ pub fn open_with_rng(
     pool: &[PoolCard],
     owned: &HashSet<String>,
     pity: PityState,
-    hunts: &[HuntTarget],
     genre: Option<&str>,
     cfg: &Config,
     kind: &PackKind,
     rng: &mut impl DomainRng,
 ) -> Result<PackOpen, DomainError> {
-    open_pack(pool, owned, pity, hunts, genre, rng, cfg, kind)
+    open_pack(pool, owned, pity, genre, rng, cfg, kind)
 }
 
 pub fn day_number(date: NaiveDate) -> i64 {
@@ -452,7 +498,6 @@ mod tests {
         assert_eq!(cfg.duplicate_shards(Rarity::Common), 5);
         assert_eq!(cfg.duplicate_shards(Rarity::Legendary), 150);
         assert_eq!(cfg.bonus.rarity_percent.get(Rarity::Legendary), 6);
-        assert_eq!(cfg.hunt.weight, 5);
         let pool = vec![
             PoolCard::new("c", "impressionism", Rarity::Common),
             PoolCard::new("e", "impressionism", Rarity::Epic),
@@ -466,7 +511,6 @@ mod tests {
                 packs_since_epic: 5,
                 packs_since_legend: 0,
             },
-            &[],
             Some("impressionism"),
             &cfg,
             &PackKind::Genre,
@@ -476,7 +520,7 @@ mod tests {
         assert!(!opened.cards.is_empty());
         assert!(opened.cards.iter().any(|card| card.rarity.is_epic_or_better()));
         assert_eq!(opened.pity.packs_since_epic, 0);
-        assert_eq!(opened.coin_cost, 100);
+        assert_eq!(opened.coin_cost, 250);
 
         let mut rng = ScriptedRng::always(0);
         let legend = open_with_rng(
@@ -486,7 +530,6 @@ mod tests {
                 packs_since_epic: 0,
                 packs_since_legend: 24,
             },
-            &[],
             Some("impressionism"),
             &cfg,
             &PackKind::Genre,

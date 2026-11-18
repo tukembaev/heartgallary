@@ -37,23 +37,14 @@ pub struct PityState {
     pub packs_since_legend: u32,
 }
 
-/// One active hunt. `progress` is how many genre packs of this card's genre
-/// have missed it. When progress has reached the rarity's pity length, the
-/// next genre pack includes the card.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HuntTarget {
-    pub card_id: String,
-    pub progress: u32,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PackKind {
-    /// `genre_size` cards, costs `genre_cost`. Hunt weights and hunt pity apply.
+    /// `genre_size` cards, costs `genre_cost`.
     Genre,
-    /// Same draw rules as [`PackKind::Genre`], including cost, pity, and hunts.
+    /// Same draw rules as [`PackKind::Genre`], including cost and pity.
     /// Onboarding grants the coins separately; the caller still spends them here.
     Onboarding,
-    /// `daily_gift_size` cards, no coin cost, no hunt progress.
+    /// `daily_gift_size` cards, no coin cost.
     DailyGift,
     /// One specific card plus `trail_extra_cards` random cards. No coin cost.
     Trail { guaranteed_card_id: String },
@@ -70,83 +61,11 @@ pub struct DrawnCard {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct HuntReport {
-    pub card_id: String,
-    /// Chance this pack would include the target, computed before the draw.
-    pub chance_percent: f64,
-    pub progress: u32,
-    pub completed: bool,
-    /// False for non-genre packs and for targets outside the opened genre.
-    pub applies: bool,
-}
-
-#[derive(Debug, Clone, PartialEq)]
 pub struct PackOpen {
     pub cards: Vec<DrawnCard>,
     /// Coins the caller should charge. Zero for the daily gift and the trail pack.
     pub coin_cost: u32,
     pub pity: PityState,
-    /// Hunts that are still active. A completed target is removed so the slot frees.
-    pub hunts: Vec<HuntTarget>,
-    pub hunt_reports: Vec<HuntReport>,
-}
-
-/// Approximate percent chance (0–100) that a hunt target appears in this pack.
-///
-/// Weight model, not a fitted constant. The UI can show this number as-is or
-/// rounded to one decimal.
-///
-/// 1. If `progress >= hunt.pity[rarity]`, this genre pack is guaranteed to
-///    include the target, so the chance is 100.
-/// 2. Otherwise each of the `pack_size` cards is an independent draw:
-///    - the rarity roll uses `odds` as weights;
-///    - inside the target's rarity, every active hunt (including the target)
-///      has weight `hunt.weight`, and every other card of that rarity has weight 1;
-///    - `p_card = P(rarity) * target_weight / total_weight_in_that_rarity`;
-///    - `p_pack = 1 - (1 - p_card) ^ pack_size`.
-/// 3. The returned value is `p_pack * 100`.
-///
-/// Epic/legend pity swaps and without-replacement depletion are left out of
-/// the approximation. A target that is not in `genre_cards` is 0.
-pub fn hunt_hit_chance_percent(
-    target_id: &str,
-    rarity: Rarity,
-    genre_cards: &[PoolCard],
-    hunts: &[HuntTarget],
-    progress: u32,
-    pack_size: u32,
-    cfg: &Config,
-) -> f64 {
-    if !genre_cards.iter().any(|card| card.id == target_id) {
-        return 0.0;
-    }
-    if progress >= cfg.hunt_pity_packs(rarity) {
-        return 100.0;
-    }
-    let odds_total = cfg.odds.total();
-    if odds_total == 0 || pack_size == 0 {
-        return 0.0;
-    }
-    let mut total_weight = 0u32;
-    let mut target_weight = 0u32;
-    for card in genre_cards.iter().filter(|card| card.rarity == rarity) {
-        let weight = if hunts.iter().any(|hunt| hunt.card_id == card.id) {
-            cfg.hunt.weight
-        } else {
-            1
-        };
-        total_weight = total_weight.saturating_add(weight);
-        if card.id == target_id {
-            target_weight = weight;
-        }
-    }
-    if total_weight == 0 || target_weight == 0 {
-        return 0.0;
-    }
-    let p_rarity = f64::from(cfg.rarity_weight(rarity)) / odds_total as f64;
-    let p_card = p_rarity * (f64::from(target_weight) / f64::from(total_weight));
-    let p_pack = 1.0 - (1.0 - p_card).powi(pack_size as i32);
-    (p_pack * 100.0).clamp(0.0, 100.0)
 }
 
 /// Open one pack.
@@ -160,42 +79,24 @@ pub fn hunt_hit_chance_percent(
 /// contains a legendary. The matching counter then resets, otherwise each
 /// grows by one pack. A legendary is epic-or-better, so it resets both.
 ///
-/// Hunt pity is separate. Each genre pack that misses a target adds 1 to that
-/// target's `progress`. When `progress` is already at the rarity's hunt pity
-/// length, this pack includes the target and the hunt completes. Daily gifts
-/// and trail packs do not move hunt progress; they do move epic and legend pity.
-///
 /// Guarantees are never dropped to keep the nominal size. If fixed cards
 /// already fill the pack and pity still needs a rarity, one extra card is
 /// appended. A pity rarity is drawn from the genre when possible, otherwise
 /// from the rest of the catalog. If the catalog has no such card, this returns
 /// [`DomainError::RarityUnavailable`] instead of an empty slot.
-#[allow(clippy::too_many_arguments)]
 pub fn open_pack(
     pool: &[PoolCard],
     owned_ids: &HashSet<String>,
     pity: PityState,
-    hunts: &[HuntTarget],
     genre_filter: Option<&str>,
     rng: &mut impl DomainRng,
     cfg: &Config,
     kind: &PackKind,
 ) -> Result<PackOpen, DomainError> {
-    if hunts.len() > 3 {
-        return Err(DomainError::TooManyHunts);
-    }
-    let mut seen_hunts = HashSet::new();
-    for hunt in hunts {
-        if hunt.card_id.is_empty() || !seen_hunts.insert(hunt.card_id.as_str()) {
-            return Err(DomainError::DuplicateHuntTarget(hunt.card_id.clone()));
-        }
-    }
-
-    let (size, coin_cost, hunt_enabled, require_genre) = match kind {
-        PackKind::Genre => (cfg.packs.genre_size, cfg.packs.genre_cost, true, true),
-        PackKind::Onboarding => (cfg.packs.genre_size, cfg.packs.genre_cost, true, true),
-        PackKind::DailyGift => (cfg.packs.daily_gift_size, 0, false, false),
-        PackKind::Trail { .. } => (1 + cfg.packs.trail_extra_cards, 0, false, false),
+    let (size, coin_cost, require_genre) = match kind {
+        PackKind::Genre | PackKind::Onboarding => (cfg.packs.genre_size, cfg.packs.genre_cost, true),
+        PackKind::DailyGift => (cfg.packs.daily_gift_size, 0, false),
+        PackKind::Trail { .. } => (1 + cfg.packs.trail_extra_cards, 0, false),
     };
     if require_genre && genre_filter.is_none() {
         return Err(DomainError::GenreRequired);
@@ -219,13 +120,6 @@ pub fn open_pack(
             None => DomainError::EmptyPool,
         });
     }
-    if hunt_enabled {
-        for hunt in hunts {
-            if !pool.iter().any(|card| card.id == hunt.card_id) {
-                return Err(DomainError::UnknownCard(hunt.card_id.clone()));
-            }
-        }
-    }
 
     let mut forced: Vec<usize> = Vec::new();
     if let PackKind::Trail { guaranteed_card_id } = kind {
@@ -234,20 +128,6 @@ pub fn open_pack(
             .position(|card| &card.id == guaranteed_card_id)
             .ok_or_else(|| DomainError::UnknownCard(guaranteed_card_id.clone()))?;
         forced.push(index);
-    }
-    if hunt_enabled {
-        for hunt in hunts {
-            let Some(index) = pool.iter().position(|card| card.id == hunt.card_id) else {
-                continue;
-            };
-            let in_genre = genre_filter
-                .map(|genre| pool[index].genre == genre)
-                .unwrap_or(true);
-            let due = hunt.progress >= cfg.hunt_pity_packs(pool[index].rarity);
-            if in_genre && due && !forced.contains(&index) {
-                forced.push(index);
-            }
-        }
     }
 
     let mut slots: Vec<Slot> = forced
@@ -286,16 +166,7 @@ pub fn open_pack(
         let index = if let Some(fixed) = slot.fixed {
             fixed
         } else {
-            pick_index(
-                pool,
-                &candidate_idx,
-                &used,
-                slot,
-                hunts,
-                cfg.hunt.weight,
-                hunt_enabled,
-                rng,
-            )?
+            pick_index(pool, &candidate_idx, &used, slot, rng)?
         };
         if !used.contains(&index) {
             used.push(index);
@@ -339,28 +210,10 @@ pub fn open_pack(
         },
     };
 
-    let genre_owned: Vec<PoolCard> = if hunts.is_empty() {
-        Vec::new()
-    } else {
-        candidate_idx.iter().map(|index| pool[*index].clone()).collect()
-    };
-    let (hunts_out, hunt_reports) = advance_hunts(
-        pool,
-        hunts,
-        &cards,
-        &genre_owned,
-        genre_filter,
-        size,
-        hunt_enabled,
-        cfg,
-    );
-
     Ok(PackOpen {
         cards,
         coin_cost,
         pity: pity_out,
-        hunts: hunts_out,
-        hunt_reports,
     })
 }
 
@@ -436,9 +289,7 @@ fn preferred_replace_index(slots: &[Slot], random_start: usize, needed: Rarity) 
         };
         let replace = match best {
             None => true,
-            Some((best_rank, best_index)) => {
-                rank < best_rank || (rank == best_rank && index > best_index)
-            }
+            Some((best_rank, best_index)) => rank < best_rank || (rank == best_rank && index > best_index),
         };
         if replace {
             best = Some((rank, index));
@@ -452,50 +303,17 @@ fn pick_index(
     candidate_idx: &[usize],
     used: &[usize],
     slot: &Slot,
-    hunts: &[HuntTarget],
-    hunt_weight: u32,
-    hunt_enabled: bool,
     rng: &mut impl DomainRng,
 ) -> Result<usize, DomainError> {
-    if let Some(index) = weighted_subset(
-        pool,
-        candidate_idx,
-        used,
-        slot.rarity,
-        true,
-        hunts,
-        hunt_weight,
-        hunt_enabled,
-        rng,
-    ) {
+    if let Some(index) = uniform_subset(pool, candidate_idx, used, slot.rarity, true, rng) {
         return Ok(index);
     }
-    if let Some(index) = weighted_subset(
-        pool,
-        candidate_idx,
-        used,
-        slot.rarity,
-        false,
-        hunts,
-        hunt_weight,
-        hunt_enabled,
-        rng,
-    ) {
+    if let Some(index) = uniform_subset(pool, candidate_idx, used, slot.rarity, false, rng) {
         return Ok(index);
     }
     if slot.pity_forced {
         let anywhere: Vec<usize> = (0..pool.len()).collect();
-        if let Some(index) = weighted_subset(
-            pool,
-            &anywhere,
-            used,
-            slot.rarity,
-            false,
-            hunts,
-            hunt_weight,
-            false,
-            rng,
-        ) {
+        if let Some(index) = uniform_subset(pool, &anywhere, used, slot.rarity, false, rng) {
             return Ok(index);
         }
         return Err(DomainError::RarityUnavailable { rarity: slot.rarity });
@@ -511,15 +329,12 @@ fn pick_index(
     Ok(candidate_idx[rng.gen_index(candidate_idx.len())])
 }
 
-fn weighted_subset(
+fn uniform_subset(
     pool: &[PoolCard],
     indexes: &[usize],
     used: &[usize],
     rarity: Rarity,
     skip_used: bool,
-    hunts: &[HuntTarget],
-    hunt_weight: u32,
-    hunt_enabled: bool,
     rng: &mut impl DomainRng,
 ) -> Option<usize> {
     let subset: Vec<usize> = indexes
@@ -529,83 +344,10 @@ fn weighted_subset(
         .filter(|index| !skip_used || !used.contains(index))
         .collect();
     if subset.is_empty() {
-        return None;
+        None
+    } else {
+        Some(subset[rng.gen_index(subset.len())])
     }
-    let weights: Vec<u32> = subset
-        .iter()
-        .map(|index| {
-            if hunt_enabled && hunts.iter().any(|hunt| hunt.card_id == pool[*index].id) {
-                hunt_weight
-            } else {
-                1
-            }
-        })
-        .collect();
-    Some(subset[pick_weighted(rng, &weights)])
-}
-
-fn advance_hunts(
-    pool: &[PoolCard],
-    hunts: &[HuntTarget],
-    cards: &[DrawnCard],
-    genre_cards: &[PoolCard],
-    genre_filter: Option<&str>,
-    pack_size: u32,
-    hunt_enabled: bool,
-    cfg: &Config,
-) -> (Vec<HuntTarget>, Vec<HuntReport>) {
-    let mut hunts_out = Vec::new();
-    let mut reports = Vec::with_capacity(hunts.len());
-    for hunt in hunts {
-        let card = pool.iter().find(|card| card.id == hunt.card_id);
-        let applies = hunt_enabled
-            && card.is_some_and(|card| genre_filter.map(|genre| card.genre == genre).unwrap_or(true));
-        if !applies {
-            hunts_out.push(hunt.clone());
-            reports.push(HuntReport {
-                card_id: hunt.card_id.clone(),
-                chance_percent: 0.0,
-                progress: hunt.progress,
-                completed: false,
-                applies: false,
-            });
-            continue;
-        }
-        let card = card.expect("applies means the card is in the pool");
-        let chance = hunt_hit_chance_percent(
-            &card.id,
-            card.rarity,
-            genre_cards,
-            hunts,
-            hunt.progress,
-            pack_size,
-            cfg,
-        );
-        let awarded = cards.iter().any(|drawn| drawn.card_id == hunt.card_id);
-        if awarded {
-            reports.push(HuntReport {
-                card_id: hunt.card_id.clone(),
-                chance_percent: chance,
-                progress: 0,
-                completed: true,
-                applies: true,
-            });
-        } else {
-            let progress = hunt.progress.saturating_add(1);
-            hunts_out.push(HuntTarget {
-                card_id: hunt.card_id.clone(),
-                progress,
-            });
-            reports.push(HuntReport {
-                card_id: hunt.card_id.clone(),
-                chance_percent: chance,
-                progress,
-                completed: false,
-                applies: true,
-            });
-        }
-    }
-    (hunts_out, reports)
 }
 
 #[cfg(test)]
@@ -630,39 +372,15 @@ mod tests {
         pool
     }
 
-    fn open<'a>(
-        pool: &'a [PoolCard],
-        owned: &HashSet<String>,
-        pity: PityState,
-        hunts: &[HuntTarget],
-        rng: &mut impl DomainRng,
-        kind: &PackKind,
-    ) -> PackOpen {
-        open_pack(
-            pool,
-            owned,
-            pity,
-            hunts,
-            Some("impressionism"),
-            rng,
-            &cfg(),
-            kind,
-        )
-        .unwrap()
+    fn open(pool: &[PoolCard], owned: &HashSet<String>, pity: PityState, rng: &mut impl DomainRng, kind: &PackKind) -> PackOpen {
+        open_pack(pool, owned, pity, Some("impressionism"), rng, &cfg(), kind).unwrap()
     }
 
     #[test]
     fn genre_pack_returns_cost_and_five_non_empty_slots() {
         let pool = catalog();
         let owned = HashSet::new();
-        let opened = open(
-            &pool,
-            &owned,
-            PityState::default(),
-            &[],
-            &mut ScriptedRng::always(0),
-            &PackKind::Genre,
-        );
+        let opened = open(&pool, &owned, PityState::default(), &mut ScriptedRng::always(0), &PackKind::Genre);
         assert_eq!(opened.coin_cost, 100);
         assert_eq!(opened.cards.len(), 5);
         assert!(opened.cards.iter().all(|card| !card.card_id.is_empty()));
@@ -692,7 +410,6 @@ mod tests {
             &pool,
             &owned,
             PityState::default(),
-            &[],
             Some("impressionism"),
             &mut ScriptedRng::always(0),
             &cfg,
@@ -728,14 +445,7 @@ mod tests {
         let mut epic_gap = 0;
         let mut legend_gap = 0;
         for pack_no in 1..=25 {
-            let opened = open(
-                &pool,
-                &owned,
-                pity,
-                &[],
-                &mut ScriptedRng::always(0),
-                &PackKind::Genre,
-            );
+            let opened = open(&pool, &owned, pity, &mut ScriptedRng::always(0), &PackKind::Genre);
             let epic = opened.cards.iter().any(|card| card.rarity.is_epic_or_better());
             let legend = opened.cards.iter().any(|card| card.rarity == Rarity::Legendary);
             if epic {
@@ -783,7 +493,6 @@ mod tests {
                 packs_since_epic: 4,
                 packs_since_legend: 9,
             },
-            &[],
             Some("impressionism"),
             &mut ScriptedRng::always(0),
             &cfg,
@@ -798,151 +507,17 @@ mod tests {
     #[test]
     fn counters_move_once_per_pack() {
         let pool = catalog();
-        let opened = open(
-            &pool,
-            &HashSet::new(),
-            PityState::default(),
-            &[],
-            &mut ScriptedRng::always(0),
-            &PackKind::Genre,
-        );
+        let opened = open(&pool, &HashSet::new(), PityState::default(), &mut ScriptedRng::always(0), &PackKind::Genre);
         assert!(opened.cards.iter().all(|card| card.rarity == Rarity::Common));
         assert_eq!(opened.pity.packs_since_epic, 1);
         assert_eq!(opened.pity.packs_since_legend, 1);
     }
 
     #[test]
-    fn hunt_pity_includes_the_target_on_the_pack_after_the_bar_fills() {
-        let pool = catalog();
-        let owned = HashSet::new();
-        let mut hunts = vec![HuntTarget {
-            card_id: "target".to_string(),
-            progress: 0,
-        }];
-        for pack_no in 1..=6 {
-            let opened = open(
-                &pool,
-                &owned,
-                PityState::default(),
-                &hunts,
-                &mut ScriptedRng::always(0),
-                &PackKind::Genre,
-            );
-            assert!(
-                opened.cards.iter().all(|card| card.card_id != "target"),
-                "pack {pack_no} should miss while the bar is still filling"
-            );
-            assert_eq!(opened.hunt_reports[0].progress, pack_no);
-            assert!(!opened.hunt_reports[0].completed);
-            hunts = opened.hunts;
-        }
-        assert_eq!(hunts[0].progress, 6);
-        let guaranteed = open(
-            &pool,
-            &owned,
-            PityState::default(),
-            &hunts,
-            &mut ScriptedRng::always(0),
-            &PackKind::Genre,
-        );
-        assert!(guaranteed.cards.iter().any(|card| card.card_id == "target"));
-        assert!(guaranteed.hunt_reports[0].completed);
-        assert!(guaranteed.hunts.is_empty(), "a caught target frees the slot");
-        assert!((guaranteed.hunt_reports[0].chance_percent - 100.0).abs() < 1e-9);
-    }
-
-    #[test]
-    fn hunt_weight_beats_an_equal_card() {
-        let pool = vec![
-            PoolCard::new("a", "impressionism", Rarity::Rare),
-            PoolCard::new("b", "impressionism", Rarity::Rare),
-            PoolCard::new("c", "impressionism", Rarity::Rare),
-            PoolCard::new("target", "impressionism", Rarity::Rare),
-            PoolCard::new("epic", "impressionism", Rarity::Epic),
-            PoolCard::new("legend", "impressionism", Rarity::Legendary),
-        ];
-        let mut cfg = cfg();
-        cfg.packs.genre_size = 1;
-        cfg.odds = crate::config::RarityMap {
-            common: 0,
-            rare: 1,
-            epic: 0,
-            legendary: 0,
-        };
-        cfg.pity.epic_every = 100_000;
-        cfg.pity.legend_every = 100_000;
-        let mut hits = 0;
-        let mut rng = crate::rng::SplitMix64::seed_from_u64(7);
-        let trials = 4_000;
-        for _ in 0..trials {
-            let opened = open_pack(
-                &pool,
-                &HashSet::new(),
-                PityState::default(),
-                &[HuntTarget {
-                    card_id: "target".to_string(),
-                    progress: 0,
-                }],
-                Some("impressionism"),
-                &mut rng,
-                &cfg,
-                &PackKind::Genre,
-            )
-            .unwrap();
-            if opened.cards[0].card_id == "target" {
-                hits += 1;
-            }
-        }
-        let rate = hits as f64 / f64::from(trials);
-        assert!(
-            (rate - 5.0 / 8.0).abs() < 0.05,
-            "hunt weight 5 against three weight-1 cards, got {rate}"
-        );
-    }
-
-    #[test]
-    fn chance_matches_the_weight_model_and_is_100_when_pity_is_due() {
-        let cards = vec![
-            PoolCard::new("a", "impressionism", Rarity::Common),
-            PoolCard::new("b", "impressionism", Rarity::Common),
-            PoolCard::new("c", "impressionism", Rarity::Common),
-            PoolCard::new("target", "impressionism", Rarity::Common),
-        ];
-        let mut cfg = cfg();
-        cfg.packs.genre_size = 1;
-        cfg.odds = crate::config::RarityMap {
-            common: 1,
-            rare: 0,
-            epic: 0,
-            legendary: 0,
-        };
-        let hunts = [HuntTarget {
-            card_id: "target".to_string(),
-            progress: 0,
-        }];
-        let got = hunt_hit_chance_percent("target", Rarity::Common, &cards, &hunts, 0, 1, &cfg);
-        assert!((got - 62.5).abs() < 1e-9, "{got}");
-        let due = hunt_hit_chance_percent("target", Rarity::Common, &cards, &hunts, 6, 5, &cfg);
-        assert!((due - 100.0).abs() < 1e-9);
-        let p = 5.0 / 8.0;
-        cfg.packs.genre_size = 5;
-        let five = hunt_hit_chance_percent("target", Rarity::Common, &cards, &hunts, 5, 5, &cfg);
-        let expected = (1.0 - (1.0_f64 - p).powi(5)) * 100.0;
-        assert!((five - expected).abs() < 1e-9, "{five} vs {expected}");
-    }
-
-    #[test]
     fn daily_gift_is_free_and_trail_keeps_the_guaranteed_card() {
         let pool = catalog();
         let owned = HashSet::new();
-        let daily = open(
-            &pool,
-            &owned,
-            PityState::default(),
-            &[],
-            &mut ScriptedRng::always(0),
-            &PackKind::DailyGift,
-        );
+        let daily = open(&pool, &owned, PityState::default(), &mut ScriptedRng::always(0), &PackKind::DailyGift);
         assert_eq!(daily.coin_cost, 0);
         assert_eq!(daily.cards.len(), 2);
 
@@ -952,7 +527,6 @@ mod tests {
             &pool,
             &owned_legend,
             PityState::default(),
-            &[],
             Some("impressionism"),
             &mut ScriptedRng::always(0),
             &cfg(),
@@ -963,11 +537,7 @@ mod tests {
         .unwrap();
         assert_eq!(trail.coin_cost, 0);
         assert_eq!(trail.cards.len(), 3);
-        let guaranteed = trail
-            .cards
-            .iter()
-            .find(|card| card.card_id == "legend")
-            .unwrap();
+        let guaranteed = trail.cards.iter().find(|card| card.card_id == "legend").unwrap();
         assert!(!guaranteed.is_new);
         assert_eq!(guaranteed.shards, 150);
     }
@@ -978,7 +548,6 @@ mod tests {
             &catalog(),
             &HashSet::new(),
             PityState::default(),
-            &[],
             &mut ScriptedRng::always(0),
             &PackKind::Onboarding,
         );
@@ -987,33 +556,12 @@ mod tests {
     }
 
     #[test]
-    fn a_different_genre_does_not_advance_the_hunt() {
-        let pool = catalog();
-        let hunts = [HuntTarget {
-            card_id: "other".to_string(),
-            progress: 1,
-        }];
-        let opened = open(
-            &pool,
-            &HashSet::new(),
-            PityState::default(),
-            &hunts,
-            &mut ScriptedRng::always(0),
-            &PackKind::Genre,
-        );
-        assert_eq!(opened.hunts[0].progress, 1);
-        assert!(!opened.hunt_reports[0].applies);
-        assert!((opened.hunt_reports[0].chance_percent - 0.0).abs() < 1e-9);
-    }
-
-    #[test]
-    fn empty_genre_and_too_many_hunts_fail() {
+    fn empty_genre_fails() {
         let pool = catalog();
         let err = open_pack(
             &pool,
             &HashSet::new(),
             PityState::default(),
-            &[],
             Some("cubism"),
             &mut ScriptedRng::always(0),
             &cfg(),
@@ -1021,23 +569,5 @@ mod tests {
         )
         .unwrap_err();
         assert!(matches!(err, DomainError::EmptyGenre(_)));
-        let hunts: Vec<_> = (0..4)
-            .map(|i| HuntTarget {
-                card_id: format!("c{i}"),
-                progress: 0,
-            })
-            .collect();
-        let err = open_pack(
-            &pool,
-            &HashSet::new(),
-            PityState::default(),
-            &hunts,
-            Some("impressionism"),
-            &mut ScriptedRng::always(0),
-            &cfg(),
-            &PackKind::Genre,
-        )
-        .unwrap_err();
-        assert_eq!(err, DomainError::TooManyHunts);
     }
 }

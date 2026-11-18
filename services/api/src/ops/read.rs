@@ -22,13 +22,12 @@ pub async fn home(state: &AppState, user_id: Uuid) -> Result<Value, ApiError> {
         "SELECT dc.day, dc.artwork_id, a.title_ru, a.license, a.source_url, \
                 a.year_start, a.year_end, a.rarity::text AS rarity, \
                 ar.name_ru AS artist, g.slug AS genre_slug, g.name_ru AS genre_name, \
-                src.museum_name AS museum, img.path, s.direction::text AS swipe \
+                src.museum_name AS museum, img.path \
          FROM daily_challenges dc \
          JOIN artworks a ON a.id = dc.artwork_id \
          LEFT JOIN artists ar ON ar.id = a.artist_id \
          LEFT JOIN genres g ON g.id = a.genre_id \
          LEFT JOIN sources src ON src.id = a.source_id \
-         LEFT JOIN swipes s ON s.user_id = $2 AND s.artwork_id = a.id \
          LEFT JOIN LATERAL ( \
             SELECT path FROM images \
             WHERE artwork_id = a.id AND role IN ('large', 'medium', 'thumb') \
@@ -38,7 +37,6 @@ pub async fn home(state: &AppState, user_id: Uuid) -> Result<Value, ApiError> {
          WHERE dc.day = $1",
     )
     .bind(today)
-    .bind(user_id)
     .fetch_optional(&mut *tx)
     .await
     .map_err(db)?;
@@ -171,7 +169,6 @@ pub async fn home(state: &AppState, user_id: Uuid) -> Result<Value, ApiError> {
             let path: Option<String> = row.try_get("path").map_err(db)?;
             let year_start: Option<i32> = row.try_get("year_start").map_err(db)?;
             let year_end: Option<i32> = row.try_get("year_end").map_err(db)?;
-            let swipe: Option<String> = row.try_get("swipe").map_err(db)?;
             json!({
                 "day": row.try_get::<chrono::NaiveDate, _>("day").map_err(db)?,
                 "artwork_id": row.try_get::<Uuid, _>("artwork_id").map_err(db)?,
@@ -185,7 +182,6 @@ pub async fn home(state: &AppState, user_id: Uuid) -> Result<Value, ApiError> {
                 "genre_name": row.try_get::<Option<String>, _>("genre_name").map_err(db)?,
                 "museum": row.try_get::<Option<String>, _>("museum").map_err(db)?,
                 "rarity": row.try_get::<String, _>("rarity").map_err(db)?,
-                "swipe": swipe,
                 "claimed": claimed,
                 "answered": daily_steps_done,
                 "streak": streak,
@@ -280,15 +276,12 @@ pub async fn collection(state: &AppState, user_id: Uuid) -> Result<Value, ApiErr
     let rows = sqlx::query(
         "SELECT g.id, g.slug, g.name_ru, \
             (SELECT COUNT(*) FROM artworks a WHERE a.genre_id = g.id AND a.published AND NOT a.hidden) AS total, \
-            (SELECT COUNT(*) FROM artworks a WHERE a.genre_id = g.id AND a.published AND NOT a.hidden \
-              AND a.id IN (SELECT artwork_id FROM visible_artworks($1))) AS opened, \
+            (SELECT CASE WHEN EXISTS (SELECT 1 FROM user_styles us WHERE us.user_id = $1 AND us.genre_id = g.id) \
+              THEN (SELECT COUNT(*) FROM artworks a WHERE a.genre_id = g.id AND a.published AND NOT a.hidden) \
+              ELSE (SELECT COUNT(*) FROM cards c JOIN artworks a ON a.id = c.artwork_id \
+                    WHERE c.user_id = $1 AND a.genre_id = g.id AND c.count >= 1) END) AS opened, \
             (SELECT COUNT(*) FROM cards c JOIN artworks a ON a.id = c.artwork_id \
-              WHERE c.user_id = $1 AND a.genre_id = g.id) AS owned, \
-            (SELECT COUNT(*) FROM swipes s JOIN artworks a ON a.id = s.artwork_id \
-              WHERE s.user_id = $1 AND a.genre_id = g.id AND s.direction IN ('like', 'hunt')) AS wishlist, \
-            (SELECT COUNT(*) FROM swipes s JOIN artworks a ON a.id = s.artwork_id \
-              JOIN cards c ON c.user_id = s.user_id AND c.artwork_id = a.id \
-              WHERE s.user_id = $1 AND a.genre_id = g.id AND s.direction IN ('like', 'hunt')) AS wishlist_owned \
+              WHERE c.user_id = $1 AND a.genre_id = g.id AND c.count >= 1) AS owned \
          FROM genres g ORDER BY g.sort_order, g.name_ru",
     )
     .bind(user_id)
@@ -306,6 +299,7 @@ pub async fn catalog(state: &AppState, user_id: Uuid) -> Result<Value, ApiError>
         .map_err(db)?;
     let rows = sqlx::query(
         "SELECT a.id, a.title_ru, a.title_en, a.year_start, a.year_end, a.rarity::text AS rarity, \
+                a.depth_level, \
                 ar.id AS artist_id, ar.name_ru AS artist, \
                 g.id AS genre_id, g.slug AS genre_slug, g.name_ru AS genre_name, \
                 img.path, c.id AS card_id, COALESCE(c.count, 0) AS count, \
@@ -343,6 +337,8 @@ pub async fn catalog(state: &AppState, user_id: Uuid) -> Result<Value, ApiError>
     .fetch_all(&state.pool)
     .await
     .map_err(db)?;
+    let mut conn = state.pool.acquire().await.map_err(db)?;
+    let player = super::access::load_player(&mut conn, user_id, &state.config).await?;
     let mut cards = Vec::with_capacity(rows.len());
     let mut styles = Vec::new();
     let mut seen_styles = std::collections::HashSet::new();
@@ -363,7 +359,20 @@ pub async fn catalog(state: &AppState, user_id: Uuid) -> Result<Value, ApiError>
         let owners: i64 = row.try_get("owners").map_err(db)?;
         let year_start: Option<i32> = row.try_get("year_start").map_err(db)?;
         let year_end: Option<i32> = row.try_get("year_end").map_err(db)?;
-        cards.push(json!({
+        let rarity: String = row.try_get("rarity").map_err(db)?;
+        let genre_id: Option<Uuid> = row.try_get("genre_id").map_err(db)?;
+        let access = super::access::tier_for(
+            &player,
+            &super::access::ArtRef {
+                id: artwork_id,
+                genre_id,
+                genre_slug: genre_slug.clone(),
+                rarity: rarity.clone(),
+                depth_level: row.try_get("depth_level").map_err(db)?,
+            },
+            &state.config,
+        );
+        let mut card = json!({
             "id": artwork_id,
             "artwork_id": artwork_id,
             "title_ru": row.try_get::<String, _>("title_ru").map_err(db)?,
@@ -374,23 +383,33 @@ pub async fn catalog(state: &AppState, user_id: Uuid) -> Result<Value, ApiError>
             "image_url": path
                 .map(|path| media_url(&path))
                 .unwrap_or_else(|| media_url(&format!("images/{artwork_id}/thumb.jpg"))),
-            "rarity": row.try_get::<String, _>("rarity").map_err(db)?,
-            "genre_id": row.try_get::<Option<Uuid>, _>("genre_id").map_err(db)?,
+            "rarity": rarity,
+            "genre_id": genre_id,
             "genre_slug": genre_slug,
             "genre_name": genre_name,
             "owned": row.try_get::<Option<Uuid>, _>("card_id").map_err(db)?.is_some(),
             "count": row.try_get::<i32, _>("count").map_err(db)?,
             "owners": owners,
             "owners_percent": owners_percent(owners, players),
-            "unlocked": true,
-            "unlock_hint": unlock_hint(
-                &row.try_get::<Option<String>, _>("grant_source").map_err(db)?,
-                &row.try_get::<Option<String>, _>("path_title").map_err(db)?,
-                &row.try_get::<Option<String>, _>("section_title").map_err(db)?,
-                &row.try_get::<Option<String>, _>("node_title").map_err(db)?,
-                row.try_get::<Option<i32>, _>("grant_milestone").map_err(db)?,
-            ),
-        }));
+            "access": access.json(),
+            "unlock_hint": if access.is_teaser() {
+                Value::Null
+            } else {
+                unlock_hint(
+                    &row.try_get::<Option<String>, _>("grant_source").map_err(db)?,
+                    &row.try_get::<Option<String>, _>("path_title").map_err(db)?,
+                    &row.try_get::<Option<String>, _>("section_title").map_err(db)?,
+                    &row.try_get::<Option<String>, _>("node_title").map_err(db)?,
+                    row.try_get::<Option<i32>, _>("grant_milestone").map_err(db)?,
+                )
+            },
+        });
+        if access.is_teaser() {
+            if let Some(object) = card.as_object_mut() {
+                object.remove("year");
+            }
+        }
+        cards.push(card);
     }
     Ok(json!({
         "players": players,
@@ -426,63 +445,6 @@ fn unlock_hint(
     json!(text)
 }
 
-pub async fn explore_feed(state: &AppState, user_id: Uuid) -> Result<Value, ApiError> {
-    let rows = sqlx::query(
-        "SELECT id, title_ru, title_en, year_start, year_end, rarity, artist, artist_id, \
-                genre_id, genre_slug, genre_name, path, owned, fresh, unlocked_at \
-         FROM ( \
-            SELECT DISTINCT ON (a.id) a.id, a.title_ru, a.title_en, a.year_start, a.year_end, \
-                   a.rarity::text AS rarity, ar.name_ru AS artist, ar.id AS artist_id, \
-                   g.id AS genre_id, g.slug AS genre_slug, g.name_ru AS genre_name, img.path, \
-                   (c.id IS NOT NULL) AS owned, v.unlocked_at, \
-                   (v.source IN ('node', 'exam') AND p.updated_at IS NOT NULL AND ug.assigned_at > p.updated_at) AS fresh \
-            FROM visible_artworks($1) v \
-            JOIN artworks a ON a.id = v.artwork_id \
-            LEFT JOIN artists ar ON ar.id = a.artist_id \
-            LEFT JOIN genres g ON g.id = a.genre_id \
-            LEFT JOIN cards c ON c.artwork_id = a.id AND c.user_id = $1 \
-            LEFT JOIN unlock_grants ug ON ug.artwork_id = a.id \
-            LEFT JOIN path_node_progress p ON p.node_id = ug.node_id AND p.user_id = $1 \
-            LEFT JOIN LATERAL ( \
-                SELECT path FROM images WHERE artwork_id = a.id AND role = 'thumb' LIMIT 1 \
-            ) img ON true \
-            WHERE a.published AND NOT a.hidden \
-            ORDER BY a.id, v.unlocked_at DESC NULLS LAST \
-         ) feed \
-         ORDER BY unlocked_at DESC NULLS LAST, title_ru \
-         LIMIT 80",
-    )
-    .bind(user_id)
-    .fetch_all(&state.pool)
-    .await
-    .map_err(db)?;
-    let mut cards = Vec::new();
-    for row in rows {
-        let artwork_id: Uuid = row.try_get("id").map_err(db)?;
-        let path: Option<String> = row.try_get("path").map_err(db)?;
-        let year_start: Option<i32> = row.try_get("year_start").map_err(db)?;
-        let year_end: Option<i32> = row.try_get("year_end").map_err(db)?;
-        cards.push(json!({
-            "id": artwork_id,
-            "artwork_id": artwork_id,
-            "title_ru": row.try_get::<String, _>("title_ru").map_err(db)?,
-            "title_en": row.try_get::<Option<String>, _>("title_en").map_err(db)?,
-            "artist": row.try_get::<Option<String>, _>("artist").map_err(db)?,
-            "artist_id": row.try_get::<Option<Uuid>, _>("artist_id").map_err(db)?,
-            "year": year_label(year_start, year_end),
-            "image_url": path.map(|path| media_url(&path)).unwrap_or_else(|| media_url(&format!("images/{artwork_id}/thumb.jpg"))),
-            "rarity": row.try_get::<String, _>("rarity").map_err(db)?,
-            "genre_id": row.try_get::<Option<Uuid>, _>("genre_id").map_err(db)?,
-            "genre_slug": row.try_get::<Option<String>, _>("genre_slug").map_err(db)?,
-            "genre_name": row.try_get::<Option<String>, _>("genre_name").map_err(db)?,
-            "owned": row.try_get::<bool, _>("owned").map_err(db)?,
-            "fresh": row.try_get::<Option<bool>, _>("fresh").map_err(db)?.unwrap_or(false),
-            "unlocked": true,
-        }));
-    }
-    Ok(json!({"cards": cards}))
-}
-
 fn owners_percent(owners: i64, players: i64) -> i64 {
     if players <= 0 || owners <= 0 {
         return 0;
@@ -495,15 +457,12 @@ pub async fn by_genre(state: &AppState, user_id: Uuid, genre: &str) -> Result<Va
     let row = sqlx::query(
         "SELECT g.id, g.slug, g.name_ru, \
             (SELECT COUNT(*) FROM artworks a WHERE a.genre_id = g.id AND a.published AND NOT a.hidden) AS total, \
-            (SELECT COUNT(*) FROM artworks a WHERE a.genre_id = g.id AND a.published AND NOT a.hidden \
-              AND a.id IN (SELECT artwork_id FROM visible_artworks($1))) AS opened, \
+            (SELECT CASE WHEN EXISTS (SELECT 1 FROM user_styles us WHERE us.user_id = $1 AND us.genre_id = g.id) \
+              THEN (SELECT COUNT(*) FROM artworks a WHERE a.genre_id = g.id AND a.published AND NOT a.hidden) \
+              ELSE (SELECT COUNT(*) FROM cards c JOIN artworks a ON a.id = c.artwork_id \
+                    WHERE c.user_id = $1 AND a.genre_id = g.id AND c.count >= 1) END) AS opened, \
             (SELECT COUNT(*) FROM cards c JOIN artworks a ON a.id = c.artwork_id \
-              WHERE c.user_id = $1 AND a.genre_id = g.id) AS owned, \
-            (SELECT COUNT(*) FROM swipes s JOIN artworks a ON a.id = s.artwork_id \
-              WHERE s.user_id = $1 AND a.genre_id = g.id AND s.direction IN ('like', 'hunt')) AS wishlist, \
-            (SELECT COUNT(*) FROM swipes s JOIN artworks a ON a.id = s.artwork_id \
-              JOIN cards c ON c.user_id = s.user_id AND c.artwork_id = a.id \
-              WHERE s.user_id = $1 AND a.genre_id = g.id AND s.direction IN ('like', 'hunt')) AS wishlist_owned \
+              WHERE c.user_id = $1 AND a.genre_id = g.id AND c.count >= 1) AS owned \
          FROM genres g WHERE g.slug = $2 OR g.id::text = $2",
     )
     .bind(user_id)
@@ -518,9 +477,11 @@ pub async fn by_genre(state: &AppState, user_id: Uuid, genre: &str) -> Result<Va
     let summary = genre_counts(std::slice::from_ref(&row))?;
     let cards = sqlx::query(
         "SELECT c.id, c.artwork_id, c.count, c.rarity::text AS rarity, c.mastery::text AS mastery, \
-                a.title_ru, a.year_start, a.year_end, ar.name_ru AS artist, img.path \
+                a.title_ru, a.year_start, a.year_end, a.depth_level, g.slug AS genre_slug, \
+                ar.name_ru AS artist, img.path \
          FROM cards c \
          JOIN artworks a ON a.id = c.artwork_id \
+         LEFT JOIN genres g ON g.id = a.genre_id \
          LEFT JOIN artists ar ON ar.id = a.artist_id \
          LEFT JOIN LATERAL ( \
             SELECT path FROM images WHERE artwork_id = a.id AND role = 'thumb' LIMIT 1 \
@@ -532,32 +493,71 @@ pub async fn by_genre(state: &AppState, user_id: Uuid, genre: &str) -> Result<Va
     .fetch_all(&state.pool)
     .await
     .map_err(db)?;
+    let mut conn = state.pool.acquire().await.map_err(db)?;
+    let player = super::access::load_player(&mut conn, user_id, &state.config).await?;
     let mut owned = Vec::new();
+    let mut common_extras: u32 = 0;
+    let mut rare_extras: u32 = 0;
     for card in cards {
         let artwork_id: Uuid = card.try_get("artwork_id").map_err(db)?;
         let year_start: Option<i32> = card.try_get("year_start").map_err(db)?;
         let year_end: Option<i32> = card.try_get("year_end").map_err(db)?;
         let artist: Option<String> = card.try_get("artist").map_err(db)?;
         let path: Option<String> = card.try_get("path").map_err(db)?;
+        let count: i32 = card.try_get("count").map_err(db)?;
+        let rarity: String = card.try_get("rarity").map_err(db)?;
+        let extras = (count - 1).max(0);
+        match rarity.as_str() {
+            "common" => common_extras += extras as u32,
+            "rare" => rare_extras += extras as u32,
+            _ => {}
+        }
+        let parsed = engine::parse_rarity(&rarity);
+        let access = super::access::tier_for(
+            &player,
+            &super::access::ArtRef {
+                id: artwork_id,
+                genre_id: Some(genre_id),
+                genre_slug: card.try_get("genre_slug").map_err(db)?,
+                rarity: rarity.clone(),
+                depth_level: card.try_get("depth_level").map_err(db)?,
+            },
+            &state.config,
+        );
         let image_url = path
             .map(|path| media_url(&path))
             .unwrap_or_else(|| media_url(&format!("images/{artwork_id}/thumb.jpg")));
-        owned.push(json!({
+        let mut item = json!({
             "id": card.try_get::<Uuid, _>("id").map_err(db)?,
             "artwork_id": artwork_id,
             "title_ru": card.try_get::<String, _>("title_ru").map_err(db)?,
-            "count": card.try_get::<i32, _>("count").map_err(db)?,
-            "rarity": card.try_get::<String, _>("rarity").map_err(db)?,
+            "count": count,
+            "extras": extras,
+            "dismantle_value": state.config.melt.dismantle_shards.get(parsed),
+            "rarity": rarity,
             "mastery": card.try_get::<String, _>("mastery").map_err(db)?,
             "owned": true,
             "image_url": image_url,
             "artist": artist,
             "year": year_label(year_start, year_end),
-        }));
+            "access": access.json(),
+        });
+        strip_teaser(&mut item, &access);
+        owned.push(item);
     }
+    let unowned_rare = unowned_targets(&state.pool, genre_id, user_id, "rare").await?;
+    let unowned_epic = unowned_targets(&state.pool, genre_id, user_id, "epic").await?;
     Ok(json!({
         "genre": summary.into_iter().next().unwrap_or(Value::Null),
         "cards": owned,
+        "melt_ready": {
+            "common": common_extras >= state.config.melt.recipes.common_extras && unowned_rare > 0,
+            "rare": rare_extras >= state.config.melt.recipes.rare_extras && unowned_epic > 0,
+        },
+        "melt_recipe": {
+            "common_extras": state.config.melt.recipes.common_extras,
+            "rare_extras": state.config.melt.recipes.rare_extras,
+        },
     }))
 }
 
@@ -571,14 +571,12 @@ fn genre_counts(rows: &[sqlx::postgres::PgRow]) -> Result<Vec<Value>, ApiError> 
             "owned": row.try_get::<i64, _>("owned").map_err(db)?,
             "opened": row.try_get::<i64, _>("opened").map_err(db)?,
             "total": row.try_get::<i64, _>("total").map_err(db)?,
-            "wishlist": row.try_get::<i64, _>("wishlist").map_err(db)?,
-            "wishlist_owned": row.try_get::<i64, _>("wishlist_owned").map_err(db)?,
         }));
     }
     Ok(out)
 }
 
-pub async fn search(state: &AppState, _viewer: Option<Uuid>, query: &str) -> Result<Value, ApiError> {
+pub async fn search(state: &AppState, viewer: Option<Uuid>, query: &str) -> Result<Value, ApiError> {
     let q = query.trim();
     if q.is_empty() {
         return Ok(json!({"artworks": [], "artists": [], "genres": []}));
@@ -587,7 +585,8 @@ pub async fn search(state: &AppState, _viewer: Option<Uuid>, query: &str) -> Res
     let pattern = like_pattern(&q);
     let artworks = sqlx::query(
         "SELECT DISTINCT a.id, a.title_ru, a.title_en, a.license, a.source_url, a.year_start, \
-                ar.name_ru AS artist_ru, g.name_ru AS genre_ru, g.slug AS genre_slug \
+                a.rarity::text AS rarity, a.depth_level, \
+                ar.name_ru AS artist_ru, g.id AS genre_id, g.name_ru AS genre_ru, g.slug AS genre_slug \
          FROM artworks a \
          LEFT JOIN artists ar ON ar.id = a.artist_id \
          LEFT JOIN genres g ON g.id = a.genre_id \
@@ -606,10 +605,29 @@ pub async fn search(state: &AppState, _viewer: Option<Uuid>, query: &str) -> Res
     .fetch_all(&state.pool)
     .await
     .map_err(db)?;
+    let mut conn = state.pool.acquire().await.map_err(db)?;
+    let player = match viewer {
+        Some(user_id) => super::access::load_player(&mut conn, user_id, &state.config).await?,
+        None => super::access::PlayerAccess::anonymous(),
+    };
     let mut artwork_json = Vec::new();
     for row in artworks {
-        artwork_json.push(json!({
-            "id": row.try_get::<Uuid, _>("id").map_err(db)?,
+        let artwork_id: Uuid = row.try_get("id").map_err(db)?;
+        let genre_slug: Option<String> = row.try_get("genre_slug").map_err(db)?;
+        let rarity: String = row.try_get("rarity").map_err(db)?;
+        let access = super::access::tier_for(
+            &player,
+            &super::access::ArtRef {
+                id: artwork_id,
+                genre_id: row.try_get("genre_id").map_err(db)?,
+                genre_slug: genre_slug.clone(),
+                rarity: rarity.clone(),
+                depth_level: row.try_get("depth_level").map_err(db)?,
+            },
+            &state.config,
+        );
+        let mut item = json!({
+            "id": artwork_id,
             "title_ru": row.try_get::<String, _>("title_ru").map_err(db)?,
             "title_en": row.try_get::<Option<String>, _>("title_en").map_err(db)?,
             "license": row.try_get::<Option<String>, _>("license").map_err(db)?,
@@ -617,8 +635,12 @@ pub async fn search(state: &AppState, _viewer: Option<Uuid>, query: &str) -> Res
             "year_start": row.try_get::<Option<i32>, _>("year_start").map_err(db)?,
             "artist": row.try_get::<Option<String>, _>("artist_ru").map_err(db)?,
             "genre": row.try_get::<Option<String>, _>("genre_ru").map_err(db)?,
-            "genre_slug": row.try_get::<Option<String>, _>("genre_slug").map_err(db)?,
-        }));
+            "genre_slug": genre_slug,
+            "rarity": rarity,
+            "access": access.json(),
+        });
+        strip_teaser(&mut item, &access);
+        artwork_json.push(item);
     }
     let artists = sqlx::query(
         "SELECT id, name_ru, name_en FROM artists \
@@ -657,7 +679,6 @@ pub async fn search(state: &AppState, _viewer: Option<Uuid>, query: &str) -> Res
         "artworks": artwork_json,
         "artists": artist_json,
         "genres": genre_json,
-        "hidden": 0,
     }))
 }
 
@@ -671,6 +692,7 @@ pub async fn artwork(state: &AppState, viewer: Option<Uuid>, id: Uuid) -> Result
     let row = sqlx::query(
         "SELECT a.id, a.title_ru, a.title_en, a.year_start, a.year_end, a.medium_ru, a.dimensions, \
                 a.license, a.source_url, a.description_ru, a.fame_score, a.rarity::text AS rarity, \
+                a.depth_level, \
                 a.published, a.hidden, ar.id AS artist_id, ar.name_ru AS artist_ru, ar.name_en AS artist_en, \
                 g.id AS genre_id, g.slug AS genre_slug, g.name_ru AS genre_ru, \
                 s.museum_name, s.slug AS source_slug \
@@ -746,26 +768,31 @@ pub async fn artwork(state: &AppState, viewer: Option<Uuid>, id: Uuid) -> Result
             save_mastery(&mut tx, user_id, card_id, &mastered, &state.config, engine::today(), None).await?;
         }
     }
-    let beacon_rows = sqlx::query(
-        "SELECT id, x, y, body FROM artwork_beacons WHERE artwork_id = $1 ORDER BY created_at",
-    )
-    .bind(id)
-    .fetch_all(&mut *tx)
-    .await
-    .map_err(db)?;
-    let mut beacons = Vec::new();
-    for beacon in beacon_rows {
-        beacons.push(json!({
-            "id": beacon.try_get::<Uuid, _>("id").map_err(db)?,
-            "x": beacon.try_get::<f64, _>("x").map_err(db)?,
-            "y": beacon.try_get::<f64, _>("y").map_err(db)?,
-            "text": beacon.try_get::<String, _>("body").map_err(db)?,
-        }));
-    }
+    let genre_id: Option<Uuid> = row.try_get("genre_id").map_err(db)?;
+    let player = match viewer {
+        Some(user_id) => super::access::load_player(&mut tx, user_id, &state.config).await?,
+        None => super::access::PlayerAccess::anonymous(),
+    };
+    let access = super::access::tier_for(
+        &player,
+        &super::access::ArtRef {
+            id,
+            genre_id,
+            genre_slug: row.try_get("genre_slug").map_err(db)?,
+            rarity: row.try_get("rarity").map_err(db)?,
+            depth_level: row.try_get("depth_level").map_err(db)?,
+        },
+        &state.config,
+    );
     tx.commit().await.map_err(db)?;
     let artist_id: Option<Uuid> = row.try_get("artist_id").map_err(db)?;
-    let genre_id: Option<Uuid> = row.try_get("genre_id").map_err(db)?;
-    Ok(json!({
+    let mut images = images;
+    if access.is_teaser() {
+        images.retain(|image| {
+            matches!(image.get("role").and_then(|value| value.as_str()), Some("thumb" | "medium"))
+        });
+    }
+    let mut body = json!({
         "id": id,
         "title_ru": row.try_get::<String, _>("title_ru").map_err(db)?,
         "title_en": row.try_get::<Option<String>, _>("title_en").map_err(db)?,
@@ -796,8 +823,30 @@ pub async fn artwork(state: &AppState, viewer: Option<Uuid>, id: Uuid) -> Result
         "aliases": aliases,
         "images": images,
         "in_collection": in_collection,
-        "beacons": beacons,
-    }))
+        "access": access.json(),
+    });
+    if let Some(object) = body.as_object_mut() {
+        if access.is_teaser() {
+            for key in [
+                "year_start",
+                "year_end",
+                "medium_ru",
+                "dimensions",
+                "description_ru",
+                "fame_score",
+                "tags",
+                "aliases",
+                "in_collection",
+            ] {
+                object.remove(key);
+            }
+        } else if !access.is_full() {
+            for key in ["fame_score", "tags", "aliases"] {
+                object.remove(key);
+            }
+        }
+    }
+    Ok(body)
 }
 
 async fn image_json(tx: &mut Tx<'_>, artwork_id: Uuid) -> Result<Vec<Value>, ApiError> {
@@ -875,16 +924,16 @@ pub async fn artist(state: &AppState, viewer: Option<Uuid>, id: Uuid) -> Result<
     }
     let works = sqlx::query(
         "SELECT a.id, a.title_ru, a.title_en, a.year_start, a.year_end, a.license, a.source_url, \
-                a.fame_score, a.rarity::text AS rarity, \
+                a.fame_score, a.rarity::text AS rarity, a.depth_level, \
                 g.id AS genre_id, g.slug AS genre_slug, g.name_ru AS genre_ru, \
-                src.museum_name, img.path, \
+                src.museum_name, img.path, img.role, \
                 EXISTS(SELECT 1 FROM cards c WHERE c.artwork_id = a.id AND c.user_id = $2) AS in_collection, \
                 (a.id IN (SELECT artwork_id FROM visible_artworks($2))) AS unlocked \
          FROM artworks a \
          LEFT JOIN genres g ON g.id = a.genre_id \
          LEFT JOIN sources src ON src.id = a.source_id \
          LEFT JOIN LATERAL ( \
-            SELECT path FROM images WHERE artwork_id = a.id AND role IN ('medium', 'thumb', 'large') \
+            SELECT path, role FROM images WHERE artwork_id = a.id AND role IN ('medium', 'thumb', 'large') \
             ORDER BY CASE role WHEN 'medium' THEN 1 WHEN 'thumb' THEN 2 ELSE 3 END LIMIT 1 \
          ) img ON true \
          WHERE a.artist_id = $1 AND a.published AND NOT a.hidden \
@@ -895,6 +944,11 @@ pub async fn artist(state: &AppState, viewer: Option<Uuid>, id: Uuid) -> Result<
     .fetch_all(&state.pool)
     .await
     .map_err(db)?;
+    let mut conn = state.pool.acquire().await.map_err(db)?;
+    let player = match viewer {
+        Some(user_id) => super::access::load_player(&mut conn, user_id, &state.config).await?,
+        None => super::access::PlayerAccess::anonymous(),
+    };
     let mut artworks = Vec::new();
     let mut museums = Vec::new();
     let mut owned: i64 = 0;
@@ -914,7 +968,26 @@ pub async fn artist(state: &AppState, viewer: Option<Uuid>, id: Uuid) -> Result<
         let year_start: Option<i32> = work.try_get("year_start").map_err(db)?;
         let year_end: Option<i32> = work.try_get("year_end").map_err(db)?;
         let genre_id: Option<Uuid> = work.try_get("genre_id").map_err(db)?;
-        artworks.push(json!({
+        let genre_slug: Option<String> = work.try_get("genre_slug").map_err(db)?;
+        let rarity: String = work.try_get("rarity").map_err(db)?;
+        let role: Option<String> = work.try_get("role").map_err(db)?;
+        let access = super::access::tier_for(
+            &player,
+            &super::access::ArtRef {
+                id: artwork_id,
+                genre_id,
+                genre_slug: genre_slug.clone(),
+                rarity: rarity.clone(),
+                depth_level: work.try_get("depth_level").map_err(db)?,
+            },
+            &state.config,
+        );
+        let image_url = if access.is_teaser() && role.as_deref() == Some("large") {
+            None
+        } else {
+            path.map(|path| media_url(&path))
+        };
+        let mut item = json!({
             "id": artwork_id,
             "title_ru": work.try_get::<String, _>("title_ru").map_err(db)?,
             "title_en": work.try_get::<Option<String>, _>("title_en").map_err(db)?,
@@ -924,18 +997,20 @@ pub async fn artist(state: &AppState, viewer: Option<Uuid>, id: Uuid) -> Result<
             "license": work.try_get::<Option<String>, _>("license").map_err(db)?,
             "source_url": work.try_get::<Option<String>, _>("source_url").map_err(db)?,
             "fame_score": work.try_get::<i32, _>("fame_score").map_err(db)?,
-            "rarity": work.try_get::<String, _>("rarity").map_err(db)?,
-            "image_url": path.map(|path| media_url(&path)),
+            "rarity": rarity,
+            "image_url": image_url,
             "in_collection": in_collection,
-            "unlocked": true,
+            "access": access.json(),
             "artist": { "id": id, "name_ru": artist_name.clone() },
             "genre": genre_id.map(|genre| json!({
                 "id": genre,
-                "slug": work.try_get::<Option<String>, _>("genre_slug").ok().flatten(),
+                "slug": genre_slug,
                 "name_ru": work.try_get::<Option<String>, _>("genre_ru").ok().flatten(),
             })),
             "source": { "museum_name": work.try_get::<Option<String>, _>("museum_name").ok().flatten() },
-        }));
+        });
+        strip_teaser(&mut item, &access);
+        artworks.push(item);
     }
     let similar_rows = sqlx::query(
         "SELECT ar.id, ar.name_ru, ar.wikidata_qid, ar.birth_year, ar.death_year, \
@@ -999,7 +1074,6 @@ pub async fn artist(state: &AppState, viewer: Option<Uuid>, id: Uuid) -> Result<
         "artworks": artworks,
         "similar": similar,
         "related": similar,
-        "hidden": 0,
     }))
 }
 
@@ -1106,8 +1180,25 @@ pub async fn genre(state: &AppState, viewer: Option<Uuid>, id: &str) -> Result<V
     .fetch_one(&state.pool)
     .await
     .map_err(db)?;
+    let opened: i64 = if viewer.is_some() {
+        sqlx::query_scalar(
+            "SELECT CASE WHEN EXISTS (SELECT 1 FROM user_styles WHERE user_id = $1 AND genre_id = $2) \
+             THEN $3 ELSE (SELECT COUNT(*) FROM cards c JOIN artworks a ON a.id = c.artwork_id \
+                           WHERE c.user_id = $1 AND a.genre_id = $2 AND c.count >= 1) END",
+        )
+        .bind(user)
+        .bind(genre_id)
+        .bind(total)
+        .fetch_one(&state.pool)
+        .await
+        .map_err(db)?
+    } else {
+        0
+    };
+    let slug: String = row.try_get("slug").map_err(db)?;
     let works = sqlx::query(
-        "SELECT a.id, a.title_ru, a.license, a.source_url, ar.name_ru AS artist \
+        "SELECT a.id, a.title_ru, a.license, a.source_url, a.rarity::text AS rarity, a.depth_level, \
+                ar.name_ru AS artist \
          FROM artworks a LEFT JOIN artists ar ON ar.id = a.artist_id \
          WHERE a.genre_id = $1 AND a.published AND NOT a.hidden \
          ORDER BY a.title_ru LIMIT 60",
@@ -1116,27 +1207,46 @@ pub async fn genre(state: &AppState, viewer: Option<Uuid>, id: &str) -> Result<V
     .fetch_all(&state.pool)
     .await
     .map_err(db)?;
+    let mut conn = state.pool.acquire().await.map_err(db)?;
+    let player = match viewer {
+        Some(user_id) => super::access::load_player(&mut conn, user_id, &state.config).await?,
+        None => super::access::PlayerAccess::anonymous(),
+    };
     let mut artworks = Vec::new();
     for work in works {
+        let artwork_id: Uuid = work.try_get("id").map_err(db)?;
+        let rarity: String = work.try_get("rarity").map_err(db)?;
+        let access = super::access::tier_for(
+            &player,
+            &super::access::ArtRef {
+                id: artwork_id,
+                genre_id: Some(genre_id),
+                genre_slug: Some(slug.clone()),
+                rarity: rarity.clone(),
+                depth_level: work.try_get("depth_level").map_err(db)?,
+            },
+            &state.config,
+        );
         artworks.push(json!({
-            "id": work.try_get::<Uuid, _>("id").map_err(db)?,
+            "id": artwork_id,
             "title_ru": work.try_get::<String, _>("title_ru").map_err(db)?,
             "license": work.try_get::<Option<String>, _>("license").map_err(db)?,
             "source_url": work.try_get::<Option<String>, _>("source_url").map_err(db)?,
             "artist": work.try_get::<Option<String>, _>("artist").map_err(db)?,
+            "rarity": rarity,
+            "access": access.json(),
         }));
     }
     Ok(json!({
         "id": genre_id,
-        "slug": row.try_get::<String, _>("slug").map_err(db)?,
+        "slug": slug,
         "name_ru": row.try_get::<String, _>("name_ru").map_err(db)?,
         "description_ru": row.try_get::<Option<String>, _>("description_ru").map_err(db)?,
         "era_ru": row.try_get::<Option<String>, _>("era_ru").map_err(db)?,
         "visual_traits": row.try_get::<Option<Value>, _>("visual_traits").map_err(db)?,
         "owned": owned,
-        "opened": total,
+        "opened": opened,
         "total": total,
-        "hidden": 0,
         "artworks": artworks,
     }))
 }
@@ -1206,12 +1316,14 @@ pub async fn museum(state: &AppState, viewer: Option<Uuid>, user_id: Uuid) -> Re
             "mastery": slot.try_get::<Option<String>, _>("mastery").map_err(db)?,
         }));
     }
+    let styles = super::styles::profile_styles(state, user_id).await?;
     Ok(json!({
         "user_id": user_id,
         "nickname": row.try_get::<String, _>("nickname").map_err(db)?,
         "privacy": privacy,
         "titles": titles,
         "slots": slot_json,
+        "styles": styles,
     }))
 }
 
@@ -1284,6 +1396,38 @@ pub async fn trail(state: &AppState, user_id: Uuid, slug: &str) -> Result<Value,
         "progress": {"day_index": day_index, "quiz_passed": quiz_passed},
         "days": day_json,
     }))
+}
+
+fn strip_teaser(item: &mut Value, access: &super::access::Resolved) {
+    if !access.is_teaser() {
+        return;
+    }
+    if let Some(object) = item.as_object_mut() {
+        for key in ["year", "year_start", "year_end", "fame_score", "description_ru"] {
+            object.remove(key);
+        }
+    }
+}
+
+async fn unowned_targets(
+    pool: &sqlx::PgPool,
+    genre_id: Uuid,
+    user_id: Uuid,
+    rarity: &str,
+) -> Result<i64, ApiError> {
+    sqlx::query_scalar(
+        "SELECT COUNT(*) FROM artworks a \
+         WHERE a.genre_id = $1 AND a.rarity = $2::rarity AND a.published AND NOT a.hidden \
+           AND NOT EXISTS ( \
+             SELECT 1 FROM cards c WHERE c.user_id = $3 AND c.artwork_id = a.id AND c.count >= 1 \
+           )",
+    )
+    .bind(genre_id)
+    .bind(rarity)
+    .bind(user_id)
+    .fetch_one(pool)
+    .await
+    .map_err(db)
 }
 
 pub async fn _profile_touch(state: &AppState, user_id: Uuid) -> Result<Value, ApiError> {

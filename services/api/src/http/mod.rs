@@ -9,11 +9,6 @@
 //! The daily 2-card gift is opened inside that claim as `pack_type = daily_gift`
 //! and is not paid again by `POST /v1/packs/open`.
 //!
-//! # Undo
-//! `POST /v1/swipes/undo` deletes the latest swipe. `swipes` stores one
-//! direction per artwork, so there is no previous direction to restore. If
-//! that swipe was `hunt`, the hunt row is removed too.
-//!
 //! # Rewards
 //! Pack rolls, mastery, energy, and coin amounts call `heart-domain`. The
 //! client never sends a reward amount. The session cookie is `hg_session`.
@@ -27,7 +22,6 @@ mod encyclopedia;
 mod friends;
 mod health;
 mod home;
-mod hunts;
 mod me;
 mod media;
 mod museum;
@@ -35,16 +29,15 @@ mod packs;
 mod paths;
 mod search;
 mod session;
-mod swipes;
+mod styles;
 mod tasks;
-mod trails;
 
 use std::time::Duration;
 
 use axum::extract::FromRequest;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, patch, post};
+use axum::routing::{get, patch, post};
 use axum::{Json, Router};
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -71,23 +64,23 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/packs/odds", get(packs::odds))
         .route("/v1/packs/offers", get(packs::offers).post(packs::buy))
         .route("/v1/cards/craft", post(cards::craft))
+        .route("/v1/cards/dismantle", post(cards::dismantle))
+        .route("/v1/cards/melt", post(cards::melt))
+        .route("/v1/styles", get(styles::list))
+        .route("/v1/styles/{slug}/open", post(styles::open))
         .route("/v1/collection", get(collection::list))
         .route("/v1/collection/catalog", get(collection::catalog))
         .route("/v1/collection/{genre}", get(collection::by_genre))
-        .route("/v1/swipes", post(swipes::create))
-        .route("/v1/swipes/undo", post(swipes::undo))
-        .route("/v1/hunts", get(hunts::list).post(hunts::create))
-        .route("/v1/hunts/{id}", delete(hunts::remove))
         .route("/v1/museum/equip", post(museum::equip))
         .route("/v1/museum/{user_id}", get(museum::show))
         .route("/v1/encyclopedia/artworks/{id}", get(encyclopedia::artwork))
         .route(
-            "/v1/encyclopedia/artworks/{id}/beacons",
-            post(encyclopedia::create_beacon),
+            "/v1/encyclopedia/artworks/{id}/notes",
+            get(encyclopedia::list_notes).post(encyclopedia::create_note),
         )
         .route(
-            "/v1/encyclopedia/artworks/{id}/beacons/{beacon_id}",
-            delete(encyclopedia::delete_beacon),
+            "/v1/encyclopedia/artworks/{id}/notes/{note_id}",
+            patch(encyclopedia::patch_note).delete(encyclopedia::delete_note),
         )
         .route("/v1/encyclopedia/artists/by-qid", get(encyclopedia::artists_by_qid))
         .route("/v1/encyclopedia/artists/{id}", get(encyclopedia::artist))
@@ -98,17 +91,12 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/me/favorite-artists", get(me::favorite_artists))
         .route("/v1/encyclopedia/genres/{id}", get(encyclopedia::genre))
         .route("/v1/search", get(search::show))
-        .route("/v1/trails", get(trails::list))
-        .route("/v1/trails/{slug}", get(trails::show))
-        .route("/v1/trails/{slug}/progress", post(trails::progress))
         .route("/v1/paths", get(paths::list))
         .route("/v1/paths/nodes/{id}", get(paths::node))
         .route("/v1/paths/nodes/{id}/preview", get(paths::preview))
         .route("/v1/paths/nodes/{id}/complete", post(paths::complete))
         .route("/v1/paths/nodes/{id}/attempts", post(paths::start_attempt))
         .route("/v1/paths/attempts/{id}/submit", post(paths::submit_attempt))
-        .route("/v1/paths/nodes/{id}/test", post(paths::test))
-        .route("/v1/explore/feed", get(collection::feed))
         .route("/v1/paths/{slug}", get(paths::show))
         .route("/v1/paths/{slug}/rewards/{tier}/claim", post(paths::claim_reward))
         .route("/v1/quests/daily", get(paths::quests))
@@ -118,6 +106,8 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/reports", post(admin::create_report))
         .route("/v1/admin/artworks", get(admin::artworks))
         .route("/v1/admin/artworks/{id}", patch(admin::update_artwork))
+        .route("/v1/admin/styles/calibrate", post(admin::calibrate_styles))
+        .route("/v1/admin/styles/{slug}", patch(admin::patch_style))
         .route("/v1/admin/daily", get(admin::daily).put(admin::put_daily))
         .route("/v1/admin/reports", get(admin::reports))
         .route("/v1/admin/reports/{id}", post(admin::update_report))

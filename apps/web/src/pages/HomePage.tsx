@@ -1,13 +1,14 @@
-import { EnergyMeter, Modal, NodeModal, PackOpener } from '@heartgallery/ui'
+import { Modal, NodeModal, PackOpener } from '@heartgallery/ui'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client'
-import type { DailyQuestsView, OpenedCard, PathDetail, PathNodeSummary, PathPreview, PathReward, PathSummary } from '../api/types'
+import { isStyleLocked } from '../api/errors'
+import type { DailyQuestsView, OpenedCard, PathCompletion, PathDetail, PathNodeSummary, PathPreview, PathReward, PathSummary } from '../api/types'
 import { Failure, Notice, Page } from '../components/Chrome'
 import { genreFace } from '../lib/genreFaces'
-import { artworkAlt, toPackCard, waitParts } from '../lib/present'
+import { artworkAlt, duplicateCaption, toPackCard } from '../lib/present'
 import { useSession } from '../session'
 import { DailyPaintingModal } from '../home/DailyPaintingModal'
 import { DailyQuests } from '../home/DailyQuests'
@@ -16,17 +17,18 @@ import { InlineQuiz } from '../home/InlineQuiz'
 import { Gains } from '../home/Gains'
 import { PathMap } from '../home/PathMap'
 import { RewardTrack } from '../home/RewardTrack'
-import { StyleRail } from '../home/StyleRail'
+import { RightRail } from '../shell/RightRail'
 
 export function HomePage() {
   const { t } = useTranslation(['home', 'paths', 'common', 'packs'])
   const navigate = useNavigate()
+  const location = useLocation()
   const session = useSession()
   const [params, setParams] = useSearchParams()
+  const [completion, setCompletion] = useState<PathCompletion | null>(null)
   const [paths, setPaths] = useState<PathSummary[]>([])
   const [detail, setDetail] = useState<PathDetail | null>(null)
   const [quests, setQuests] = useState<DailyQuestsView>({ reviewsDue: 0, quests: [] })
-  const [sectionIndex, setSectionIndex] = useState(0)
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [preview, setPreview] = useState<PathPreview | null>(null)
   const [loading, setLoading] = useState(true)
@@ -40,6 +42,13 @@ export function HomePage() {
   const requested = params.get('style') ?? ''
 
   useEffect(() => {
+    const state = location.state as { completion?: PathCompletion } | null
+    if (!state?.completion) return
+    setCompletion(state.completion)
+    navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })
+  }, [location.pathname, location.search, location.state, navigate])
+
+  useEffect(() => {
     let live = true
     setLoading(true)
     setError(null)
@@ -47,9 +56,15 @@ export function HomePage() {
       try {
         const [listed, daily] = await Promise.all([api.listPaths(), api.getDailyQuests()])
         if (!live) return
-        setPaths(listed)
+        const opened = listed.filter((path) => path.opened)
+        setPaths(opened)
         setQuests(daily)
-        const slug = listed.some((path) => path.slug === requested) ? requested : (listed[0]?.slug ?? '')
+        if (opened.length === 0) {
+          navigate('/styles', { replace: true })
+          return
+        }
+        const match = opened.find((path) => path.slug === requested || path.genreSlug === requested)
+        const slug = match?.slug ?? opened[0]?.slug ?? ''
         if (slug && slug !== requested) {
           setParams(
             (current) => {
@@ -63,6 +78,10 @@ export function HomePage() {
         setDetail(slug ? await api.getPath(slug) : null)
       } catch (caught) {
         if (!live) return
+        if (isStyleLocked(caught)) {
+          navigate('/styles', { replace: true })
+          return
+        }
         setError(caught)
       } finally {
         if (live) setLoading(false)
@@ -71,19 +90,12 @@ export function HomePage() {
     return () => {
       live = false
     }
-  }, [tick, requested, setParams])
+  }, [tick, requested, setParams, navigate])
 
   const selected = paths.some((path) => path.slug === requested) ? requested : (detail?.slug ?? paths[0]?.slug ?? '')
   const face = genreFace(detail?.genreSlug || selected, detail?.title ?? '')
   const visible = detail && detail.slug === selected ? detail : null
-  const section = visible?.sections[sectionIndex] ?? visible?.sections[0] ?? null
-  const energy = visible?.energy
-  const wait = energy && energy.nextSeconds > 0 && energy.amount < energy.max ? waitParts(energy.nextSeconds) : null
   const painting = quests.quests.find((quest) => quest.key === 'daily_painting')?.artwork ?? null
-
-  useEffect(() => {
-    setSectionIndex(0)
-  }, [selected])
 
   useEffect(() => {
     if (!pickedId) {
@@ -109,7 +121,7 @@ export function HomePage() {
     return t('paths:nodeLabel', {
       title: node.title,
       state: t(`paths:state.${node.status}`),
-      reason: t(`paths:reason.${reasonKey}`),
+      reason: reasonKey === 'none' ? '' : t(`paths:reason.${reasonKey}`),
     })
   }
 
@@ -124,13 +136,7 @@ export function HomePage() {
     return t('paths:rewardCoins', { count: reward.coins })
   }
 
-  function rewardAmount(kind: PathNodeSummary['kind'], value: number, field: 'xp' | 'coins') {
-    if (value > 0) return value
-    if (field === 'xp') return kind === 'exam' ? 150 : kind === 'practice' ? 40 : 20
-    return kind === 'exam' ? 30 : kind === 'practice' ? 12 : 0
-  }
-
-  function gainsFor(xp: number, coins: number, works: number, tone: 'path' | 'stage' = 'path') {
+  function gainsFor(xp: number, coins: number, works: number, tone: 'path' | 'stage' = 'path', shards = 0) {
     return (
       <Gains
         xp={xp}
@@ -140,18 +146,38 @@ export function HomePage() {
         xpLabel={t('paths:chipXp', { count: xp })}
         coinsLabel={t('paths:chipCoins', { count: coins })}
         worksLabel={t('paths:chipWorks', { count: works })}
+        shards={shards}
+        shardsLabel={t('paths:rewardShards', { count: shards })}
       />
     )
   }
 
   function hover(node: PathNodeSummary) {
+    const facts = [
+      node.durationMin > 0 ? t('paths:duration', { count: node.durationMin }) : '',
+      node.energyCost > 0 ? t('paths:hoverEnergy', { count: node.energyCost }) : '',
+      node.kind !== 'lesson' && node.passPercent > 0 ? t('paths:passLine', { count: node.passPercent }) : '',
+      node.bestStars > 0 ? t('paths:bestStars', { count: node.bestStars }) : '',
+      node.lockLabel ?? '',
+    ].filter(Boolean)
     return (
       <>
-        <p>{t(`paths:kind.${node.kind}`)}</p>
-        {gainsFor(rewardAmount(node.kind, node.xp, 'xp'), rewardAmount(node.kind, node.coins, 'coins'), node.unlockCount)}
-        {node.energyCost > 0 ? <p>{t('paths:hoverEnergy', { count: node.energyCost })}</p> : null}
-        {node.bestStars > 0 ? <p>{t('paths:stars', { count: node.bestStars })}</p> : null}
-        {node.lockLabel ? <p>{node.lockLabel}</p> : null}
+        {node.summary ? <p className={styles.hoverSummary}>{node.summary}</p> : null}
+        {gainsFor(node.xp, node.coins, node.unlockCount, 'path', node.shards)}
+        {node.outcomes.length > 0 ? (
+          <ul>
+            {node.outcomes.slice(0, 3).map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        ) : null}
+        {facts.length > 0 ? (
+          <ul>
+            {facts.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        ) : null}
       </>
     )
   }
@@ -190,10 +216,9 @@ export function HomePage() {
     }
   }
 
-  const picked = section?.nodes.find((node) => node.id === pickedId) ?? null
-  const shownKind = preview?.kind ?? picked?.kind ?? 'lesson'
-  const shownXp = rewardAmount(shownKind, preview?.xp ?? picked?.xp ?? 0, 'xp')
-  const shownCoins = rewardAmount(shownKind, preview?.coins ?? picked?.coins ?? 0, 'coins')
+  const picked = visible?.sections.flatMap((item) => item.nodes).find((node) => node.id === pickedId) ?? null
+  const shownXp = preview?.xp ?? picked?.xp ?? 0
+  const shownCoins = preview?.coins ?? picked?.coins ?? 0
   const shownWorks = preview?.unlockCount ?? picked?.unlockCount ?? 0
 
   const giftCards = gift.map((card) =>
@@ -204,7 +229,13 @@ export function HomePage() {
       year: t('common:yearUnknown'),
       newLabel: t('packs:newCard'),
       earlyLabel: t('packs:earlyCard'),
-      duplicateText: t('packs:duplicateShards', { count: card.shards }),
+      duplicateText: card.isNew
+        ? ''
+        : duplicateCaption(
+            card,
+            (count, shards) => t('packs:duplicateLine', { count, shards }),
+            t('packs:duplicateOnly'),
+          ),
     }),
   )
 
@@ -219,93 +250,34 @@ export function HomePage() {
       {loading ? <Notice kind="loading">{t('common:loading')}</Notice> : null}
       {error ? <Failure error={error} onRetry={() => setTick((value) => value + 1)} /> : null}
       {note ? <p className="note">{note}</p> : null}
+      {completion ? (
+        <p className="note">{t('home:completion', { coins: completion.coins, shards: completion.shards })}</p>
+      ) : null}
       {!loading && paths.length === 0 ? <Notice kind="empty">{t('paths:emptyPaths')}</Notice> : null}
       <div className={styles.board} style={tone}>
-        <StyleRail
-          paths={paths}
-          selected={selected}
-          label={t('paths:stylesLabel')}
-          sectionsLabel={(done, total) => t('paths:sections', { done, total })}
-          xpLabel={t('paths:xpLabel')}
-          onSelect={(slug) => {
-            const next = new URLSearchParams(params)
-            next.set('style', slug)
-            setParams(next)
-          }}
-        />
         <section className={styles.mapCard} aria-label={visible?.title || t('home:title')}>
-          <div className={styles.mapHead}>
-            <div>
-              <p className={styles.kicker}>{visible?.blurb}</p>
-              <h2>{visible?.title || t('paths:materialPending')}</h2>
-              {section && visible ? (
-                <p className={styles.meta}>
-                  {t('paths:sectionHeading', {
-                    current: section.position,
-                    total: visible.sections.length,
-                    title: section.title,
-                  })}
-                </p>
-              ) : null}
-            </div>
-            {energy ? (
-              <div className={styles.mapEnergy}>
-                <EnergyMeter
-                  amount={energy.amount}
-                  max={energy.max}
-                  label={t('paths:energy')}
-                  nextPointLabel={
-                    wait ? t('common:energyNext', { time: t(`common:${wait.key}`, wait.values) }) : undefined
-                  }
-                />
-              </div>
-            ) : null}
-          </div>
-          {visible && visible.sections.length > 0 ? (
-            <ul className={styles.tabs} aria-label={t('paths:sectionsLabel')}>
-              {visible.sections.map((item, index) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className={styles.tab}
-                    aria-selected={index === sectionIndex}
-                    aria-disabled={!item.unlocked || undefined}
-                    title={item.unlocked ? undefined : t('paths:lockedSection')}
-                    onClick={() => {
-                      if (item.unlocked) setSectionIndex(index)
-                    }}
-                  >
-                    {item.position}
-                    {item.unlocked ? '' : ' · '}
-                    {item.unlocked ? '' : t('paths:state.locked')}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
           {visible ? (
             <PathMap
-              theme={visible.mapTheme}
-              nodes={section?.nodes ?? []}
+              sections={visible.sections}
+              rewards={visible.rewards}
+              pathTitle={visible.title}
+              pathBlurb={visible.blurb}
               labelFor={nodeLabel}
+              kickerFor={(node) => `${t(`paths:kind.${node.kind}`)} · ${t(`paths:state.${node.status}`)}`}
               hoverFor={hover}
               emptyLabel={t('paths:emptyMap')}
               starsLabel={(node) => t('paths:stars', { count: node.bestStars })}
+              startLabel={t('paths:start')}
+              unitKicker={(position) => t('paths:unitKicker', { current: position })}
+              chestLabel={(reward) => (reward ? describe(reward) : t('paths:chestLocked'))}
               onOpen={setPickedId}
+              onClaimChest={(id) => void claimReward(id)}
             />
           ) : null}
         </section>
-        <aside className={styles.side}>
-          <RewardTrack
-            rewards={visible?.rewards ?? []}
-            xp={visible?.xp ?? 0}
-            title={t('paths:rewards')}
-            claimLabel={t('paths:claim')}
-            claimedLabel={t('paths:claimed')}
-            needLabel={(left) => t('paths:rewardNeed', { count: left })}
-            describe={describe}
-            onClaim={(id) => void claimReward(id)}
-          />
+      </div>
+      <RightRail>
+        <div className={styles.railStack}>
           <DailyQuests
             quests={quests.quests}
             reviewsDue={quests.reviewsDue}
@@ -324,8 +296,18 @@ export function HomePage() {
             onOpenReviews={() => setReviewOpen(true)}
             onClaim={(id) => void claimQuest(id)}
           />
-        </aside>
-      </div>
+          <RewardTrack
+            rewards={visible?.rewards ?? []}
+            xp={visible?.xp ?? 0}
+            title={t('paths:rewards')}
+            claimLabel={t('paths:claim')}
+            claimedLabel={t('paths:claimed')}
+            needLabel={(left) => t('paths:rewardNeed', { count: left })}
+            describe={describe}
+            onClaim={(id) => void claimReward(id)}
+          />
+        </div>
+      </RightRail>
       <NodeModal
         open={pickedId !== null}
         title={preview?.title || picked?.title || t('paths:materialPending')}

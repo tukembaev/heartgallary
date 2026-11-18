@@ -1,18 +1,18 @@
-import { Button, HuntScale, PackOpener } from '@heartgallery/ui'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Button, PackOpener } from '@heartgallery/ui'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client'
 import { isConflict } from '../api/errors'
 import { asRecord } from '../api/parse'
-import type { GalleryCard, GenreRef, Hunt, OpenedCard, PackOdds, Rarity, ShopOffers } from '../api/types'
+import type { GalleryCard, GenreRef, OpenedCard, PackOdds, Rarity, ShopOffers, StyleSummary } from '../api/types'
 import { ArtworkPlate } from '../components/ArtworkPlate'
 import { Failure, Notice, Page, Section } from '../components/Chrome'
 import { genreFace } from '../lib/genreFaces'
-import { artworkAlt, MISSING_IMAGE, toPackCard } from '../lib/present'
+import { artworkAlt, duplicateCaption, MISSING_IMAGE, toPackCard } from '../lib/present'
 import { useSession } from '../session'
 import styles from './PacksPage.module.css'
 
@@ -196,14 +196,17 @@ function glyphPath(slug: string) {
 export function PacksPage() {
   const { t } = useTranslation(['packs', 'common', 'onboarding'])
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const requestedStyle = params.get('style') ?? ''
+  const honored = useRef('')
   const session = useSession()
   const now = useNow()
   const title = t('packs:title')
   const [odds, setOdds] = useState<PackOdds | null>(null)
   const [offers, setOffers] = useState<ShopOffers | null>(null)
   const [genres, setGenres] = useState<GenreRef[]>([])
+  const [styleRows, setStyleRows] = useState<StyleSummary[]>([])
   const [cards, setCards] = useState<GalleryCard[]>([])
-  const [hunts, setHunts] = useState<Hunt[]>([])
   const [opened, setOpened] = useState<OpenedCard[]>([])
   const [selected, setSelected] = useState<PackChoice | null>(null)
   const [loading, setLoading] = useState(true)
@@ -220,20 +223,19 @@ export function PacksPage() {
     setLoading(true)
     setError(null)
     void (async () => {
-      const [offersResult, oddsResult, collectionResult, huntsResult, galleryResult] = await Promise.allSettled([
+      const [offersResult, oddsResult, collectionResult, galleryResult, stylesResult] = await Promise.allSettled([
         api.getOffers(),
         api.getPackOdds(),
         api.getCollection(),
-        api.getHunts(),
         api.getWorldGallery(),
+        api.listStyles(),
       ])
       if (!live) return
       if (offersResult.status === 'fulfilled') setOffers(offersResult.value)
       else setOffers(null)
       if (oddsResult.status === 'fulfilled') setOdds(oddsResult.value)
-      if (huntsResult.status === 'fulfilled') setHunts(huntsResult.value)
-      else if (oddsResult.status === 'fulfilled' && oddsResult.value.hunts.length > 0) setHunts(oddsResult.value.hunts)
       if (galleryResult.status === 'fulfilled') setCards(galleryResult.value.cards)
+      if (stylesResult.status === 'fulfilled') setStyleRows(stylesResult.value)
       const fromOdds = oddsResult.status === 'fulfilled' ? oddsResult.value.genres : []
       const fromCollection = collectionResult.status === 'fulfilled' ? collectionResult.value : []
       setGenres(fromOdds.length > 0 ? fromOdds : fromCollection)
@@ -259,9 +261,8 @@ export function PacksPage() {
   }, [endsAt, now, offers?.endsAt, seenEnd])
 
   const authors = useMemo(() => authorPacks(cards), [cards])
-  const cost = odds?.genreCost ?? 100
-  const shardCost = odds?.shardCost ?? 40
-  const size = odds?.genreSize ?? 5
+  const cost = odds?.genreCost ?? null
+  const size = odds?.genreSize ?? null
   const coins = session.profile?.coins ?? 0
   const shards = session.profile?.shards ?? 0
   const liveOdds = odds && RARITY_ORDER.some((rarity) => odds[rarity] > 0)
@@ -272,7 +273,7 @@ export function PacksPage() {
     setSheetError(null)
   }, [])
 
-  async function openPack(kind: OpenKind, id = '', pay: 'coins' | 'shards' = 'coins') {
+  async function openPack(kind: OpenKind, id = '') {
     setPending(true)
     setBusyId(kind === 'daily_gift' ? 'daily' : id)
     setActionError(null)
@@ -282,11 +283,11 @@ export function PacksPage() {
         const claimed = await api.claimDaily()
         setOpened(claimed.cards)
       } else if (kind === 'author') {
-        const result = await api.openPack({ artist_id: id, pay_with: pay })
+        const result = await api.openPack({ artist_id: id })
         setOpened(result.cards)
         setSelected(null)
       } else {
-        const result = await api.openPack({ genre_slug: id, pack_type: 'genre', pay_with: pay })
+        const result = await api.openPack({ genre_slug: id, pack_type: 'genre' })
         setOpened(result.cards)
         setSelected(null)
       }
@@ -326,7 +327,13 @@ export function PacksPage() {
       year: t('common:yearUnknown'),
       newLabel: t('packs:newCard'),
       earlyLabel: t('packs:earlyCard'),
-      duplicateText: t('packs:duplicateShards', { count: card.shards }),
+      duplicateText: card.isNew
+        ? ''
+        : duplicateCaption(
+            card,
+            (count, shards) => t('packs:duplicateLine', { count, shards }),
+            t('packs:duplicateOnly'),
+          ),
     }),
   )
 
@@ -344,6 +351,27 @@ export function PacksPage() {
       mode: { kind: 'genre', slug: genre.slug },
     })
   }
+
+  const styleBySlug = useMemo(() => new Map(styleRows.map((style) => [style.slug, style])), [styleRows])
+
+  useEffect(() => {
+    if (!requestedStyle || honored.current === requestedStyle || genres.length === 0) return
+    const genre = genres.find((item) => item.slug === requestedStyle)
+    if (!genre) return
+    honored.current = requestedStyle
+    const works = cardsForGenre(cards, genre.slug)
+    setSheetError(null)
+    setSelected({
+      key: genre.slug,
+      name: genre.name,
+      slug: genre.slug,
+      kindLabel: t('packs:genresTitle'),
+      works,
+      owned: genre.owned,
+      total: genre.total || works.length,
+      mode: { kind: 'genre', slug: genre.slug },
+    })
+  }, [requestedStyle, genres, cards, t])
 
   function chooseAuthor(author: AuthorPack) {
     const owned = author.cards.filter((card) => card.artwork.owned).length
@@ -424,7 +452,14 @@ export function PacksPage() {
       </Section>
 
       <Section title={t('packs:genresTitle')}>
-        <p className={styles.note}>{t('packs:genresLead', { size })}</p>
+        <p className={styles.note}>
+          {size !== null ? t('packs:genresLead', { size }) : t('packs:genresLeadPlain')}
+        </p>
+        <p>
+          <Link className="textLink" to="/styles">
+            {t('packs:stylesLink')}
+          </Link>
+        </p>
         {!loading && genres.length === 0 ? <Notice kind="empty">{t('onboarding:noGenres')}</Notice> : null}
         <div className={styles.shelf}>
           {genres.map((genre) => {
@@ -443,6 +478,14 @@ export function PacksPage() {
                   <span className={styles.meter} aria-hidden>
                     <span style={{ width: `${fill}%` }} />
                   </span>
+                  {styleBySlug.get(genre.slug)?.threshold != null ? (
+                    <span className={styles.count}>
+                      {t('packs:stylePoints', {
+                        points: styleBySlug.get(genre.slug)?.points ?? 0,
+                        threshold: styleBySlug.get(genre.slug)?.threshold ?? 0,
+                      })}
+                    </span>
+                  ) : null}
                   {sample.length > 0 ? (
                     <span className={styles.thumbs}>
                       {sample.map((card) => (
@@ -458,7 +501,9 @@ export function PacksPage() {
       </Section>
 
       <Section title={t('packs:authorsTitle')}>
-        <p className={styles.note}>{t('packs:authorsLead', { size })}</p>
+        <p className={styles.note}>
+          {size !== null ? t('packs:authorsLead', { size }) : t('packs:authorsLeadPlain')}
+        </p>
         {!loading && authors.length === 0 ? <Notice kind="empty">{t('packs:authorsEmpty')}</Notice> : null}
         <div className={styles.directory}>
           {authors.map((author) => (
@@ -493,7 +538,7 @@ export function PacksPage() {
       {opened.length > 0 ? (
         <PackOpener
           cards={packCards}
-          emptyMessage={t('packs:emptyPack', { cost })}
+          emptyMessage={cost !== null ? t('packs:emptyPack', { cost }) : t('packs:buyPackPlain')}
           nextLabel={t('packs:next')}
           doneLabel={t('packs:done')}
           skipLabel={t('packs:skip')}
@@ -510,41 +555,63 @@ export function PacksPage() {
       ) : null}
 
       {!loading ? (
-        <Section title={t('packs:dossierTitle')}>
+        <Section title={t('packs:oddsTitle')}>
           {liveOdds && odds ? (
             <ul className={styles.odds}>
               {RARITY_ORDER.map((rarity) => (
                 <li key={rarity} data-rarity={rarity}>
                   <strong>{odds[rarity]}%</strong>
                   <span>{t(`common:rarity.${rarity}`)}</span>
+                  {odds.points[rarity] !== null ? (
+                    <span>{t('packs:pointsValue', { count: odds.points[rarity] })}</span>
+                  ) : null}
                 </li>
               ))}
             </ul>
           ) : (
             <p className={styles.copy}>{t('packs:startingOdds')}</p>
           )}
-          {odds ? (
+          {odds && odds.epicEvery !== null ? (
             <>
               <p className={styles.copy}>{t('packs:pityEpic', { since: odds.packsSinceEpic, every: odds.epicEvery })}</p>
-              <p className={styles.copy}>{t('packs:pityLegend', { since: odds.packsSinceLegend, every: odds.legendEvery })}</p>
+              <span
+                className={styles.meter}
+                role="meter"
+                aria-label={t('packs:pityTitle')}
+                aria-valuemin={0}
+                aria-valuemax={odds.epicEvery}
+                aria-valuenow={odds.packsSinceEpic}
+              >
+                <span
+                  style={{
+                    width: `${odds.epicEvery > 0 ? Math.min(100, Math.round((odds.packsSinceEpic / odds.epicEvery) * 100)) : 0}%`,
+                  }}
+                />
+              </span>
             </>
-          ) : (
+          ) : null}
+          {odds && odds.legendEvery !== null ? (
+            <>
+              <p className={styles.copy}>{t('packs:pityLegend', { since: odds.packsSinceLegend, every: odds.legendEvery })}</p>
+              <span
+                className={styles.meter}
+                role="meter"
+                aria-label={t('packs:pityTitle')}
+                aria-valuemin={0}
+                aria-valuemax={odds.legendEvery}
+                aria-valuenow={odds.packsSinceLegend}
+              >
+                <span
+                  style={{
+                    width: `${odds.legendEvery > 0 ? Math.min(100, Math.round((odds.packsSinceLegend / odds.legendEvery) * 100)) : 0}%`,
+                  }}
+                />
+              </span>
+            </>
+          ) : null}
+          {odds ? null : (
             <p className={styles.copy}>{t('packs:pityEmpty')}</p>
           )}
-          {odds?.huntWeight ? <p className={styles.note}>{t('packs:huntWeight', { weight: odds.huntWeight })}</p> : null}
-          <p className={styles.note}>{odds?.chanceText ? t('packs:huntChance', { chance: odds.chanceText }) : t('packs:huntChanceEmpty')}</p>
-          {hunts.length > 0 ? (
-            <div>
-              {hunts.map((hunt) => (
-                <HuntScale
-                  key={hunt.id}
-                  progress={hunt.progress}
-                  goal={hunt.goal || 1}
-                  caption={hunt.chanceText || hunt.artwork?.title || t('packs:huntTitle')}
-                />
-              ))}
-            </div>
-          ) : null}
           <p className={styles.note}>{t('packs:rarityNote')}</p>
         </Section>
       ) : null}
@@ -554,15 +621,14 @@ export function PacksPage() {
           pack={selected}
           size={size}
           cost={cost}
-          shardCost={shardCost}
           coins={coins}
           shards={shards}
           pending={pending}
           error={sheetError}
           onClose={closeSheet}
-          onBuy={(pay) => {
-            if (selected.mode.kind === 'genre') void openPack('genre', selected.mode.slug, pay)
-            else void openPack('author', selected.mode.id, pay)
+          onBuy={() => {
+            if (selected.mode.kind === 'genre') void openPack('genre', selected.mode.slug)
+            else void openPack('author', selected.mode.id)
           }}
           onRetry={() => {
             if (selected.mode.kind === 'genre') void openPack('genre', selected.mode.slug)
@@ -578,7 +644,6 @@ function PackSheet({
   pack,
   size,
   cost,
-  shardCost,
   coins,
   shards,
   pending,
@@ -588,20 +653,18 @@ function PackSheet({
   onRetry,
 }: {
   pack: PackChoice
-  size: number
-  cost: number
-  shardCost: number
+  size: number | null
+  cost: number | null
   coins: number
   shards: number
   pending: boolean
   error: unknown
   onClose: () => void
-  onBuy: (pay: 'coins' | 'shards') => void
+  onBuy: () => void
   onRetry: () => void
 }) {
   const { t } = useTranslation(['packs', 'common'])
-  const shortCoins = coins < cost
-  const shortShards = shards < shardCost
+  const shortCoins = cost !== null && coins < cost
   const ranked = useMemo(() => {
     return [...pack.works].sort(
       (left, right) =>
@@ -627,7 +690,7 @@ function PackSheet({
   }, [onClose])
 
   const description =
-    ranked.length > 0 ? t('packs:dropLine', { pool: ranked.length, size }) : t('packs:poolEmpty')
+    ranked.length > 0 && size !== null ? t('packs:dropLine', { pool: ranked.length, size }) : t('packs:poolEmpty')
 
   return createPortal(
     <div className={`galleryVeil ${styles.veil}`} role="dialog" aria-modal="true" aria-label={pack.name}>
@@ -647,17 +710,13 @@ function PackSheet({
         </div>
       </header>
       <div className={styles.side}>
-        <Button variant="gold" disabled={pending || shortCoins} onClick={() => onBuy('coins')}>
-          {t('packs:buyPack', { cost })}
+        <Button variant="gold" disabled={pending || shortCoins} onClick={() => onBuy()}>
+          {cost !== null ? t('packs:buyPack', { cost }) : t('packs:buyPackPlain')}
         </Button>
         <div className={styles.sideMeta}>
           <p>{t('packs:balances', { coins, shards })}</p>
-          {shortCoins ? <p>{t('packs:shortCoins', { cost, coins })}</p> : null}
-          {shortShards ? <p>{t('packs:shortShards', { cost: shardCost, shards })}</p> : null}
+          {shortCoins && cost !== null ? <p>{t('packs:shortCoins', { cost, coins })}</p> : null}
         </div>
-        <Button variant="oxide" disabled={pending || shortShards} onClick={() => onBuy('shards')}>
-          {t('packs:buyShards', { cost: shardCost })}
-        </Button>
       </div>
       {error ? <Failure error={error} onRetry={onRetry} /> : null}
       {ranked.length > 0 ? (

@@ -22,10 +22,16 @@ pub enum DomainError {
     UnknownCard(String),
     #[error("no {rarity} card exists to satisfy a pack guarantee")]
     RarityUnavailable { rarity: Rarity },
-    #[error("at most 3 hunt targets can be active")]
-    TooManyHunts,
-    #[error("duplicate hunt target `{0}`")]
-    DuplicateHuntTarget(String),
+    #[error("nothing to gain")]
+    NothingToGain,
+    #[error("not enough extra copies")]
+    NotEnoughExtras,
+    #[error("the last copy of `{0}` cannot be dismantled")]
+    LastCopy(String),
+    #[error("melt selection does not match the recipe")]
+    BadMeltSelection,
+    #[error("card `{0}` has the wrong rarity for this melt")]
+    WrongMeltCard(String),
     #[error("not enough distractors to build the question")]
     NotEnoughDistractors,
     #[error("the two artworks share a year, so neither is earlier")]

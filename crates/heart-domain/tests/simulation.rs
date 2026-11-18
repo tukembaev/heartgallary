@@ -43,7 +43,6 @@ fn run_simulation(packs: u32, tolerance_points: f64) {
             &pool,
             &owned,
             pity,
-            &[],
             Some("impressionism"),
             &mut rng,
             &cfg,

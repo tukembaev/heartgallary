@@ -1,0 +1,132 @@
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 0;
+  padding: 0.85rem 0.7rem 0.8rem;
+  background: var(--paper, #f4efe6);
+  color: var(--ink, #1c1915);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.6rem;
+  margin: 0 0.35rem 0.45rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: #2f6fed;
+  color: #fff;
+}
+
+.logo svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+.brandName {
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0 0.85rem;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  color: var(--hg-ink-soft, #5c564e);
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.link:hover {
+  background: rgba(28, 25, 21, 0.05);
+  color: var(--ink, #1c1915);
+}
+
+.linkOn {
+  border-color: transparent;
+  background: #fff;
+  color: var(--ink, #1c1915);
+  box-shadow: 0 1px 0 rgba(28, 25, 21, 0.06);
+}
+
+.icon {
+  display: inline-flex;
+  width: 1.55rem;
+  height: 1.55rem;
+  flex: none;
+}
+
+.icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.label {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .nav {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.45rem calc(0.35rem + env(safe-area-inset-bottom));
+    overflow: auto;
+  }
+
+  .brand {
+    margin: 0 0.2rem 0 0.15rem;
+  }
+
+  .brandName,
+  .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .list {
+    flex-direction: row;
+    overflow: visible;
+  }
+
+  .link {
+    justify-content: center;
+    width: 2.8rem;
+    min-height: 2.8rem;
+    padding: 0;
+  }
+}

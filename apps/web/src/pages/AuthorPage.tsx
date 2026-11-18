@@ -11,7 +11,7 @@ import { Failure, usePageTitle } from '../components/Chrome'
 import type { AuthorStudy, StudyPerson } from '../lib/authorStudy'
 import { authorStudy } from '../lib/authorStudy'
 import { cardStyle } from '../lib/cardStyle'
-import { AuthorPortrait, portraitFor } from '../lib/portrait.tsx'
+import { AuthorPortrait, portraitFor } from '../lib/portrait'
 
 type WorkFilter = 'all' | 'owned' | 'missing'
 type WorkSort = 'year' | 'fame'

@@ -8,7 +8,7 @@ export type TabItem = {
 }
 
 export type TabBarProps = {
-  tabs: readonly [TabItem, TabItem, TabItem, TabItem, TabItem]
+  tabs: readonly TabItem[]
   value: string
   onChange: (id: string) => void
   label: string

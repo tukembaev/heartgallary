@@ -15,8 +15,6 @@ export type QuestionMode =
   | 'bonus_title'
   | 'trail'
 
-export type SwipeDirection = 'like' | 'hunt' | 'dislike' | 'skip'
-
 export type PackType = 'genre' | 'daily_gift' | 'trail' | 'onboarding'
 
 export type Artwork = {
@@ -90,8 +88,6 @@ export type DailyView = {
   answered: boolean
   claimed: boolean
   streak: number
-  liked: boolean
-  hunting: boolean
 }
 
 export type CollectorCard = {
@@ -150,16 +146,6 @@ export type GenreRef = {
   owned: number
   opened: number
   total: number
-  wanted: number
-  wantedTotal: number
-}
-
-export type Hunt = {
-  id: string
-  artwork: Artwork | null
-  progress: number
-  goal: number
-  chanceText: string | null
 }
 
 export type PackOdds = {
@@ -167,17 +153,14 @@ export type PackOdds = {
   rare: number
   epic: number
   legendary: number
-  epicEvery: number
-  legendEvery: number
+  epicEvery: number | null
+  legendEvery: number | null
   packsSinceEpic: number
   packsSinceLegend: number
-  huntWeight: number | null
-  genreCost: number
-  genreSize: number
-  shardCost: number
+  genreCost: number | null
+  genreSize: number | null
+  points: Record<Rarity, number | null>
   genres: GenreRef[]
-  hunts: Hunt[]
-  chanceText: string | null
 }
 
 export type OpenedCard = {
@@ -185,6 +168,8 @@ export type OpenedCard = {
   isNew: boolean
   early: boolean
   shards: number
+  count: number | null
+  dismantleValue: number | null
   artwork: Artwork
 }
 
@@ -192,8 +177,7 @@ export type PackOpenResult = {
   cards: OpenedCard[]
   coins: number | null
   shards: number | null
-  pity: { packsSinceEpic: number; packsSinceLegend: number; epicEvery: number; legendEvery: number } | null
-  chanceText: string | null
+  pity: { packsSinceEpic: number; packsSinceLegend: number; epicEvery: number | null; legendEvery: number | null } | null
 }
 
 export type ClaimResult = {
@@ -209,6 +193,19 @@ export type GalleryStyle = {
   name: string
 }
 
+export type AccessTier = 'teaser' | 'basic' | 'full'
+
+export type AccessHint = 'style_closed' | 'find_in_packs' | 'depth_locked'
+
+export type AccessInfo = {
+  tier: AccessTier
+  reason: string
+  style: string | null
+  requiredLevel: number
+  currentLevel: number
+  hint: AccessHint | null
+}
+
 export type GalleryCard = {
   artwork: Artwork
   titleEn: string
@@ -218,6 +215,7 @@ export type GalleryCard = {
   count: number
   owners: number
   ownersPercent: number
+  access: AccessInfo | null
 }
 
 export type WorldGallery = {
@@ -229,10 +227,23 @@ export type WorldGallery = {
 export type CollectionCard = {
   cardId: string | null
   count: number
+  extras: number | null
+  dismantleValue: number | null
   mastery: Mastery | null
   owned: boolean
   craftCost: number | null
+  access: AccessInfo | null
   artwork: Artwork
+}
+
+export type MeltReady = {
+  common: boolean
+  rare: boolean
+}
+
+export type MeltRecipe = {
+  commonExtras: number | null
+  rareExtras: number | null
 }
 
 export type CollectionGenre = {
@@ -240,19 +251,14 @@ export type CollectionGenre = {
   slug: string
   name: string
   owned: number
+  opened: number
   total: number
-  wanted: number
-  wantedTotal: number
   shards: number | null
   knownCount: number
-  knownRequired: number
+  knownRequired: number | null
+  meltReady: MeltReady
+  meltRecipe: MeltRecipe
   items: CollectionCard[]
-}
-
-export type SwipeResult = {
-  next: Artwork | null
-  hunts: Hunt[]
-  undoAvailable: boolean
 }
 
 export type NamedRef = {
@@ -261,11 +267,14 @@ export type NamedRef = {
   slug: string | null
 }
 
-export type ArtworkBeacon = {
+export type ArtworkNote = {
   id: string
-  x: number
-  y: number
-  text: string
+  kind: 'marker' | 'comment'
+  x: number | null
+  y: number | null
+  body: string
+  createdAt: string
+  updatedAt: string
 }
 
 export type CatalogTag = {
@@ -283,8 +292,7 @@ export type EncyclopediaArtwork = Artwork & {
   artistWorks: Artwork[]
   tags: CatalogTag[]
   aliases: string[]
-  beacons: ArtworkBeacon[]
-  beaconsFromServer: boolean
+  access: AccessInfo | null
 }
 
 export type ArtistRef = {
@@ -328,31 +336,6 @@ export type EncyclopediaGenre = {
   hidden: number | null
 }
 
-export type SearchResults = {
-  artworks: Artwork[]
-  artists: NamedRef[]
-  genres: NamedRef[]
-  hidden: number
-}
-
-export type TrailDay = {
-  index: number
-  lesson: string
-  artworks: Artwork[]
-}
-
-export type TrailSummary = {
-  slug: string
-  title: string
-  summary: string
-}
-
-export type TrailDetail = TrailSummary & {
-  days: TrailDay[]
-  progressDay: number
-  quizPassed: boolean
-}
-
 export type Friend = {
   userId: string
   nickname: string
@@ -384,6 +367,7 @@ export type MuseumView = {
   halls: GenreRef[]
   hidden: boolean
   ownedCards: { cardId: string; artwork: Artwork }[]
+  styles: StyleSummary[] | null
 }
 
 export type AdminArtwork = {
@@ -393,6 +377,7 @@ export type AdminArtwork = {
   description: string
   published: boolean
   hidden: boolean
+  depthLevel: number | null
 }
 
 export type AdminDay = {
@@ -423,7 +408,6 @@ export type OpenPackBody = {
   genre_slug?: string
   artist_id?: string
   pack_type?: PackType
-  pay_with?: 'coins' | 'shards'
 }
 
 export type ShopOffer = {
@@ -460,6 +444,12 @@ export type PathSummary = {
   sectionsTotal: number
   xp: number
   xpMax: number
+  opened: boolean
+}
+
+export type PathCompletion = {
+  coins: number
+  shards: number
 }
 
 export type PathNodeSummary = {
@@ -474,8 +464,12 @@ export type PathNodeSummary = {
   passPercent: number
   bestStars: number
   unlockCount: number
+  summary: string
+  outcomes: string[]
+  durationMin: number
   xp: number
   coins: number
+  shards: number
 }
 
 export type PathSection = {
@@ -621,6 +615,7 @@ export type PathAttemptResult = PathCredit & {
   stars: number
   passed: boolean
   shortageShards: number
+  completion: PathCompletion | null
   results: { id: string; correct: boolean; points: number; explanation: string }[]
 }
 
@@ -662,4 +657,137 @@ export type QuestClaim = {
   coins: number
   shards: number
   pack: PackOpenResult | null
+}
+
+export type StyleOpenMethod = 'starter' | 'coins' | 'points'
+
+export type StyleStatus = 'ready' | 'soon'
+
+export type StyleExample = {
+  id: string
+  title: string
+  imageUrl: string
+  artist: string | null
+}
+
+export type StylePathProgress = {
+  slug: string
+  title: string | null
+  sectionsDone: number
+  sectionsTotal: number
+  xp: number
+}
+
+export type StyleKnowledge = {
+  xp: number
+  level: number
+  levelStartXp: number
+  levelEndXp: number
+}
+
+export type StyleSummary = {
+  id: string
+  slug: string
+  title: string
+  status: StyleStatus
+  path: StylePathProgress | null
+  opened: boolean
+  openedVia: string | null
+  points: number
+  threshold: number | null
+  owned: number | null
+  total: number | null
+  coinPrice: number | null
+  passChance: number | null
+  gambleViable: boolean | null
+  knowledge: StyleKnowledge
+  enough: boolean | null
+  packsAvailable: boolean | null
+  description: string | null
+  examples: StyleExample[]
+}
+
+export type StyleOpenResult = {
+  replayed: boolean
+  slug: string
+  title: string
+  method: string
+  openedVia: string
+  cost: number
+  coins: number
+  points: number
+}
+
+export type DismantleBody = {
+  artwork_id?: string
+  genre_slug?: string
+  all?: boolean
+  qty?: number
+  all_extras?: boolean
+}
+
+export type StackRemoval = {
+  artworkId: string
+  qty: number
+}
+
+export type DismantleResult = {
+  replayed: boolean
+  shardsGained: number
+  shards: number
+  removed: StackRemoval[]
+}
+
+export type MeltBody = {
+  genre_slug: string
+  from: 'common' | 'rare'
+  selection?: { artwork_id: string; qty: number }[]
+}
+
+export type MeltResult = {
+  replayed: boolean
+  from: string
+  yielded: OpenedCard | null
+  removed: StackRemoval[]
+}
+
+export type NoteBody = {
+  kind: 'marker' | 'comment'
+  body: string
+  x?: number
+  y?: number
+}
+
+export type NotePatch = {
+  body?: string
+  x?: number | null
+  y?: number | null
+}
+
+export type StylePatchBody = {
+  threshold_override?: number | null
+  coin_price_override?: number | null
+  published?: boolean
+}
+
+export type StylePatchResult = {
+  slug: string
+  published: boolean
+  thresholdOverride: number | null
+  coinPriceOverride: number | null
+}
+
+export type CalibrateResult = {
+  updated: number
+}
+
+export function pointsEnough(style: Pick<StyleSummary, 'enough' | 'points' | 'threshold'>): boolean {
+  if (style.enough !== null) return style.enough
+  if (style.threshold === null) return false
+  return style.points >= style.threshold
+}
+
+export function packsCanBeBought(style: Pick<StyleSummary, 'packsAvailable' | 'status'>): boolean {
+  if (style.packsAvailable !== null) return style.packsAvailable
+  return style.status === 'ready'
 }

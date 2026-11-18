@@ -38,9 +38,11 @@ pub async fn list_paths(state: &AppState, user_id: Uuid) -> Result<Value, ApiErr
                   ) \
               )) AS sections_done, \
             COALESCE((SELECT xp FROM path_xp x WHERE x.path_id = sp.id AND x.user_id = $1), 0) AS xp, \
-            COALESCE((SELECT MAX(xp_required) FROM path_reward_tiers t WHERE t.path_id = sp.id), 0) AS xp_max \
+            COALESCE((SELECT MAX(xp_required) FROM path_reward_tiers t WHERE t.path_id = sp.id), 0) AS xp_max, \
+            EXISTS(SELECT 1 FROM user_styles us WHERE us.user_id = $1 AND us.genre_id = sp.genre_id) AS opened \
          FROM style_paths sp \
-         LEFT JOIN genres g ON g.id = sp.genre_id \
+         JOIN genres g ON g.id = sp.genre_id \
+         WHERE sp.published AND sp.genre_id IS NOT NULL \
          ORDER BY sp.sort_order, sp.title_ru",
     )
     .bind(user_id)
@@ -59,6 +61,7 @@ pub async fn list_paths(state: &AppState, user_id: Uuid) -> Result<Value, ApiErr
             "sections_total": row.try_get::<i64, _>("sections_total").map_err(db)?,
             "xp": row.try_get::<i32, _>("xp").map_err(db)?,
             "xp_max": row.try_get::<i32, _>("xp_max").map_err(db)?,
+            "opened": row.try_get::<bool, _>("opened").map_err(db)?,
         }));
     }
     Ok(json!({ "paths": paths }))
@@ -69,6 +72,7 @@ pub async fn path_detail(state: &AppState, user_id: Uuid, slug: &str) -> Result<
     ensure_shell(&mut tx, user_id, state.config.energy.max as i32).await?;
     let energy = refresh_energy(&mut tx, state, user_id).await?;
     let head = load_head(&mut tx, slug).await?;
+    ensure_style_open(&mut tx, user_id, head.genre_id).await?;
     let graph = load_graph(&mut tx, head.id, user_id).await?;
     let xp = load_xp(&mut tx, user_id, head.id).await?;
     let rewards = load_rewards(&mut tx, user_id, head.id, xp).await?;
@@ -79,6 +83,7 @@ pub async fn path_detail(state: &AppState, user_id: Uuid, slug: &str) -> Result<
 pub async fn node_detail(state: &AppState, user_id: Uuid, node_id: Uuid) -> Result<Value, ApiError> {
     let mut tx = state.pool.begin().await.map_err(db)?;
     let placed = place_node(&mut tx, node_id).await?;
+    ensure_style_open(&mut tx, user_id, placed.genre_id).await?;
     let graph = load_graph(&mut tx, placed.path_id, user_id).await?;
     let gate = node_gate(&graph, node_id).ok_or(ApiError::NotFound)?;
     if gate.status == NodeStatus::Locked {
@@ -121,6 +126,7 @@ pub async fn complete_node(
         return Ok(saved);
     }
     let placed = place_node(&mut tx, node_id).await?;
+    ensure_style_open(&mut tx, user_id, placed.genre_id).await?;
     let graph = load_graph(&mut tx, placed.path_id, user_id).await?;
     let gate = node_gate(&graph, node_id).ok_or(ApiError::NotFound)?;
     if gate.status == NodeStatus::Locked {
@@ -130,7 +136,7 @@ pub async fn complete_node(
         return Err(ApiError::bad("lessons only"));
     }
     let current = progress_of(&graph, node_id);
-    let (outcome_progress, xp_gained, coins_gained, energy) =
+    let (outcome_progress, xp_gained, coins_gained, shards_gained, energy) =
         credit_lesson_row(&mut tx, state, user_id, placed.path_id, node_id, current, idempotency_key).await?;
     let unlocked = if outcome_progress == Progress::Credited {
         artwork_grants(&mut tx, "node", Some(node_id), None, None).await?
@@ -142,6 +148,7 @@ pub async fn complete_node(
         "status": outcome_progress.as_str().unwrap_or("credited"),
         "xp_gained": xp_gained,
         "coins_gained": coins_gained,
+        "shards_gained": shards_gained,
         "xp": xp,
         "energy": energy_body(state, energy),
         "practice": false,
@@ -151,25 +158,6 @@ pub async fn complete_node(
     save_receipt(&mut tx, user_id, idempotency_key, &body).await?;
     tx.commit().await.map_err(db)?;
     Ok(body)
-}
-
-pub async fn submit_test(
-    state: &AppState,
-    user_id: Uuid,
-    node_id: Uuid,
-    answers: &[String],
-    idempotency_key: &str,
-) -> Result<Value, ApiError> {
-    let mut tx = state.pool.begin().await.map_err(db)?;
-    lock_user(&mut tx, user_id).await?;
-    ensure_shell(&mut tx, user_id, state.config.energy.max as i32).await?;
-    if let Some(saved) = load_receipt(&mut tx, user_id, idempotency_key).await? {
-        tx.commit().await.map_err(db)?;
-        return Ok(saved);
-    }
-    let _ = (node_id, answers);
-    tx.rollback().await.map_err(db)?;
-    Err(ApiError::bad("use attempts"))
 }
 
 pub async fn claim_reward(
@@ -311,7 +299,6 @@ pub async fn claim_quest(
             None,
             &format!("quest-chest:{user_id}:{today}"),
             None,
-            false,
         )
         .await?
     } else {
@@ -368,6 +355,7 @@ struct Head {
     blurb: String,
     map_theme: String,
     genre_slug: Option<String>,
+    genre_id: Option<Uuid>,
 }
 
 struct GraphNode {
@@ -375,6 +363,9 @@ struct GraphNode {
     position: i32,
     kind: NodeKind,
     title: String,
+    summary: String,
+    outcomes: Vec<String>,
+    duration_min: i32,
     progress: Progress,
     energy_cost: i32,
     pass_percent: Option<i32>,
@@ -397,6 +388,7 @@ struct Placed {
     section_title: String,
     position: i32,
     kind: NodeKind,
+    genre_id: Option<Uuid>,
 }
 
 struct Material {
@@ -439,7 +431,7 @@ struct Measured {
 
 async fn load_head(tx: &mut Tx<'_>, slug: &str) -> Result<Head, ApiError> {
     let row = sqlx::query(
-        "SELECT sp.id, sp.slug, sp.title_ru, sp.blurb_ru, sp.map_theme, g.slug AS genre_slug \
+        "SELECT sp.id, sp.slug, sp.title_ru, sp.blurb_ru, sp.map_theme, sp.genre_id, g.slug AS genre_slug \
          FROM style_paths sp LEFT JOIN genres g ON g.id = sp.genre_id WHERE sp.slug = $1",
     )
     .bind(slug)
@@ -454,6 +446,7 @@ async fn load_head(tx: &mut Tx<'_>, slug: &str) -> Result<Head, ApiError> {
         blurb: row.try_get("blurb_ru").map_err(db)?,
         map_theme: row.try_get("map_theme").map_err(db)?,
         genre_slug: row.try_get("genre_slug").map_err(db)?,
+        genre_id: row.try_get("genre_id").map_err(db)?,
     })
 }
 
@@ -461,6 +454,7 @@ async fn load_graph(tx: &mut Tx<'_>, path_id: Uuid, user_id: Uuid) -> Result<Vec
     let rows = sqlx::query(
         "SELECT s.id AS section_id, s.position AS section_position, s.title_ru AS section_title, \
                 n.id AS node_id, n.position AS node_position, n.kind, n.title_ru AS node_title, p.state, \
+                n.summary_ru, n.outcomes_ru, n.duration_min, \
                 n.energy_cost, n.pass_percent, COALESCE(p.best_stars, 0) AS best_stars, \
                 (SELECT COUNT(*) FROM unlock_grants g WHERE g.node_id = n.id) AS unlock_count \
          FROM path_sections s \
@@ -495,6 +489,9 @@ async fn load_graph(tx: &mut Tx<'_>, path_id: Uuid, user_id: Uuid) -> Result<Vec
                     position: row.try_get("node_position").map_err(db)?,
                     kind: NodeKind::parse(&kind),
                     title: row.try_get("node_title").map_err(db)?,
+                    summary: row.try_get("summary_ru").map_err(db)?,
+                    outcomes: row.try_get("outcomes_ru").map_err(db)?,
+                    duration_min: row.try_get("duration_min").map_err(db)?,
                     progress: Progress::parse(state.as_deref()),
                     energy_cost: row.try_get("energy_cost").map_err(db)?,
                     pass_percent: row.try_get("pass_percent").map_err(db)?,
@@ -602,8 +599,12 @@ fn detail_body(
                 "pass_percent": node.pass_percent.unwrap_or(economy.pass_percent as i32),
                 "best_stars": node.best_stars,
                 "unlock_count": node.unlock_count,
+                "summary": node.summary,
+                "outcomes": node.outcomes,
+                "duration_min": node.duration_min,
                 "xp": economy.xp,
                 "coins": economy.coins,
+                "shards": economy.shards,
             }));
             previous_title = node.title.clone();
         }
@@ -633,7 +634,7 @@ fn detail_body(
 async fn place_node(tx: &mut Tx<'_>, node_id: Uuid) -> Result<Placed, ApiError> {
     let row = sqlx::query(
         "SELECT n.position, n.kind, s.path_id, s.position AS section_position, s.title_ru AS section_title, \
-                sp.slug, sp.title_ru AS path_title \
+                sp.slug, sp.title_ru AS path_title, sp.genre_id \
          FROM path_nodes n \
          JOIN path_sections s ON s.id = n.section_id \
          JOIN style_paths sp ON sp.id = s.path_id \
@@ -653,7 +654,35 @@ async fn place_node(tx: &mut Tx<'_>, node_id: Uuid) -> Result<Placed, ApiError> 
         section_title: row.try_get("section_title").map_err(db)?,
         position: row.try_get("position").map_err(db)?,
         kind: NodeKind::parse(&kind),
+        genre_id: row.try_get("genre_id").map_err(db)?,
     })
+}
+
+async fn ensure_style_open(tx: &mut Tx<'_>, user_id: Uuid, genre_id: Option<Uuid>) -> Result<(), ApiError> {
+    let Some(genre_id) = genre_id else {
+        return Err(ApiError::Conflict(json!({"error": "style_locked"})));
+    };
+    let open: bool = sqlx::query_scalar(
+        "SELECT EXISTS(SELECT 1 FROM user_styles WHERE user_id = $1 AND genre_id = $2)",
+    )
+    .bind(user_id)
+    .bind(genre_id)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(db)?;
+    if open {
+        Ok(())
+    } else {
+        Err(ApiError::Conflict(json!({"error": "style_locked"})))
+    }
+}
+
+async fn path_genre(tx: &mut Tx<'_>, path_id: Uuid) -> Result<Option<Uuid>, ApiError> {
+    sqlx::query_scalar("SELECT genre_id FROM style_paths WHERE id = $1")
+        .bind(path_id)
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(db)
 }
 
 async fn load_material(tx: &mut Tx<'_>, node_id: Uuid) -> Result<Material, ApiError> {
@@ -759,9 +788,14 @@ async fn credit_lesson_row(
     node_id: Uuid,
     current: Progress,
     idempotency_key: &str,
-) -> Result<(Progress, i32, i32, EnergyState), ApiError> {
+) -> Result<(Progress, i32, i32, i32, EnergyState), ApiError> {
     let energy = refresh_energy(tx, state, user_id).await?;
     let (xp, coins) = credit_lesson(current == Progress::Credited, &state.config.paths.lesson);
+    let shards = if current == Progress::Credited {
+        0
+    } else {
+        state.config.paths.lesson.shards
+    };
     if current != Progress::Credited {
         sqlx::query(
             "INSERT INTO path_node_progress (user_id, node_id, state, idempotency_key, updated_at) \
@@ -787,6 +821,16 @@ async fn credit_lesson_row(
         .execute(&mut **tx)
         .await
         .map_err(db)?;
+        if let Some(genre_id) = path_genre(tx, path_id).await? {
+            super::knowledge::award_knowledge(
+                tx,
+                user_id,
+                genre_id,
+                xp,
+                &format!("knowledge:{idempotency_key}"),
+            )
+            .await?;
+        }
     }
     if coins > 0 {
         post_ledger(
@@ -800,7 +844,112 @@ async fn credit_lesson_row(
         )
         .await?;
     }
-    Ok((Progress::Credited, xp as i32, coins as i32, energy))
+    if shards > 0 {
+        post_ledger(
+            tx,
+            user_id,
+            "shards",
+            i64::from(shards),
+            "path_lesson",
+            &format!("path-lesson:{user_id}:{node_id}:shards"),
+            json!({"node_id": node_id}),
+        )
+        .await?;
+    }
+    Ok((Progress::Credited, xp as i32, coins as i32, shards as i32, energy))
+}
+
+async fn grant_completion(
+    tx: &mut Tx<'_>,
+    state: &AppState,
+    user_id: Uuid,
+    path_id: Uuid,
+    idempotency_key: &str,
+) -> Result<Option<Value>, ApiError> {
+    let done: bool = sqlx::query_scalar(
+        "SELECT EXISTS ( \
+           SELECT 1 FROM style_paths sp \
+           WHERE sp.id = $2 \
+             AND EXISTS (SELECT 1 FROM path_nodes n JOIN path_sections s ON s.id = n.section_id \
+                         WHERE s.path_id = sp.id AND n.kind = 'exam') \
+             AND NOT EXISTS ( \
+               SELECT 1 FROM path_nodes n JOIN path_sections s ON s.id = n.section_id \
+               WHERE s.path_id = sp.id AND n.kind = 'exam' \
+                 AND NOT EXISTS ( \
+                   SELECT 1 FROM path_node_progress p \
+                   WHERE p.user_id = $1 AND p.node_id = n.id AND p.state = 'credited' \
+                 ) \
+             ) \
+         )",
+    )
+    .bind(user_id)
+    .bind(path_id)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(db)?;
+    if !done {
+        return Ok(None);
+    }
+    let sections: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM path_sections WHERE path_id = $1")
+        .bind(path_id)
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(db)?;
+    let override_coins: Option<i32> =
+        sqlx::query_scalar("SELECT completion_coins_override FROM style_paths WHERE id = $1")
+            .bind(path_id)
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(db)?;
+    let (formula, shards) = heart_domain::completion_reward(sections.max(0) as u32, &state.config);
+    let coins = match override_coins {
+        Some(value) if value > 0 => (value as u32).clamp(
+            state.config.paths.completion.coins_min,
+            state.config.paths.completion.coins_max,
+        ),
+        _ => formula,
+    };
+    let key = format!("completion:{user_id}:{path_id}:{idempotency_key}");
+    let inserted = sqlx::query(
+        "INSERT INTO path_completion_claims (user_id, path_id, coins, shards, idempotency_key) \
+         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (user_id, path_id) DO NOTHING",
+    )
+    .bind(user_id)
+    .bind(path_id)
+    .bind(coins as i32)
+    .bind(shards as i32)
+    .bind(&key)
+    .execute(&mut **tx)
+    .await
+    .map_err(db)?;
+    if inserted.rows_affected() == 0 {
+        return Ok(None);
+    }
+    if coins > 0 {
+        post_ledger(
+            tx,
+            user_id,
+            "coins",
+            i64::from(coins),
+            "path_completion",
+            &format!("completion:{user_id}:{path_id}:coins"),
+            json!({"path_id": path_id}),
+        )
+        .await?;
+    }
+    if shards > 0 {
+        post_ledger(
+            tx,
+            user_id,
+            "shards",
+            i64::from(shards),
+            "path_completion",
+            &format!("completion:{user_id}:{path_id}:shards"),
+            json!({"path_id": path_id}),
+        )
+        .await?;
+    }
+    Ok(Some(json!({"coins": coins, "shards": shards})))
 }
 
 async fn load_xp(tx: &mut Tx<'_>, user_id: Uuid, path_id: Uuid) -> Result<i32, ApiError> {
@@ -1200,7 +1349,7 @@ async fn activity(tx: &mut Tx<'_>, user_id: Uuid, today: NaiveDate, key: &str) -
         "pass_test" => sqlx::query_scalar(
             "SELECT COUNT(*) FROM path_node_progress p \
              JOIN path_nodes n ON n.id = p.node_id \
-             WHERE p.user_id = $1 AND n.kind = 'test' AND p.state IN ('read', 'credited') \
+             WHERE p.user_id = $1 AND n.kind = 'exam' AND p.state = 'credited' \
                AND (p.updated_at AT TIME ZONE 'UTC')::date = $2",
         )
         .bind(user_id)
@@ -1320,6 +1469,7 @@ pub async fn preview_node(state: &AppState, user_id: Uuid, node_id: Uuid) -> Res
     ensure_shell(&mut tx, user_id, state.config.energy.max as i32).await?;
     let energy = refresh_energy(&mut tx, state, user_id).await?;
     let placed = place_node(&mut tx, node_id).await?;
+    ensure_style_open(&mut tx, user_id, placed.genre_id).await?;
     let graph = load_graph(&mut tx, placed.path_id, user_id).await?;
     let gate = node_gate(&graph, node_id).ok_or(ApiError::NotFound)?;
     let row = sqlx::query(
@@ -1376,6 +1526,7 @@ pub async fn preview_node(state: &AppState, user_id: Uuid, node_id: Uuid) -> Res
         "pass_percent": pass_percent.unwrap_or(economy.pass_percent as i32),
         "xp": economy.xp,
         "coins": economy.coins,
+        "shards": economy.shards,
         "best_stars": best_stars,
         "unlock_count": unlock_count,
         "artists": artists,
@@ -1400,6 +1551,7 @@ pub async fn start_attempt(
         return Ok(saved);
     }
     let placed = place_node(&mut tx, node_id).await?;
+    ensure_style_open(&mut tx, user_id, placed.genre_id).await?;
     if placed.kind == NodeKind::Lesson {
         return Err(ApiError::bad("lessons are completed, not attempted"));
     }
@@ -1478,6 +1630,7 @@ pub async fn submit_attempt(
         return Err(ApiError::Conflict(json!({"error": "finished"})));
     }
     let placed = place_node(&mut tx, node_id).await?;
+    ensure_style_open(&mut tx, user_id, placed.genre_id).await?;
     let given: Vec<super::path_tasks::GivenAnswer> = answers
         .iter()
         .map(|(id, value, stage)| super::path_tasks::GivenAnswer {
@@ -1495,11 +1648,13 @@ pub async fn submit_attempt(
     let mut xp_gained = 0_i32;
     let mut coins_gained = 0_i32;
     let mut shards_gained = 0_i32;
+    let mut node_shards = 0_i32;
     let mut unlocked = Vec::new();
     if ranked_pass && current != Progress::Credited {
         let economy = placed.kind.economy(&state.config.paths);
         xp_gained = economy.xp as i32;
         coins_gained = economy.coins as i32;
+        node_shards = economy.shards as i32;
         mark_credited(&mut tx, user_id, node_id, idempotency_key).await?;
         if xp_gained > 0 {
             sqlx::query(
@@ -1512,6 +1667,16 @@ pub async fn submit_attempt(
             .execute(&mut *tx)
             .await
             .map_err(db)?;
+            if let Some(genre_id) = placed.genre_id {
+                super::knowledge::award_knowledge(
+                    &mut tx,
+                    user_id,
+                    genre_id,
+                    xp_gained as u32,
+                    &format!("knowledge:{idempotency_key}"),
+                )
+                .await?;
+            }
         }
         if coins_gained > 0 {
             post_ledger(
@@ -1521,6 +1686,18 @@ pub async fn submit_attempt(
                 i64::from(coins_gained),
                 "path_attempt",
                 &format!("path-attempt:{user_id}:{node_id}"),
+                json!({"node_id": node_id}),
+            )
+            .await?;
+        }
+        if node_shards > 0 {
+            post_ledger(
+                &mut tx,
+                user_id,
+                "shards",
+                i64::from(node_shards),
+                "path_attempt",
+                &format!("path-attempt:{user_id}:{node_id}:shards"),
                 json!({"node_id": node_id}),
             )
             .await?;
@@ -1584,7 +1761,12 @@ pub async fn submit_attempt(
     } else {
         current
     };
-    let body = json!({
+    let completion = if ranked_pass && placed.kind == NodeKind::Exam {
+        grant_completion(&mut tx, state, user_id, placed.path_id, idempotency_key).await?
+    } else {
+        None
+    };
+    let mut body = json!({
         "attempt_id": attempt_id,
         "mode": mode.as_str(),
         "percent": grade.percent,
@@ -1593,6 +1775,7 @@ pub async fn submit_attempt(
         "status": progress.as_str().unwrap_or("open"),
         "xp_gained": xp_gained,
         "coins_gained": coins_gained,
+        "shards_gained": node_shards,
         "shortage_shards": shards_gained,
         "xp": xp,
         "energy": energy_body(state, energy),
@@ -1601,6 +1784,9 @@ pub async fn submit_attempt(
         "unlocked": unlocked,
         "unlocked_total": unlocked.len(),
     });
+    if let Some(completion) = completion {
+        body["completion"] = completion;
+    }
     save_receipt(&mut tx, user_id, idempotency_key, &body).await?;
     tx.commit().await.map_err(db)?;
     Ok(body)

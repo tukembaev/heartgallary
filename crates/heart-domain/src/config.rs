@@ -1,9 +1,12 @@
 //! Versioned economy tables. Balance changes by editing YAML, not by a release.
 //!
-//! [`load_config_from_str`] accepts the v1 document stored in
-//! `tests/fixtures/economy.v1.yaml`.
+//! [`load_config_from_str`] accepts the v2 document stored in
+//! `tests/fixtures/economy.v1.yaml`. Hunt weights and swipe shard grants are
+//! gone. Access depth, style price, collection points, melt, knowledge, and
+//! offer prices are config, not constants in the rules.
 
 use crate::error::DomainError;
+use crate::mastery::MasteryLevel;
 use crate::rarity::Rarity;
 use serde::Deserialize;
 
@@ -59,9 +62,6 @@ pub struct CoinCfg {
     pub famous_bonus_factor: f64,
     /// Flat coins for finishing onboarding. Not the per-question quiz rate.
     pub onboarding_total: u32,
-    pub swipe_views_per_shard: u32,
-    pub swipe_shard_reward: u32,
-    pub swipe_shards_daily_cap: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -110,15 +110,6 @@ impl CraftCfg {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct HuntCfg {
-    /// Inside one rarity, each hunt target's draw weight is multiplied by this.
-    pub weight: u32,
-    /// Unsuccessful genre packs before the next genre pack guarantees the target.
-    pub pity: RarityMap,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MasteryCfg {
@@ -161,6 +152,8 @@ pub struct LessonCfg {
     pub xp: u32,
     #[serde(default)]
     pub coins: u32,
+    #[serde(default)]
+    pub shards: u32,
 }
 
 /// Practice and the section exam. `pass_percent` is the ranked threshold.
@@ -172,6 +165,8 @@ pub struct ScoredCfg {
     pub pass_percent: u32,
     #[serde(default)]
     pub coins: u32,
+    #[serde(default)]
+    pub shards: u32,
 }
 
 /// Experience, energy, and pass marks for the three node kinds.
@@ -181,6 +176,9 @@ pub struct PathCfg {
     pub lesson: LessonCfg,
     pub practice: ScoredCfg,
     pub exam: ScoredCfg,
+    /// Coins and shards for finishing a style path. Omitted documents use the defaults.
+    #[serde(default)]
+    pub completion: CompletionCfg,
 }
 
 impl Default for PathCfg {
@@ -189,19 +187,250 @@ impl Default for PathCfg {
             lesson: LessonCfg {
                 energy: 0,
                 xp: 20,
-                coins: 0,
+                coins: 40,
+                shards: 10,
             },
             practice: ScoredCfg {
                 energy: 2,
                 xp: 40,
                 pass_percent: 70,
-                coins: 12,
+                coins: 80,
+                shards: 15,
             },
             exam: ScoredCfg {
                 energy: 6,
                 xp: 150,
                 pass_percent: 80,
-                coins: 30,
+                coins: 240,
+                shards: 40,
+            },
+            completion: CompletionCfg::default(),
+        }
+    }
+}
+
+/// `clamp(sections * coins_per_section, coins_min, coins_max)` plus a flat shard grant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompletionCfg {
+    pub coins_per_section: u32,
+    pub coins_min: u32,
+    pub coins_max: u32,
+    pub shards: u32,
+}
+
+impl Default for CompletionCfg {
+    fn default() -> Self {
+        Self {
+            coins_per_section: 1250,
+            coins_min: 1250,
+            coins_max: 7000,
+            shards: 300,
+        }
+    }
+}
+
+/// Knowledge depth required for each rarity, from 1 to 10.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AccessCfg {
+    pub depth_by_rarity: RarityMap,
+}
+
+impl Default for AccessCfg {
+    fn default() -> Self {
+        Self {
+            depth_by_rarity: RarityMap {
+                common: 3,
+                rare: 7,
+                epic: 9,
+                legendary: 10,
+            },
+        }
+    }
+}
+
+/// Coin price of opening one style. Calibration spends this as whole packs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StyleCfg {
+    pub coin_price: u32,
+}
+
+impl Default for StyleCfg {
+    fn default() -> Self {
+        Self { coin_price: 5000 }
+    }
+}
+
+/// How many Monte Carlo trials define a style threshold, and when that
+/// threshold is a fair gamble.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CalibrationCfg {
+    pub trials: u32,
+    /// Nearest-rank percentile, 0 through 100. 25 is the lower quartile.
+    pub percentile: u32,
+    pub viable_min: f64,
+    pub viable_max: f64,
+}
+
+impl Default for CalibrationCfg {
+    fn default() -> Self {
+        Self {
+            trials: 2000,
+            percentile: 25,
+            viable_min: 0.6,
+            viable_max: 0.85,
+        }
+    }
+}
+
+/// Collection points and the calibration window.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PointsCfg {
+    pub by_rarity: RarityMap,
+    pub calibration: CalibrationCfg,
+}
+
+impl Default for PointsCfg {
+    fn default() -> Self {
+        Self {
+            by_rarity: RarityMap {
+                common: 1,
+                rare: 5,
+                epic: 15,
+                legendary: 40,
+            },
+            calibration: CalibrationCfg::default(),
+        }
+    }
+}
+
+/// Extra copies required to melt into the next rarity.
+///
+/// Commons melt into a rare. Rares melt into an epic. Legendary is not a target.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MeltRecipes {
+    pub common_extras: u32,
+    pub rare_extras: u32,
+}
+
+impl Default for MeltRecipes {
+    fn default() -> Self {
+        Self {
+            common_extras: 10,
+            rare_extras: 5,
+        }
+    }
+}
+
+/// Dismantle yields, craft prices, and melt recipes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MeltCfg {
+    pub dismantle_shards: RarityMap,
+    pub craft_shards: RarityMap,
+    /// Cards of the style at [`Self::legendary_craft_mastery`] required to craft a legendary.
+    pub legendary_craft_known: u32,
+    /// «Знаю» unless the document names another mastery tier.
+    #[serde(default = "default_craft_mastery")]
+    pub legendary_craft_mastery: MasteryLevel,
+    pub recipes: MeltRecipes,
+}
+
+fn default_craft_mastery() -> MasteryLevel {
+    MasteryLevel::Known
+}
+
+impl Default for MeltCfg {
+    fn default() -> Self {
+        Self {
+            dismantle_shards: RarityMap {
+                common: 5,
+                rare: 15,
+                epic: 50,
+                legendary: 150,
+            },
+            craft_shards: RarityMap {
+                common: 30,
+                rare: 100,
+                epic: 300,
+                legendary: 900,
+            },
+            legendary_craft_known: 10,
+            legendary_craft_mastery: MasteryLevel::Known,
+            recipes: MeltRecipes::default(),
+        }
+    }
+}
+
+/// XP for rising to «Узнал», «Знаю», and «Мастер».
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MasteryXpCfg {
+    /// [`crate::MasteryLevel::Recognized`], «Узнал».
+    pub recognized: u32,
+    /// [`crate::MasteryLevel::Known`], «Знаю».
+    pub known: u32,
+    /// [`crate::MasteryLevel::Master`], «Мастер».
+    pub master: u32,
+}
+
+impl Default for MasteryXpCfg {
+    fn default() -> Self {
+        Self {
+            recognized: 5,
+            known: 15,
+            master: 40,
+        }
+    }
+}
+
+/// Reference XP, level fractions, and mastery awards.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KnowledgeCfg {
+    pub min_reference_xp: u32,
+    pub mastery_xp: MasteryXpCfg,
+    /// Granted by the API for one ranked correct answer. Not applied here.
+    pub answer_xp: u32,
+    /// Ten fractions, level 1 through 10. The first is 0. The last may exceed 1.
+    pub level_fractions: Vec<f64>,
+}
+
+impl Default for KnowledgeCfg {
+    fn default() -> Self {
+        Self {
+            min_reference_xp: 1200,
+            mastery_xp: MasteryXpCfg::default(),
+            answer_xp: 1,
+            level_fractions: default_level_fractions(),
+        }
+    }
+}
+
+fn default_level_fractions() -> Vec<f64> {
+    vec![0.0, 0.05, 0.12, 0.22, 0.35, 0.5, 0.7, 0.9, 1.1, 1.4]
+}
+
+/// Startup offer prices, in coins, by rarity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OffersCfg {
+    pub prices: RarityMap,
+}
+
+impl Default for OffersCfg {
+    fn default() -> Self {
+        Self {
+            prices: RarityMap {
+                common: 100,
+                rare: 200,
+                epic: 400,
+                legendary: 800,
             },
         }
     }
@@ -264,7 +493,10 @@ impl Default for QuestsCfg {
     }
 }
 
-/// Full v1 economy. Construct it with [`load_config_from_str`].
+/// Full v2 economy. Construct it with [`load_config_from_str`].
+///
+/// Sections added in v2 default when an older document omits them. A present
+/// section with a zero or out-of-range economy value is rejected.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
@@ -276,7 +508,6 @@ pub struct Config {
     pub pity: PityCfg,
     pub shards: ShardCfg,
     pub craft: CraftCfg,
-    pub hunt: HuntCfg,
     pub mastery: MasteryCfg,
     pub bonus: BonusCfg,
     pub accuracy_target: AccuracyTarget,
@@ -284,7 +515,7 @@ pub struct Config {
     pub fast_answer_ms: u64,
     /// A work is famous when its Wikipedia sitelink count is at least this.
     pub famous_sitelinks: u32,
-    /// Path experience and energy. Older documents omit this and receive the defaults.
+    /// Path experience, energy, and the completion grant.
     #[serde(default)]
     pub paths: PathCfg,
     /// Artwork baskets. Older documents omit this and receive the defaults.
@@ -293,6 +524,24 @@ pub struct Config {
     /// Shared daily quests. Rewards are coins and shards, never energy.
     #[serde(default)]
     pub quests: QuestsCfg,
+    /// Depth required before knowledge alone opens an artwork.
+    #[serde(default)]
+    pub access: AccessCfg,
+    /// Coin price of one style. Calibration spends it as whole genre packs.
+    #[serde(default)]
+    pub style: StyleCfg,
+    /// Collection points and the calibration window.
+    #[serde(default)]
+    pub points: PointsCfg,
+    /// Dismantle yields, craft prices, and melt recipes.
+    #[serde(default)]
+    pub melt: MeltCfg,
+    /// Knowledge curve and mastery XP.
+    #[serde(default)]
+    pub knowledge: KnowledgeCfg,
+    /// Startup offer prices.
+    #[serde(default)]
+    pub offers: OffersCfg,
 }
 
 impl Config {
@@ -308,19 +557,16 @@ impl Config {
         self.craft.cost(rarity)
     }
 
-    /// Unsuccessful genre packs required before the *next* pack guarantees a hunt.
-    pub fn hunt_pity_packs(&self, rarity: Rarity) -> u32 {
-        self.hunt.pity.get(rarity)
-    }
-
     pub fn is_famous(&self, sitelink_count: u32) -> bool {
         sitelink_count >= self.famous_sitelinks
     }
 }
 
-/// Parse and validate a v1 economy document.
+/// Parse and validate a v2 economy document.
 ///
 /// Unknown fields are rejected. Weights may sum to something other than 100.
+/// New sections may be omitted and then take their defaults. A zero price,
+/// point value, shard yield, or an out-of-range depth or fraction is invalid.
 pub fn load_config_from_str(yaml: &str) -> Result<Config, DomainError> {
     let cfg: Config = serde_yaml::from_str(yaml).map_err(|err| DomainError::ConfigParse(err.to_string()))?;
     validate(&cfg)?;
@@ -328,8 +574,8 @@ pub fn load_config_from_str(yaml: &str) -> Result<Config, DomainError> {
 }
 
 fn validate(cfg: &Config) -> Result<(), DomainError> {
-    if cfg.version != 1 {
-        return invalid("only economy version 1 is supported");
+    if cfg.version != 2 {
+        return invalid("only economy version 2 is supported");
     }
     if cfg.energy.max == 0 {
         return invalid("energy.max must be at least 1");
@@ -345,11 +591,11 @@ fn validate(cfg: &Config) -> Result<(), DomainError> {
     if !(0.0..=1.0).contains(&cfg.coins.famous_bonus_factor) {
         return invalid("coins.famous_bonus_factor must be between 0 and 1");
     }
-    if cfg.coins.swipe_views_per_shard == 0 {
-        return invalid("coins.swipe_views_per_shard must be at least 1");
-    }
     if cfg.packs.genre_size == 0 || cfg.packs.daily_gift_size == 0 {
         return invalid("pack sizes must be at least 1");
+    }
+    if cfg.packs.genre_cost == 0 {
+        return invalid("packs.genre_cost must be at least 1");
     }
     let odds_total = cfg.odds.total();
     if odds_total == 0 || odds_total > u64::from(u32::MAX) {
@@ -357,9 +603,6 @@ fn validate(cfg: &Config) -> Result<(), DomainError> {
     }
     if cfg.pity.epic_every == 0 || cfg.pity.legend_every == 0 {
         return invalid("pity intervals must be at least 1");
-    }
-    if cfg.hunt.weight == 0 {
-        return invalid("hunt.weight must be at least 1");
     }
     if cfg.mastery.intervals_days.len() != 4 {
         return invalid("mastery.intervals_days must contain exactly 4 steps");
@@ -427,6 +670,92 @@ fn validate(cfg: &Config) -> Result<(), DomainError> {
             return invalid(format!("quest {key} goal must be at least 1"));
         }
     }
+    validate_depth(cfg.access.depth_by_rarity)?;
+    if cfg.style.coin_price == 0 {
+        return invalid("style.coin_price must be at least 1");
+    }
+    require_positive_rarity("points.by_rarity", cfg.points.by_rarity)?;
+    if cfg.points.calibration.trials == 0 {
+        return invalid("points.calibration.trials must be at least 1");
+    }
+    if cfg.points.calibration.percentile > 100 {
+        return invalid("points.calibration.percentile must be from 0 to 100");
+    }
+    check_unit_range("points.calibration.viable_min", cfg.points.calibration.viable_min)?;
+    check_unit_range("points.calibration.viable_max", cfg.points.calibration.viable_max)?;
+    if cfg.points.calibration.viable_min > cfg.points.calibration.viable_max {
+        return invalid("points.calibration.viable_min cannot exceed viable_max");
+    }
+    require_positive_rarity("melt.dismantle_shards", cfg.melt.dismantle_shards)?;
+    require_positive_rarity("melt.craft_shards", cfg.melt.craft_shards)?;
+    if cfg.melt.legendary_craft_known == 0 {
+        return invalid("melt.legendary_craft_known must be at least 1");
+    }
+    if cfg.melt.recipes.common_extras == 0 || cfg.melt.recipes.rare_extras == 0 {
+        return invalid("melt recipe extras must be at least 1");
+    }
+    if cfg.knowledge.min_reference_xp == 0 {
+        return invalid("knowledge.min_reference_xp must be at least 1");
+    }
+    if cfg.knowledge.mastery_xp.recognized == 0
+        || cfg.knowledge.mastery_xp.known == 0
+        || cfg.knowledge.mastery_xp.master == 0
+    {
+        return invalid("knowledge.mastery_xp values must be at least 1");
+    }
+    if cfg.knowledge.answer_xp == 0 {
+        return invalid("knowledge.answer_xp must be at least 1");
+    }
+    validate_fractions(&cfg.knowledge.level_fractions)?;
+    let completion = cfg.paths.completion;
+    if completion.coins_per_section == 0 || completion.coins_min == 0 || completion.shards == 0 {
+        return invalid("paths.completion coins and shards must be at least 1");
+    }
+    if completion.coins_max < completion.coins_min {
+        return invalid("paths.completion.coins_max cannot be below coins_min");
+    }
+    require_positive_rarity("offers.prices", cfg.offers.prices)?;
+    Ok(())
+}
+
+fn validate_depth(map: RarityMap) -> Result<(), DomainError> {
+    for rarity in Rarity::ALL {
+        let depth = map.get(rarity);
+        if !(1..=10).contains(&depth) {
+            return invalid(format!("access.depth_by_rarity.{rarity} must be from 1 to 10"));
+        }
+    }
+    Ok(())
+}
+
+fn require_positive_rarity(name: &str, map: RarityMap) -> Result<(), DomainError> {
+    for rarity in Rarity::ALL {
+        if map.get(rarity) == 0 {
+            return invalid(format!("{name}.{rarity} must be at least 1"));
+        }
+    }
+    Ok(())
+}
+
+fn validate_fractions(fractions: &[f64]) -> Result<(), DomainError> {
+    if fractions.len() != 10 {
+        return invalid("knowledge.level_fractions must contain exactly 10 values");
+    }
+    if fractions[0] != 0.0 {
+        return invalid("knowledge.level_fractions must start at 0");
+    }
+    for pair in fractions.windows(2) {
+        if !pair[0].is_finite() || !pair[1].is_finite() || pair[1] < pair[0] {
+            return invalid("knowledge.level_fractions must be finite and non-decreasing");
+        }
+    }
+    Ok(())
+}
+
+fn check_unit_range(name: &str, value: f64) -> Result<(), DomainError> {
+    if !value.is_finite() || !(0.0..=1.0).contains(&value) {
+        return invalid(format!("{name} must be from 0 to 1"));
+    }
     Ok(())
 }
 
@@ -465,9 +794,6 @@ mod tests {
         assert_eq!(cfg.coins.title_bonus, 5);
         assert!((cfg.coins.famous_bonus_factor - 0.5).abs() < 1e-12);
         assert_eq!(cfg.coins.onboarding_total, 100);
-        assert_eq!(cfg.coins.swipe_views_per_shard, 10);
-        assert_eq!(cfg.coins.swipe_shard_reward, 1);
-        assert_eq!(cfg.coins.swipe_shards_daily_cap, 10);
         assert_eq!(cfg.packs.genre_size, 5);
         assert_eq!(cfg.packs.genre_cost, 100);
         assert_eq!(cfg.packs.daily_gift_size, 2);
@@ -484,11 +810,6 @@ mod tests {
         assert_eq!(cfg.craft_cost(Rarity::Epic), 300);
         assert_eq!(cfg.craft_cost(Rarity::Legendary), 900);
         assert_eq!(cfg.craft.legend_known_required, 10);
-        assert_eq!(cfg.hunt.weight, 5);
-        assert_eq!(cfg.hunt_pity_packs(Rarity::Common), 6);
-        assert_eq!(cfg.hunt_pity_packs(Rarity::Rare), 10);
-        assert_eq!(cfg.hunt_pity_packs(Rarity::Epic), 18);
-        assert_eq!(cfg.hunt_pity_packs(Rarity::Legendary), 40);
         assert_eq!(cfg.mastery.intervals_days, vec![1, 3, 7, 21]);
         assert!((cfg.bonus.coin_cap - 0.25).abs() < 1e-12);
         assert_eq!(cfg.bonus.rarity_percent.get(Rarity::Legendary), 6);

@@ -7,8 +7,8 @@
   position: fixed;
   z-index: 45;
   width: max-content;
-  min-width: 12.75rem;
-  max-width: 16.5rem;
+  min-width: 13.5rem;
+  max-width: 18rem;
   padding: 0.78rem 0.9rem 0.7rem;
   border-radius: 18px;
   background:
@@ -71,6 +71,79 @@
   top: -14px;
 }
 
+.card[data-place='right']::before,
+.card[data-place='left']::before {
+  top: 0;
+  width: 16px;
+  height: 100%;
+}
+
+.card[data-place='right']::before {
+  left: -16px;
+}
+
+.card[data-place='left']::before {
+  right: -16px;
+  left: auto;
+}
+
+.card[data-place='right'],
+.card[data-place='left'] {
+  background: var(--hg-paper, #f4efe6);
+}
+
+.card[data-place='right'] {
+  box-shadow:
+    inset 4px 0 0 var(--path-hi, #f2d35a),
+    0 0 0 1px color-mix(in srgb, var(--path-ink, #4e3c08) 16%, transparent),
+    0 18px 40px rgba(28, 25, 21, 0.18);
+}
+
+.card[data-place='left'] {
+  box-shadow:
+    inset -4px 0 0 var(--path-hi, #f2d35a),
+    0 0 0 1px color-mix(in srgb, var(--path-ink, #4e3c08) 16%, transparent),
+    0 18px 40px rgba(28, 25, 21, 0.18);
+}
+
+.card[data-place='right']::after,
+.card[data-place='left']::after {
+  top: var(--tip-arrow, 50%);
+  bottom: auto;
+  border: 8px solid transparent;
+  transform: translateY(-50%);
+}
+
+.card[data-place='right']::after {
+  left: -15px;
+  border-right-color: var(--hg-paper, #f4efe6);
+}
+
+.card[data-place='left']::after {
+  right: -15px;
+  left: auto;
+  border-left-color: var(--hg-paper, #f4efe6);
+}
+
+.card[data-size='wide'] {
+  min-width: 18.5rem;
+  max-width: 23rem;
+  padding: 0.95rem 1.05rem 0.9rem;
+}
+
+.card[data-size='wide'] .title {
+  font-size: 1.32rem;
+}
+
+.kicker {
+  margin: 0 0 0.18rem;
+  color: color-mix(in srgb, var(--path-ink, var(--hg-ink, #1c1915)) 62%, transparent);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
 .title {
   margin: 0;
   font-family: var(--hg-serif);
@@ -85,10 +158,34 @@
 }
 
 .line p {
-  margin: 0.2rem 0 0;
-  color: color-mix(in srgb, var(--path-ink, var(--hg-ink, #1c1915)) 70%, transparent);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  margin: 0.28rem 0 0;
+  color: color-mix(in srgb, var(--path-ink, var(--hg-ink, #1c1915)) 82%, transparent);
+  font-size: 0.9rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+.line ul {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line ul[data-tone] li {
+  margin-top: 0;
+}
+
+.line li {
+  margin-top: 0.22rem;
+  color: color-mix(in srgb, var(--path-ink, var(--hg-ink, #1c1915)) 78%, transparent);
+  font-size: 0.84rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.line ul:not([data-tone]) li::before {
+  content: '· ';
+  color: var(--path-mid, #c4a06a);
 }

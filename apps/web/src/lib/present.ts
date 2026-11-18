@@ -79,6 +79,15 @@ export function toPackCard(
   return { ...shared, badge: 'duplicate', duplicateText: text.duplicateText }
 }
 
+export function duplicateCaption(
+  card: OpenedCard,
+  line: (count: number, shards: number) => string,
+  plain: string,
+): string {
+  if (card.count !== null && card.dismantleValue !== null) return line(card.count, card.dismantleValue)
+  return plain
+}
+
 export const CRAFT_COST: Record<Rarity, number> = {
   common: 30,
   rare: 100,

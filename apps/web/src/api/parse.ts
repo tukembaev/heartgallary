@@ -11,7 +11,10 @@ import type {
   GalleryCard,
   GalleryStyle,
   WorldGallery,
-  ArtworkBeacon,
+  AccessInfo,
+  AccessHint,
+  AccessTier,
+  ArtworkNote,
   ArtistRef,
   EncyclopediaArtist,
   EncyclopediaArtwork,
@@ -21,7 +24,6 @@ import type {
   GenreRef,
   CollectorCard,
   HomeView,
-  Hunt,
   Mastery,
   MuseumView,
   NamedRef,
@@ -35,10 +37,6 @@ import type {
   QuestionMode,
   TaskKind,
   Rarity,
-  SearchResults,
-  SwipeResult,
-  TrailDetail,
-  TrailSummary,
   PathClaim,
   PathCredit,
   PathDetail,
@@ -58,6 +56,12 @@ import type {
   PathTestResult,
   DailyQuestsView,
   QuestClaim,
+  StyleSummary,
+  StyleOpenResult,
+  StylePatchResult,
+  CalibrateResult,
+  DismantleResult,
+  MeltResult,
 } from './types'
 
 const RARITIES: readonly Rarity[] = ['common', 'rare', 'epic', 'legendary']
@@ -73,7 +77,6 @@ const MODES: readonly QuestionMode[] = [
   'trail',
 ]
 const MASTERIES: readonly Mastery[] = ['seen', 'recognized', 'known', 'master']
-const HUNT_GOAL: Record<Rarity, number> = { common: 6, rare: 10, epic: 18, legendary: 40 }
 
 export function asRecord(value: unknown): Record<string, unknown> | null {
   if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
@@ -90,6 +93,16 @@ function pickString(source: Record<string, unknown> | null, keys: string[]): str
     if (typeof value === 'number' && Number.isFinite(value)) return String(value)
   }
   return null
+}
+
+function pickStringList(source: Record<string, unknown> | null, keys: string[]): string[] {
+  if (!source) return []
+  for (const key of keys) {
+    const value = source[key]
+    if (!Array.isArray(value)) continue
+    return value.flatMap((item) => (typeof item === 'string' && item.trim() ? [item.trim()] : []))
+  }
+  return []
 }
 
 function pickNumber(source: Record<string, unknown> | null, keys: string[]): number | null {
@@ -339,14 +352,11 @@ function parseDaily(value: unknown): HomeView['daily'] {
     pickBool(row, ['answered', 'completed', 'claimed']) !== null ||
     pickString(row, ['day', 'date']) !== null
   if (!hasSignal) return null
-  const swipe = pickString(row, ['swipe', 'direction'])
   return {
     artwork,
     answered: pickBool(row, ['answered', 'completed', 'picture_answered']) ?? false,
     claimed: pickBool(row, ['claimed']) ?? false,
     streak: pickNumber(row, ['streak', 'streak_count']) ?? 0,
-    liked: pickBool(row, ['liked']) ?? swipe === 'like',
-    hunting: pickBool(row, ['hunting']) ?? swipe === 'hunt',
   }
 }
 
@@ -432,8 +442,6 @@ export function parseDailyView(payload: unknown): NonNullable<HomeView['daily']>
       answered: false,
       claimed: false,
       streak: 0,
-      liked: false,
-      hunting: false,
     }
   )
 }
@@ -515,32 +523,7 @@ function parseGenreRef(value: unknown): GenreRef | null {
     owned: pickNumber(row, ['owned', 'owned_count', 'have']) ?? 0,
     opened: pickNumber(row, ['opened', 'opened_count']) ?? 0,
     total: pickNumber(row, ['total', 'total_count', 'n']) ?? 0,
-    wanted: pickNumber(row, ['wanted', 'wishlist', 'desired', 'liked']) ?? 0,
-    wantedTotal: pickNumber(row, ['wanted_total', 'wishlist_total', 'desired_total', 'z']) ?? 0,
   }
-}
-
-export function parseHunt(value: unknown): Hunt | null {
-  const row = asRecord(value)
-  if (!row) return null
-  const artwork = parseArtwork(row.artwork ?? row)
-  const id = pickString(row, ['id', 'hunt_id']) ?? artwork?.id ?? ''
-  if (!id) return null
-  const rarity = artwork?.rarity ?? parseRarity(row.rarity)
-  return {
-    id,
-    artwork,
-    progress: pickNumber(row, ['progress', 'filled']) ?? 0,
-    goal: pickNumber(row, ['goal', 'pity', 'pity_goal', 'target']) ?? HUNT_GOAL[rarity],
-    chanceText: pickString(row, ['chance_text', 'chance', 'hunt_chance']),
-  }
-}
-
-export function parseHunts(payload: unknown): Hunt[] {
-  return listFrom(payload, ['hunts', 'slots', 'items']).flatMap((item) => {
-    const hunt = parseHunt(item)
-    return hunt ? [hunt] : []
-  })
 }
 
 function percent(value: number): number {
@@ -548,31 +531,39 @@ function percent(value: number): number {
   return value
 }
 
+function rarityPoints(value: unknown): PackOdds['points'] {
+  const row = asRecord(value)
+  return {
+    common: pickNumber(row, ['common']),
+    rare: pickNumber(row, ['rare']),
+    epic: pickNumber(row, ['epic']),
+    legendary: pickNumber(row, ['legendary']),
+  }
+}
+
 export function parsePackOdds(payload: unknown): PackOdds {
   const root = asRecord(payload) ?? {}
   const odds = asRecord(root.odds) ?? root
-  const pity = asRecord(root.pity) ?? root
-  const packs = asRecord(root.packs) ?? root
+  const pity = asRecord(root.pity) ?? {}
+  const player = asRecord(root.player) ?? {}
+  const packs = asRecord(root.packs) ?? {}
   return {
     common: percent(pickNumber(odds, ['common']) ?? 0),
     rare: percent(pickNumber(odds, ['rare']) ?? 0),
     epic: percent(pickNumber(odds, ['epic']) ?? 0),
     legendary: percent(pickNumber(odds, ['legendary']) ?? 0),
-    epicEvery: pickNumber(pity, ['epic_every', 'epicEvery']) ?? 6,
-    legendEvery: pickNumber(pity, ['legend_every', 'legendEvery']) ?? 25,
-    packsSinceEpic: pickNumber(pity, ['packs_since_epic', 'since_epic']) ?? pickNumber(root, ['packs_since_epic']) ?? 0,
+    epicEvery: pickNumber(pity, ['epic_every', 'epicEvery']),
+    legendEvery: pickNumber(pity, ['legend_every', 'legendEvery']),
+    packsSinceEpic: pickNumber(player, ['packs_since_epic', 'since_epic']) ?? pickNumber(pity, ['packs_since_epic']) ?? 0,
     packsSinceLegend:
-      pickNumber(pity, ['packs_since_legend', 'since_legend']) ?? pickNumber(root, ['packs_since_legend']) ?? 0,
-    huntWeight: pickNumber(root, ['hunt_weight', 'weight']) ?? pickNumber(asRecord(root.hunt), ['weight']),
-    genreCost: pickNumber(packs, ['genre_cost', 'cost']) ?? 100,
-    genreSize: pickNumber(packs, ['genre_size', 'size']) ?? 5,
-    shardCost: pickNumber(packs, ['shard_cost', 'shardCost']) ?? 40,
+      pickNumber(player, ['packs_since_legend', 'since_legend']) ?? pickNumber(pity, ['packs_since_legend']) ?? 0,
+    genreCost: pickNumber(packs, ['genre_cost', 'cost']),
+    genreSize: pickNumber(packs, ['genre_size', 'size']),
+    points: rarityPoints(root.points),
     genres: listFrom(root, ['genres']).flatMap((item) => {
       const genre = parseGenreRef(item)
       return genre ? [genre] : []
     }),
-    hunts: parseHunts(root),
-    chanceText: pickString(root, ['chance_text', 'hunt_chance']),
   }
 }
 
@@ -590,6 +581,8 @@ function parseOpenedCard(value: unknown, index: number): OpenedCard | null {
     isNew,
     early: pickBool(row, ['early']) ?? false,
     shards,
+    count: pickNumber(row, ['count', 'copies']),
+    dismantleValue: pickNumber(row, ['dismantle_value', 'dismantleValue']),
     artwork,
   }
 }
@@ -622,11 +615,10 @@ export function parsePackOpen(payload: unknown): PackOpenResult {
       ? {
           packsSinceEpic: pickNumber(pity, ['packs_since_epic']) ?? 0,
           packsSinceLegend: pickNumber(pity, ['packs_since_legend']) ?? 0,
-          epicEvery: pickNumber(pity, ['epic_every']) ?? 6,
-          legendEvery: pickNumber(pity, ['legend_every']) ?? 25,
+          epicEvery: pickNumber(pity, ['epic_every']),
+          legendEvery: pickNumber(pity, ['legend_every']),
         }
       : null,
-    chanceText: pickString(root, ['chance_text', 'hunt_chance']),
   }
 }
 
@@ -656,9 +648,12 @@ function parseCollectionCard(value: unknown): CollectionCard | null {
   return {
     cardId,
     count: pickNumber(row, ['count', 'copies']) ?? (owned ? 1 : 0),
+    extras: pickNumber(row, ['extras']),
+    dismantleValue: pickNumber(row, ['dismantle_value', 'dismantleValue']),
     mastery: parseMastery(row.mastery ?? row.mastery_level),
     owned,
     craftCost: pickNumber(row, ['craft_cost', 'cost']),
+    access: parseAccess(row.access),
     artwork,
   }
 }
@@ -697,6 +692,7 @@ function parseGalleryCard(value: unknown): GalleryCard | null {
     ownersPercent:
       ownersPercent ??
       (owners > 0 ? Math.min(100, Math.round(owners)) : 0),
+    access: parseAccess(row.access),
   }
 }
 
@@ -743,29 +739,28 @@ export function parseCollectionGenre(payload: unknown, slug: string): Collection
     owned: 0,
     opened: 0,
     total: 0,
-    wanted: 0,
-    wantedTotal: 0,
   }
   const items = listFrom(root, ['items', 'cards', 'artworks', 'works']).flatMap((item) => {
     const card = parseCollectionCard(item)
     return card ? [card] : []
   })
+  const ready = asRecord(root.melt_ready)
+  const recipe = asRecord(root.melt_recipe)
   return {
     ...genre,
     slug: genre.slug || slug,
     shards: pickNumber(root, ['shards']),
     knownCount: pickNumber(root, ['known_count', 'known']) ?? 0,
-    knownRequired: pickNumber(root, ['known_required', 'legend_known_required']) ?? 10,
+    knownRequired: pickNumber(root, ['known_required', 'legend_known_required']),
+    meltReady: {
+      common: pickBool(ready, ['common']) ?? false,
+      rare: pickBool(ready, ['rare']) ?? false,
+    },
+    meltRecipe: {
+      commonExtras: pickNumber(recipe, ['common_extras', 'commonExtras']),
+      rareExtras: pickNumber(recipe, ['rare_extras', 'rareExtras']),
+    },
     items,
-  }
-}
-
-export function parseSwipe(payload: unknown): SwipeResult {
-  const root = asRecord(payload) ?? {}
-  return {
-    next: parseArtwork(root.next ?? root.next_artwork ?? root.artwork),
-    hunts: parseHunts(root),
-    undoAvailable: pickBool(root, ['undo', 'undo_available']) ?? true,
   }
 }
 
@@ -778,46 +773,77 @@ function namedFrom(value: unknown): NamedRef | null {
   return { id: id || name, name: name || id, slug: pickString(row, ['slug']) }
 }
 
-function parseBeaconList(value: unknown): ArtworkBeacon[] {
-  if (!Array.isArray(value)) return []
-  return value.flatMap((item) => {
-    const row = asRecord(item)
-    const id = pickString(row, ['id']) ?? ''
-    const text = pickString(row, ['text', 'body']) ?? ''
-    const x = pickNumber(row, ['x'])
-    const y = pickNumber(row, ['y'])
-    if (!id || !text || x === null || y === null) return []
-    if (x < 0 || x > 1 || y < 0 || y > 1) return []
-    return [{ id, text, x, y }]
-  })
+const ACCESS_TIERS: readonly AccessTier[] = ['teaser', 'basic', 'full']
+const ACCESS_HINTS: readonly AccessHint[] = ['style_closed', 'find_in_packs', 'depth_locked']
+
+export function parseAccess(value: unknown): AccessInfo | null {
+  const row = asRecord(value)
+  if (!row) return null
+  const tier = pickString(row, ['tier'])
+  if (!tier || !ACCESS_TIERS.includes(tier as AccessTier)) return null
+  const hint = pickString(row, ['hint'])
+  return {
+    tier: tier as AccessTier,
+    reason: pickString(row, ['reason']) ?? '',
+    style: pickString(row, ['style']),
+    requiredLevel: pickNumber(row, ['required_level', 'requiredLevel']) ?? 0,
+    currentLevel: pickNumber(row, ['current_level', 'currentLevel']) ?? 0,
+    hint: hint && ACCESS_HINTS.includes(hint as AccessHint) ? (hint as AccessHint) : null,
+  }
 }
 
-export function parseBeacon(payload: unknown): ArtworkBeacon {
-  const beacon = parseBeaconList([payload])[0]
-  if (!beacon) throw new ApiError(200, 'invalid')
-  return beacon
+export function parseNote(payload: unknown): ArtworkNote {
+  const root = asRecord(payload)
+  const row = asRecord(root?.note) ?? root
+  const id = pickString(row, ['id']) ?? ''
+  const body = pickString(row, ['body', 'text']) ?? ''
+  const kind = pickString(row, ['kind'])
+  if (!id || !body || (kind !== 'marker' && kind !== 'comment')) throw new ApiError(200, 'invalid')
+  return {
+    id,
+    kind,
+    x: pickNumber(row, ['x']),
+    y: pickNumber(row, ['y']),
+    body,
+    createdAt: pickString(row, ['created_at', 'createdAt']) ?? '',
+    updatedAt: pickString(row, ['updated_at', 'updatedAt']) ?? '',
+  }
+}
+
+export function parseNotes(payload: unknown): ArtworkNote[] {
+  return listFrom(payload, ['notes', 'items']).flatMap((item) => {
+    try {
+      return [parseNote(item)]
+    } catch {
+      return []
+    }
+  })
 }
 
 export function parseEncyclopediaArtwork(payload: unknown): EncyclopediaArtwork {
   const root = asRecord(payload) ?? {}
   const artwork = parseArtwork(root.artwork ?? root)
   if (!artwork) throw new ApiError(200, 'invalid')
-  const beaconField = root.beacons
+  const access = parseAccess(root.access)
+  const teaser = access?.tier === 'teaser'
+  const basic = access?.tier === 'basic'
   return {
     ...artwork,
-    description: artwork.description ?? pickString(root, ['description_ru', 'description']),
-    medium: pickString(root, ['medium_ru', 'medium']) ?? pickString(asRecord(root.artwork), ['medium_ru', 'medium']),
-    dimensions:
-      pickString(root, ['dimensions']) ?? pickString(asRecord(root.artwork), ['dimensions']),
-    look: stringsFrom(root.look ?? root.observations ?? root.watch),
-    facts: stringsFrom(root.facts),
-    similar: artworksFrom(root, ['similar', 'related_artworks']),
-    artistWorks: artworksFrom(root, ['artist_works', 'other_works']),
-    tags: tagsFrom(root.tags),
-    aliases: stringsFrom(root.aliases),
-    owned: pickBool(root, ['owned', 'in_collection']) ?? artwork.owned,
-    beacons: parseBeaconList(beaconField),
-    beaconsFromServer: Array.isArray(beaconField),
+    year: teaser ? '' : artwork.year,
+    fame: teaser || basic ? null : artwork.fame,
+    description: teaser ? null : (artwork.description ?? pickString(root, ['description_ru', 'description'])),
+    medium: teaser
+      ? null
+      : (pickString(root, ['medium_ru', 'medium']) ?? pickString(asRecord(root.artwork), ['medium_ru', 'medium'])),
+    dimensions: teaser ? null : (pickString(root, ['dimensions']) ?? pickString(asRecord(root.artwork), ['dimensions'])),
+    look: teaser ? [] : stringsFrom(root.look ?? root.observations ?? root.watch),
+    facts: teaser ? [] : stringsFrom(root.facts),
+    similar: teaser ? [] : artworksFrom(root, ['similar', 'related_artworks']),
+    artistWorks: teaser ? [] : artworksFrom(root, ['artist_works', 'other_works']),
+    tags: teaser || access?.tier === 'basic' ? [] : tagsFrom(root.tags),
+    aliases: teaser || access?.tier === 'basic' ? [] : stringsFrom(root.aliases),
+    owned: teaser ? null : (pickBool(root, ['owned', 'in_collection']) ?? artwork.owned),
+    access,
   }
 }
 
@@ -902,76 +928,6 @@ export function parseEncyclopediaGenre(payload: unknown): EncyclopediaGenre {
   }
 }
 
-export function parseSearch(payload: unknown): SearchResults {
-  const root = asRecord(payload) ?? {}
-  const mixed = listFrom(root, ['results', 'items'])
-  const artworks = [...artworksFrom(root, ['artworks', 'works'])]
-  const artists = listFrom(root, ['artists']).flatMap((item) => {
-    const named = namedFrom(item)
-    return named ? [named] : []
-  })
-  const genres = listFrom(root, ['genres']).flatMap((item) => {
-    const named = namedFrom(item)
-    return named ? [named] : []
-  })
-  if (artworks.length === 0 && artists.length === 0 && genres.length === 0) {
-    for (const item of mixed) {
-      const row = asRecord(item)
-      const kind = pickString(row, ['kind', 'type'])
-      if (kind === 'artist') {
-        const named = namedFrom(item)
-        if (named) artists.push(named)
-      } else if (kind === 'genre') {
-        const named = namedFrom(item)
-        if (named) genres.push(named)
-      } else {
-        const artwork = parseArtwork(item)
-        if (artwork) artworks.push(artwork)
-      }
-    }
-  }
-  return { artworks, artists, genres, hidden: pickNumber(root, ['hidden']) ?? 0 }
-}
-
-function parseTrailSummary(value: unknown): TrailSummary | null {
-  const row = asRecord(value)
-  if (!row) return null
-  const slug = pickString(row, ['slug', 'id']) ?? ''
-  if (!slug) return null
-  return {
-    slug,
-    title: pickString(row, ['title_ru', 'title', 'name']) ?? slug,
-    summary: pickString(row, ['summary_ru', 'summary', 'description']) ?? '',
-  }
-}
-
-export function parseTrails(payload: unknown): TrailSummary[] {
-  return listFrom(payload, ['trails', 'items']).flatMap((item) => {
-    const trail = parseTrailSummary(item)
-    return trail ? [trail] : []
-  })
-}
-
-export function parseTrail(payload: unknown, slug: string): TrailDetail {
-  const root = asRecord(payload) ?? {}
-  const summary = parseTrailSummary(root.trail ?? root) ?? { slug, title: slug, summary: '' }
-  const progress = asRecord(root.progress)
-  const days = listFrom(root, ['days', 'lessons']).map((item, index) => {
-    const row = asRecord(item) ?? {}
-    return {
-      index: pickNumber(row, ['day_index', 'index', 'day']) ?? index + 1,
-      lesson: pickString(row, ['lesson_ru', 'lesson', 'text']) ?? '',
-      artworks: artworksFrom(row, ['artworks', 'works']),
-    }
-  })
-  return {
-    ...summary,
-    days,
-    progressDay: pickNumber(progress, ['day_index', 'day']) ?? pickNumber(root, ['day_index']) ?? 0,
-    quizPassed: pickBool(progress, ['quiz_passed']) ?? false,
-  }
-}
-
 export function parseFriends(payload: unknown): FriendsView {
   const root = asRecord(payload) ?? {}
   const people = listFrom(root, ['friends', 'people', 'items']).flatMap((item) => {
@@ -1048,6 +1004,7 @@ export function parseMuseum(payload: unknown): MuseumView {
     }),
     hidden: pickBool(root, ['visible']) === false || pickBool(root, ['hidden', 'private']) === true,
     ownedCards,
+    styles: Object.prototype.hasOwnProperty.call(root, 'styles') ? parseStyles(root) : null,
   }
 }
 
@@ -1064,6 +1021,7 @@ export function parseAdminArtworks(payload: unknown): AdminArtwork[] {
         description: pickString(row, ['description_ru', 'description']) ?? artwork.description ?? '',
         published: pickBool(row, ['published']) ?? true,
         hidden: pickBool(row, ['hidden']) ?? false,
+        depthLevel: pickNumber(row, ['depth_level', 'depthLevel']),
       },
     ]
   })
@@ -1149,6 +1107,7 @@ export function parsePathList(payload: unknown): PathSummary[] {
         sectionsTotal: pickNumber(row, ['sections_total', 'sectionsTotal']) ?? 0,
         xp: pickNumber(row, ['xp']) ?? 0,
         xpMax: pickNumber(row, ['xp_max', 'xpMax']) ?? 0,
+        opened: pickBool(row, ['opened']) ?? false,
       },
     ]
   })
@@ -1176,8 +1135,12 @@ export function parsePathDetail(payload: unknown, slug: string): PathDetail {
           passPercent: pickNumber(record, ['pass_percent', 'passPercent']) ?? 0,
           bestStars: pickNumber(record, ['best_stars', 'bestStars']) ?? 0,
           unlockCount: pickNumber(record, ['unlock_count', 'unlockCount']) ?? 0,
+          summary: pickString(record, ['summary', 'summary_ru']) ?? '',
+          outcomes: pickStringList(record, ['outcomes', 'outcomes_ru']),
+          durationMin: pickNumber(record, ['duration_min', 'durationMin']) ?? 0,
           xp: pickNumber(record, ['xp']) ?? 0,
           coins: pickNumber(record, ['coins']) ?? 0,
+          shards: pickNumber(record, ['shards']) ?? 0,
         },
       ]
     })
@@ -1400,6 +1363,7 @@ export function parsePathAttemptResult(payload: unknown): PathAttemptResult {
     stars: pickNumber(root, ['stars']) ?? 0,
     passed: pickBool(root, ['passed']) ?? false,
     shortageShards: pickNumber(root, ['shortage_shards', 'shortageShards']) ?? 0,
+    completion: parseCompletion(root.completion),
     results: listFrom(root, ['results']).flatMap((item) => {
       const row = asRecord(item)
       if (!row) return []
@@ -1413,14 +1377,6 @@ export function parsePathAttemptResult(payload: unknown): PathAttemptResult {
       ]
     }),
   }
-}
-
-export function parseExploreFeed(payload: unknown): { artwork: Artwork; fresh: boolean }[] {
-  return listFrom(payload, ['cards', 'artworks', 'items']).flatMap((item) => {
-    const artwork = parseArtwork(item)
-    if (!artwork) return []
-    return [{ artwork, fresh: pickBool(asRecord(item), ['fresh']) ?? false }]
-  })
 }
 
 export function parsePathCredit(payload: unknown): PathCredit {
@@ -1495,4 +1451,146 @@ export function parseQuestClaim(payload: unknown): QuestClaim {
     shards: pickNumber(root, ['shards']) ?? 0,
     pack: pack ? parsePackOpen(root.pack) : null,
   }
+}
+
+export function parseCompletion(value: unknown): { coins: number; shards: number } | null {
+  const row = asRecord(value)
+  if (!row) return null
+  const coins = pickNumber(row, ['coins'])
+  const shards = pickNumber(row, ['shards'])
+  if (coins === null && shards === null) return null
+  return { coins: coins ?? 0, shards: shards ?? 0 }
+}
+
+function parseStyleExample(value: unknown): StyleSummary['examples'][number] | null {
+  const row = asRecord(value)
+  if (!row) return null
+  const id = pickString(row, ['id']) ?? ''
+  const title = pickString(row, ['title']) ?? ''
+  const imageUrl = mediaUrl(pickString(row, ['image_url']))
+  if (!id || !title || !imageUrl) return null
+  return { id, title, imageUrl, artist: null }
+}
+
+function parseStyle(value: unknown): StyleSummary | null {
+  const row = asRecord(value)
+  if (!row) return null
+  const slug = pickString(row, ['slug']) ?? ''
+  const title = pickString(row, ['title', 'name_ru', 'name']) ?? ''
+  if (!slug && !title) return null
+  const path = asRecord(row.path)
+  const knowledge = asRecord(row.knowledge) ?? {}
+  const statusName = pickString(row, ['status'])
+  const status = statusName === 'soon' || (!path && statusName !== 'ready') ? 'soon' : 'ready'
+  const examples = listFrom(row, ['examples']).flatMap((item) => {
+    const example = parseStyleExample(item)
+    return example ? [example] : []
+  })
+  return {
+    id: pickString(row, ['id']) ?? slug,
+    slug: slug || title,
+    title: title || slug,
+    status: path ? 'ready' : status,
+    path: path
+      ? {
+          slug: pickString(path, ['slug']) ?? slug,
+          title: pickString(path, ['title', 'title_ru']),
+          sectionsDone: pickNumber(path, ['sections_done', 'sectionsDone']) ?? 0,
+          sectionsTotal: pickNumber(path, ['sections_total', 'sectionsTotal']) ?? 0,
+          xp: pickNumber(path, ['xp']) ?? 0,
+        }
+      : null,
+    opened: pickBool(row, ['opened']) ?? false,
+    openedVia: pickString(row, ['opened_via', 'openedVia']),
+    points: pickNumber(row, ['points']) ?? 0,
+    threshold: pickNumber(row, ['threshold']),
+    owned: pickNumber(row, ['owned']),
+    total: pickNumber(row, ['total']),
+    coinPrice: pickNumber(row, ['coin_price', 'coinPrice']),
+    passChance: pickNumber(row, ['pass_chance', 'passChance']),
+    gambleViable: pickBool(row, ['gamble_viable', 'gambleViable']),
+    knowledge: {
+      xp: pickNumber(knowledge, ['xp']) ?? 0,
+      level: pickNumber(knowledge, ['level']) ?? 0,
+      levelStartXp: pickNumber(knowledge, ['level_start_xp']) ?? 0,
+      levelEndXp: pickNumber(knowledge, ['level_end_xp']) ?? 0,
+    },
+    enough: pickBool(row, ['enough']),
+    packsAvailable: pickBool(row, ['packs_available', 'packsAvailable', 'can_buy_packs']),
+    description: pickString(row, ['description']),
+    examples,
+  }
+}
+
+export function parseStyles(payload: unknown): StyleSummary[] {
+  return listFrom(payload, ['styles', 'items']).flatMap((item) => {
+    const style = parseStyle(item)
+    return style ? [style] : []
+  })
+}
+
+export function parseStyleOpen(payload: unknown): StyleOpenResult {
+  const root = asRecord(payload) ?? {}
+  const slug = pickString(root, ['slug']) ?? ''
+  if (!slug) throw new ApiError(200, 'invalid')
+  return {
+    replayed: pickBool(root, ['replayed']) ?? false,
+    slug,
+    title: pickString(root, ['title', 'name_ru']) ?? slug,
+    method: pickString(root, ['method']) ?? '',
+    openedVia: pickString(root, ['opened_via', 'openedVia']) ?? '',
+    cost: pickNumber(root, ['cost']) ?? 0,
+    coins: pickNumber(root, ['coins']) ?? 0,
+    points: pickNumber(root, ['points']) ?? 0,
+  }
+}
+
+function parseRemoved(value: unknown): DismantleResult['removed'] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) => {
+    const row = asRecord(item)
+    const artworkId = pickString(row, ['artwork_id', 'artworkId'])
+    if (!row || !artworkId) return []
+    return [{ artworkId, qty: pickNumber(row, ['qty', 'count']) ?? 0 }]
+  })
+}
+
+export function parseDismantle(payload: unknown): DismantleResult {
+  const root = asRecord(payload) ?? {}
+  return {
+    replayed: pickBool(root, ['replayed']) ?? false,
+    shardsGained: pickNumber(root, ['shards_gained', 'shardsGained']) ?? 0,
+    shards: pickNumber(root, ['shards']) ?? 0,
+    removed: parseRemoved(root.removed),
+  }
+}
+
+export function parseMelt(payload: unknown): MeltResult {
+  const root = asRecord(payload) ?? {}
+  const yielded = root.yielded ? parseOpenedCard(root.yielded, 0) : null
+  return {
+    replayed: pickBool(root, ['replayed']) ?? false,
+    from: pickString(root, ['from']) ?? '',
+    yielded,
+    removed: parseRemoved(root.removed),
+  }
+}
+
+export function parseStylePatch(payload: unknown): StylePatchResult {
+  const root = asRecord(payload) ?? {}
+  return {
+    slug: pickString(root, ['slug']) ?? '',
+    published: pickBool(root, ['published']) ?? false,
+    thresholdOverride: pickNumber(root, ['threshold_override', 'thresholdOverride']),
+    coinPriceOverride: pickNumber(root, ['coin_price_override', 'coinPriceOverride']),
+  }
+}
+
+export function parseCalibrate(payload: unknown): CalibrateResult {
+  const root = asRecord(payload) ?? {}
+  return { updated: pickNumber(root, ['updated']) ?? 0 }
+}
+
+export function chancePercent(fraction: number): number {
+  return Math.round(fraction * 100)
 }

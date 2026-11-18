@@ -5,16 +5,33 @@ use axum::Json;
 use serde::Deserialize;
 use uuid::Uuid;
 
-use super::{json_ok, limit_user};
+use super::{idempotency_key, json_ok, limit_user};
 use crate::error::ApiError;
 use crate::ops;
 use crate::state::AppState;
 
 #[derive(Debug, Deserialize)]
-pub struct BeaconBody {
-    x: f64,
-    y: f64,
-    text: String,
+pub struct NoteBody {
+    kind: String,
+    #[serde(default)]
+    x: Option<f64>,
+    #[serde(default)]
+    y: Option<f64>,
+    body: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct NotePatch {
+    #[serde(default)]
+    body: Option<String>,
+    #[serde(default)]
+    x: Option<Option<f64>>,
+    #[serde(default)]
+    y: Option<Option<f64>>,
+}
+
+fn require_key(headers: &HeaderMap) -> Result<String, ApiError> {
+    idempotency_key(headers)?.ok_or_else(|| ApiError::bad("idempotency key is required"))
 }
 
 pub async fn artwork(
@@ -88,25 +105,62 @@ fn clean_qids(raw: &str) -> Result<Vec<String>, ApiError> {
     Ok(qids)
 }
 
-pub async fn create_beacon(
+pub async fn list_notes(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(id): Path<Uuid>,
-    Json(body): Json<BeaconBody>,
 ) -> Result<Response, ApiError> {
     let user = ops::require_user(&state, &headers).await?;
-    limit_user(&state, user.id)?;
-    Ok(json_ok(ops::create_beacon(&state, id, body.x, body.y, &body.text).await?))
+    Ok(json_ok(ops::list_notes(&state, user.id, id).await?))
 }
 
-pub async fn delete_beacon(
+pub async fn create_note(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Path((id, beacon_id)): Path<(Uuid, Uuid)>,
+    Path(id): Path<Uuid>,
+    Json(body): Json<NoteBody>,
 ) -> Result<Response, ApiError> {
     let user = ops::require_user(&state, &headers).await?;
     limit_user(&state, user.id)?;
-    Ok(json_ok(ops::delete_beacon(&state, id, beacon_id).await?))
+    let key = require_key(&headers)?;
+    Ok(json_ok(
+        ops::create_note(&state, user.id, id, &body.kind, body.x, body.y, &body.body, &key).await?,
+    ))
+}
+
+pub async fn patch_note(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, note_id)): Path<(Uuid, Uuid)>,
+    Json(body): Json<NotePatch>,
+) -> Result<Response, ApiError> {
+    let user = ops::require_user(&state, &headers).await?;
+    limit_user(&state, user.id)?;
+    let key = require_key(&headers)?;
+    Ok(json_ok(
+        ops::patch_note(
+            &state,
+            user.id,
+            id,
+            note_id,
+            body.x,
+            body.y,
+            body.body.as_deref(),
+            &key,
+        )
+        .await?,
+    ))
+}
+
+pub async fn delete_note(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((id, note_id)): Path<(Uuid, Uuid)>,
+) -> Result<Response, ApiError> {
+    let user = ops::require_user(&state, &headers).await?;
+    limit_user(&state, user.id)?;
+    let key = require_key(&headers)?;
+    Ok(json_ok(ops::delete_note(&state, user.id, id, note_id, &key).await?))
 }
 
 pub async fn genre(

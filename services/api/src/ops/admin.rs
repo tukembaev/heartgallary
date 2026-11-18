@@ -10,7 +10,7 @@ use crate::state::AppState;
 pub async fn admin_artworks(state: &AppState, query: Option<&str>) -> Result<Value, ApiError> {
     let pattern = query.map(|q| format!("%{}%", q.trim().replace('%', "").replace('_', "")));
     let rows = sqlx::query(
-        "SELECT id, title_ru, title_en, rarity::text AS rarity, description_ru, published, hidden, license, source_url \
+        "SELECT id, title_ru, title_en, rarity::text AS rarity, description_ru, published, hidden, license, source_url, depth_level \
          FROM artworks \
          WHERE $1::text IS NULL OR title_ru ILIKE $1 OR COALESCE(title_en, '') ILIKE $1 \
          ORDER BY title_ru LIMIT 100",
@@ -71,8 +71,27 @@ pub async fn patch_artwork(state: &AppState, id: Uuid, body: &Value) -> Result<V
             .await
             .map_err(db)?;
     }
+    if body.get("depth_level").is_some() {
+        let depth = match body.get("depth_level") {
+            Some(Value::Null) => None,
+            Some(value) => {
+                let level = value.as_i64().ok_or_else(|| ApiError::bad("depth_level must be from 1 to 10"))?;
+                if !(1..=10).contains(&level) {
+                    return Err(ApiError::bad("depth_level must be from 1 to 10"));
+                }
+                Some(level as i32)
+            }
+            None => None,
+        };
+        sqlx::query("UPDATE artworks SET depth_level = $2 WHERE id = $1")
+            .bind(id)
+            .bind(depth)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+    }
     let row = sqlx::query(
-        "SELECT id, title_ru, title_en, rarity::text AS rarity, description_ru, published, hidden, license, source_url \
+        "SELECT id, title_ru, title_en, rarity::text AS rarity, description_ru, published, hidden, license, source_url, depth_level \
          FROM artworks WHERE id = $1",
     )
     .bind(id)
@@ -94,6 +113,7 @@ fn artwork_json(row: &sqlx::postgres::PgRow) -> Result<Value, ApiError> {
         "hidden": row.try_get::<bool, _>("hidden").map_err(db)?,
         "license": row.try_get::<Option<String>, _>("license").map_err(db)?,
         "source_url": row.try_get::<Option<String>, _>("source_url").map_err(db)?,
+        "depth_level": row.try_get::<Option<i32>, _>("depth_level").map_err(db)?,
     }))
 }
 
@@ -173,57 +193,6 @@ fn report_json(row: &sqlx::postgres::PgRow) -> Result<Value, ApiError> {
         "status": row.try_get::<String, _>("status").map_err(db)?,
         "created_at": row.try_get::<chrono::DateTime<chrono::Utc>, _>("created_at").map_err(db)?,
     }))
-}
-
-pub async fn create_beacon(
-    state: &AppState,
-    artwork_id: Uuid,
-    x: f64,
-    y: f64,
-    text: &str,
-) -> Result<Value, ApiError> {
-    let body = text.trim();
-    let length = body.chars().count();
-    if length == 0 || length > 240 {
-        return Err(ApiError::bad("invalid beacon"));
-    }
-    if !x.is_finite() || !y.is_finite() || !(0.0..=1.0).contains(&x) || !(0.0..=1.0).contains(&y) {
-        return Err(ApiError::bad("invalid beacon"));
-    }
-    let visible: bool = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM artworks WHERE id = $1 AND published AND NOT hidden)",
-    )
-    .bind(artwork_id)
-    .fetch_one(&state.pool)
-    .await
-    .map_err(db)?;
-    if !visible {
-        return Err(ApiError::NotFound);
-    }
-    let id = Uuid::new_v4();
-    sqlx::query("INSERT INTO artwork_beacons (id, artwork_id, x, y, body) VALUES ($1, $2, $3, $4, $5)")
-        .bind(id)
-        .bind(artwork_id)
-        .bind(x)
-        .bind(y)
-        .bind(body)
-        .execute(&state.pool)
-        .await
-        .map_err(db)?;
-    Ok(json!({ "id": id, "x": x, "y": y, "text": body }))
-}
-
-pub async fn delete_beacon(state: &AppState, artwork_id: Uuid, beacon_id: Uuid) -> Result<Value, ApiError> {
-    let removed = sqlx::query("DELETE FROM artwork_beacons WHERE id = $1 AND artwork_id = $2")
-        .bind(beacon_id)
-        .bind(artwork_id)
-        .execute(&state.pool)
-        .await
-        .map_err(db)?;
-    if removed.rows_affected() == 0 {
-        return Err(ApiError::NotFound);
-    }
-    Ok(json!({ "ok": true }))
 }
 
 pub async fn _touch_admin(state: &AppState, user_id: Uuid) -> Result<(), ApiError> {

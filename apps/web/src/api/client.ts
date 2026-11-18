@@ -4,7 +4,7 @@ import {
   parseAdminDays,
   parseAdminReports,
   parseAnswer,
-  parseBeacon,
+  parseCalibrate,
   parseClaim,
   parseCollection,
   parseCollectionGenre,
@@ -15,18 +15,12 @@ import {
   parseEncyclopediaGenre,
   parseFriends,
   parseHome,
-  parseHunts,
   parseMuseum,
   parsePackOdds,
   parsePackOpen,
   parseShopOffers,
   parseProfile,
   parseQuestion,
-  parseSearch,
-  parseSwipe,
-  parseTrail,
-  parseTrails,
-  parseExploreFeed,
   parsePathAttempt,
   parsePathAttemptResult,
   parsePathClaim,
@@ -39,17 +33,26 @@ import {
   parseDailyQuests,
   parseQuestClaim,
   parseWorldGallery,
+  parseStyles,
+  parseStyleOpen,
+  parseStylePatch,
+  parseDismantle,
+  parseMelt,
+  parseNotes,
+  parseNote,
   asRecord,
 } from './parse'
 import type {
   AdminArtwork,
   AdminDay,
   AdminReport,
+  ArtworkNote,
+  CalibrateResult,
+  DismantleBody,
+  DismantleResult,
   AnswerBody,
   AnswerResult,
   ArtistRef,
-  Artwork,
-  ArtworkBeacon,
   ClaimResult,
   CollectionGenre,
   EncyclopediaArtist,
@@ -58,7 +61,6 @@ import type {
   FriendsView,
   GenreRef,
   HomeView,
-  Hunt,
   MuseumView,
   NextTaskBody,
   OpenPackBody,
@@ -68,11 +70,6 @@ import type {
   Profile,
   ProfilePatch,
   Question,
-  SearchResults,
-  SwipeDirection,
-  SwipeResult,
-  TrailDetail,
-  TrailSummary,
   WorldGallery,
   PathAttempt,
   PathAttemptResult,
@@ -85,12 +82,21 @@ import type {
   PathTestResult,
   DailyQuestsView,
   QuestClaim,
+  MeltBody,
+  MeltResult,
+  NoteBody,
+  NotePatch,
+  StyleOpenMethod,
+  StyleOpenResult,
+  StylePatchBody,
+  StylePatchResult,
+  StyleSummary,
 } from './types'
 
 async function request(path: string, method: string, body?: unknown): Promise<unknown> {
   const headers = new Headers({ Accept: 'application/json' })
   if (body !== undefined) headers.set('Content-Type', 'application/json')
-  if (method === 'POST') headers.set('Idempotency-Key', crypto.randomUUID())
+  if (method !== 'GET' && method !== 'HEAD') headers.set('Idempotency-Key', crypto.randomUUID())
 
   let response: Response
   try {
@@ -200,28 +206,10 @@ export const api = {
   getWorldGallery(): Promise<WorldGallery> {
     return request('/v1/collection/catalog', 'GET').then(parseWorldGallery)
   },
-  exploreFeed(): Promise<{ artwork: Artwork; fresh: boolean }[]> {
-    return request('/v1/explore/feed', 'GET').then(parseExploreFeed)
-  },
   getCollectionGenre(genre: string): Promise<CollectionGenre> {
     return request(`/v1/collection/${encodeURIComponent(genre)}`, 'GET').then((payload) =>
       parseCollectionGenre(payload, genre),
     )
-  },
-  swipe(body: { artwork_id: string; direction: SwipeDirection; replace_id?: string }): Promise<SwipeResult> {
-    return request('/v1/swipes', 'POST', body).then(parseSwipe)
-  },
-  undoSwipe(): Promise<SwipeResult> {
-    return request('/v1/swipes/undo', 'POST', {}).then(parseSwipe)
-  },
-  getHunts(): Promise<Hunt[]> {
-    return request('/v1/hunts', 'GET').then(parseHunts)
-  },
-  createHunt(body: { artwork_id: string; replace_id?: string }): Promise<Hunt[]> {
-    return request('/v1/hunts', 'POST', body).then(parseHunts)
-  },
-  deleteHunt(id: string): Promise<void> {
-    return request(`/v1/hunts/${encodeURIComponent(id)}`, 'DELETE').then(() => undefined)
   },
   equipMuseum(body: { slot: number; card_id: string | null }): Promise<MuseumView> {
     return request('/v1/museum/equip', 'POST', body).then(parseMuseum)
@@ -232,14 +220,42 @@ export const api = {
   getArtwork(id: string): Promise<EncyclopediaArtwork> {
     return request(`/v1/encyclopedia/artworks/${encodeURIComponent(id)}`, 'GET').then(parseEncyclopediaArtwork)
   },
-  createBeacon(id: string, body: { x: number; y: number; text: string }): Promise<ArtworkBeacon> {
-    return request(`/v1/encyclopedia/artworks/${encodeURIComponent(id)}/beacons`, 'POST', body).then(parseBeacon)
+  listNotes(artworkId: string): Promise<ArtworkNote[]> {
+    return request(`/v1/encyclopedia/artworks/${encodeURIComponent(artworkId)}/notes`, 'GET').then(parseNotes)
   },
-  deleteBeacon(id: string, beaconId: string): Promise<void> {
+  createNote(artworkId: string, body: NoteBody): Promise<ArtworkNote> {
+    return request(`/v1/encyclopedia/artworks/${encodeURIComponent(artworkId)}/notes`, 'POST', body).then(parseNote)
+  },
+  patchNote(artworkId: string, noteId: string, body: NotePatch): Promise<ArtworkNote> {
     return request(
-      `/v1/encyclopedia/artworks/${encodeURIComponent(id)}/beacons/${encodeURIComponent(beaconId)}`,
+      `/v1/encyclopedia/artworks/${encodeURIComponent(artworkId)}/notes/${encodeURIComponent(noteId)}`,
+      'PATCH',
+      body,
+    ).then(parseNote)
+  },
+  deleteNote(artworkId: string, noteId: string): Promise<void> {
+    return request(
+      `/v1/encyclopedia/artworks/${encodeURIComponent(artworkId)}/notes/${encodeURIComponent(noteId)}`,
       'DELETE',
     ).then(() => undefined)
+  },
+  listStyles(): Promise<StyleSummary[]> {
+    return request('/v1/styles', 'GET').then(parseStyles)
+  },
+  openStyle(slug: string, method: StyleOpenMethod): Promise<StyleOpenResult> {
+    return request(`/v1/styles/${encodeURIComponent(slug)}/open`, 'POST', { method }).then(parseStyleOpen)
+  },
+  dismantleCards(body: DismantleBody): Promise<DismantleResult> {
+    return request('/v1/cards/dismantle', 'POST', body).then(parseDismantle)
+  },
+  meltCards(body: MeltBody): Promise<MeltResult> {
+    return request('/v1/cards/melt', 'POST', body).then(parseMelt)
+  },
+  calibrateStyles(): Promise<CalibrateResult> {
+    return request('/v1/admin/styles/calibrate', 'POST', {}).then(parseCalibrate)
+  },
+  patchStyle(slug: string, body: StylePatchBody): Promise<StylePatchResult> {
+    return request(`/v1/admin/styles/${encodeURIComponent(slug)}`, 'PATCH', body).then(parseStylePatch)
   },
   getArtist(id: string): Promise<EncyclopediaArtist> {
     return request(`/v1/encyclopedia/artists/${encodeURIComponent(id)}`, 'GET').then(parseEncyclopediaArtist)
@@ -259,22 +275,6 @@ export const api = {
   },
   getGenre(id: string): Promise<EncyclopediaGenre> {
     return request(`/v1/encyclopedia/genres/${encodeURIComponent(id)}`, 'GET').then(parseEncyclopediaGenre)
-  },
-  search(query: string): Promise<SearchResults> {
-    const params = new URLSearchParams({ q: query })
-    return request(`/v1/search?${params.toString()}`, 'GET').then(parseSearch)
-  },
-  getTrails(): Promise<TrailSummary[]> {
-    return request('/v1/trails', 'GET').then(parseTrails)
-  },
-  getTrail(slug: string): Promise<TrailDetail> {
-    return request(`/v1/trails/${encodeURIComponent(slug)}`, 'GET').then((payload) => parseTrail(payload, slug))
-  },
-  progressTrail(slug: string, dayIndex: number, answers: string[] = []): Promise<TrailDetail> {
-    return request(`/v1/trails/${encodeURIComponent(slug)}/progress`, 'POST', {
-      day_index: dayIndex,
-      answers,
-    }).then((payload) => parseTrail(payload, slug))
   },
   listPaths(): Promise<PathSummary[]> {
     return request('/v1/paths', 'GET').then(parsePathList)
@@ -339,7 +339,7 @@ export const api = {
   },
   updateAdminArtwork(
     id: string,
-    body: { rarity: string; description: string; published: boolean; hidden: boolean },
+    body: { rarity: string; description: string; published: boolean; hidden: boolean; depthLevel: number | null },
   ): Promise<void> {
     return request(`/v1/admin/artworks/${encodeURIComponent(id)}`, 'PATCH', {
       rarity: body.rarity,
@@ -347,6 +347,7 @@ export const api = {
       description_ru: body.description,
       published: body.published,
       hidden: body.hidden,
+      depth_level: body.depthLevel,
     }).then(() => undefined)
   },
   getAdminDaily(): Promise<AdminDay[]> {

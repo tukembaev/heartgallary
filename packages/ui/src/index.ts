@@ -28,14 +28,8 @@ export type { QuizChoicesProps, QuizOption, QuizOptions } from './components/Qui
 export { ExplanationPanel } from './components/ExplanationPanel/ExplanationPanel'
 export type { ExplanationPanelProps } from './components/ExplanationPanel/ExplanationPanel'
 
-export { SwipeDeck } from './components/SwipeDeck/SwipeDeck'
-export type { SwipeDeckProps, SwipeDirection } from './components/SwipeDeck/SwipeDeck'
-
 export { CollectionMeter } from './components/CollectionMeter/CollectionMeter'
 export type { CollectionMeterProps } from './components/CollectionMeter/CollectionMeter'
-
-export { HuntScale } from './components/HuntScale/HuntScale'
-export type { HuntScaleProps } from './components/HuntScale/HuntScale'
 
 export { MuseumSlots } from './components/MuseumSlots/MuseumSlots'
 export type { MuseumSlotsProps, MuseumSlotArtwork } from './components/MuseumSlots/MuseumSlots'

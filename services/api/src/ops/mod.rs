@@ -1,12 +1,16 @@
 //! SQL for the game API. User-scoped statements take the session user id.
 
+mod access;
 mod account;
 mod admin;
 mod game;
+mod knowledge;
+mod notes;
 mod path_tasks;
 mod paths;
 mod read;
 mod social;
+mod styles;
 mod unlocks;
 
 use chrono::{DateTime, Utc};
@@ -23,23 +27,23 @@ pub use account::{
     send_magic, show_me, verify_token,
 };
 pub use admin::{
-    admin_artworks, admin_daily, admin_reports, create_beacon, delete_beacon, patch_artwork, put_daily,
-    resolve_report,
+    admin_artworks, admin_daily, admin_reports, patch_artwork, put_daily, resolve_report,
 };
 pub use game::{
-    answer, buy_offer, claim_daily, craft, create_hunt, delete_hunt, equip, list_hunts, next_question, odds,
-    offers, open_pack, swipe, undo_swipe,
+    answer, buy_offer, claim_daily, craft, dismantle, equip, melt, next_question, odds, offers, open_pack,
 };
+pub use notes::{create_note, delete_note, list_notes, patch_note};
 pub use read::{
-    artist, artists_by_qid, artwork, by_genre, catalog, collection, explore_feed, favorite_artists, genre, home,
-    museum, search, set_favorite_artist, trail, trails,
+    artist, artists_by_qid, artwork, by_genre, catalog, collection, favorite_artists, genre, home, museum, search,
+    set_favorite_artist,
 };
 pub use paths::{
     claim_quest, claim_reward, complete_node, list_paths, list_quests, node_detail, path_detail, preview_node,
-    start_attempt, submit_attempt, submit_test,
+    start_attempt, submit_attempt,
 };
+pub use styles::{calibrate_all, list_styles, open_style, patch_style, refresh_calibration};
 pub use unlocks::allocate_unlocks;
-pub use social::{accept_friend, create_friend, create_report, list_friends, trail_progress};
+pub use social::{accept_friend, create_friend, create_report, list_friends};
 
 pub(crate) type Tx<'a> = Transaction<'a, sqlx::Postgres>;
 
@@ -295,6 +299,23 @@ pub async fn save_mastery(
     today: chrono::NaiveDate,
     last_result: Option<bool>,
 ) -> Result<(), ApiError> {
+    let prior = sqlx::query(
+        "SELECT c.mastery::text AS mastery, a.genre_id \
+         FROM cards c JOIN artworks a ON a.id = c.artwork_id \
+         WHERE c.id = $1 AND c.user_id = $2",
+    )
+    .bind(card_id)
+    .bind(user_id)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(db)?;
+    let (before, genre_id) = match prior {
+        Some(row) => (
+            engine::parse_level(&row.try_get::<String, _>("mastery").map_err(db)?),
+            row.try_get::<Option<Uuid>, _>("genre_id").map_err(db)?,
+        ),
+        None => (card.level, None),
+    };
     let due = card.due_day.and_then(engine::date_from_day);
     let last = card.last_credit_day.and_then(engine::date_from_day);
     let interval = interval_days(card, cfg);
@@ -331,6 +352,19 @@ pub async fn save_mastery(
         .execute(&mut **tx)
         .await
         .map_err(db)?;
+    }
+    let gain = heart_domain::mastery_xp_gain(before, card.level, cfg);
+    if let Some(genre_id) = genre_id {
+        if gain > 0 {
+            knowledge::award_knowledge(
+                tx,
+                user_id,
+                genre_id,
+                gain,
+                &format!("knowledge:mastery:{user_id}:{card_id}:{}", engine::level_name(card.level)),
+            )
+            .await?;
+        }
     }
     let _ = today;
     Ok(())

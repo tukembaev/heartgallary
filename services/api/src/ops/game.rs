@@ -7,14 +7,17 @@ use heart_domain::museum::{precise_eye_available, second_chance_available, Bonus
 use heart_domain::questions::{
     build_daily, build_odd_one_out, build_older_younger, build_style_question, DailySource, DatedArt, TaggedArt,
 };
-use heart_domain::{AnswerFormat, AnswerVerdict, DomainError, HuntTarget, MasteryEvent, PackKind, PityState, PoolCard};
+use heart_domain::{
+    dismantle_copies, dismantle_extras, dismantle_stacks, melt_with_rng, AnswerFormat, AnswerVerdict, CardStack,
+    DomainError, MasteryEvent, MeltPick, MeltRecipe, PackKind, PityState, PoolCard,
+};
 use serde_json::{json, Value};
 use sqlx::Row;
 use uuid::Uuid;
 
 use super::{
-    balance, ensure_shell, load_energy, lock_user, media_url, post_ledger, save_energy, save_mastery, track, year_label,
-    Tx,
+    balance, ensure_shell, load_energy, load_receipt, lock_user, media_url, post_ledger, save_energy, save_mastery,
+    save_receipt, track, year_label, Tx,
 };
 use crate::engine::{self, card_from_row};
 use crate::error::{db, ApiError};
@@ -30,30 +33,25 @@ pub async fn odds(state: &AppState, user_id: Uuid) -> Result<Value, ApiError> {
         "version": cfg.version,
         "odds": {"common": cfg.odds.common, "rare": cfg.odds.rare, "epic": cfg.odds.epic, "legendary": cfg.odds.legendary},
         "pity": {"epic_every": cfg.pity.epic_every, "legend_every": cfg.pity.legend_every},
-        "hunt_weight": cfg.hunt.weight,
-        "hunt_pity": {
-            "common": cfg.hunt_pity_packs(heart_domain::Rarity::Common),
-            "rare": cfg.hunt_pity_packs(heart_domain::Rarity::Rare),
-            "epic": cfg.hunt_pity_packs(heart_domain::Rarity::Epic),
-            "legendary": cfg.hunt_pity_packs(heart_domain::Rarity::Legendary),
-        },
         "player": {"packs_since_epic": pity.packs_since_epic, "packs_since_legend": pity.packs_since_legend},
         "packs": {
             "genre_cost": cfg.packs.genre_cost,
             "genre_size": cfg.packs.genre_size,
-            "shard_cost": PACK_SHARD_COST,
+        },
+        "points": {
+            "common": cfg.points.by_rarity.get(heart_domain::Rarity::Common),
+            "rare": cfg.points.by_rarity.get(heart_domain::Rarity::Rare),
+            "epic": cfg.points.by_rarity.get(heart_domain::Rarity::Epic),
+            "legendary": cfg.points.by_rarity.get(heart_domain::Rarity::Legendary),
         },
     }))
 }
-
-const PACK_SHARD_COST: u32 = 40;
 
 pub async fn open_pack(
     state: &AppState,
     user_id: Uuid,
     genre_slug: Option<&str>,
     artist_id: Option<Uuid>,
-    pay_shards: bool,
     idem: Option<String>,
 ) -> Result<Value, ApiError> {
     let genre_slug = genre_slug.map(str::trim).filter(|slug| !slug.is_empty());
@@ -71,7 +69,6 @@ pub async fn open_pack(
         genre_slug,
         &stored_key,
         artist_id,
-        pay_shards,
     )
     .await?;
     tx.commit().await.map_err(db)?;
@@ -141,7 +138,6 @@ pub async fn claim_daily(state: &AppState, user_id: Uuid, genre_slug: Option<&st
         genre_slug,
         &format!("daily-gift:{user_id}:{today}"),
         None,
-        false,
     )
     .await
     {
@@ -179,7 +175,6 @@ pub(crate) async fn open_trail(
         None,
         idem,
         None,
-        false,
     )
     .await?;
     tx.commit().await.map_err(db)?;
@@ -195,7 +190,6 @@ pub(crate) async fn open_in_tx(
     genre: Option<&str>,
     key: &str,
     artist_id: Option<Uuid>,
-    pay_shards: bool,
 ) -> Result<Value, ApiError> {
     if let Some(existing) = load_opening(tx, key).await? {
         let mut body = existing;
@@ -251,21 +245,7 @@ pub(crate) async fn open_in_tx(
         PackKind::Genre | PackKind::Onboarding => state.config.packs.genre_cost,
         PackKind::DailyGift | PackKind::Trail { .. } => 0,
     };
-    let shard_cost = if pay_shards && matches!(kind, PackKind::Genre | PackKind::Onboarding) {
-        PACK_SHARD_COST
-    } else {
-        0
-    };
-    if shard_cost > 0 {
-        let shards = balance(tx, user_id, "shards").await?;
-        if shards < i64::from(shard_cost) {
-            return Err(ApiError::Conflict(json!({
-                "error": "insufficient_shards",
-                "balance": shards,
-                "cost": shard_cost,
-            })));
-        }
-    } else if cost > 0 {
+    if cost > 0 {
         let coins = balance(tx, user_id, "coins").await?;
         if coins < i64::from(cost) {
             return Err(ApiError::Conflict(json!({
@@ -282,27 +262,8 @@ pub(crate) async fn open_in_tx(
         .map_err(db)?;
     let owned: HashSet<String> = owned_rows.into_iter().collect();
     let pity_before = pity_of(tx, user_id).await?;
-    let hunt_rows = sqlx::query(
-        "SELECT artwork_id::text AS artwork_id, progress FROM hunts WHERE user_id = $1 AND active",
-    )
-    .bind(user_id)
-    .fetch_all(&mut **tx)
-    .await
-    .map_err(db)?;
-    let pool_ids: HashSet<&str> = pool.iter().map(|card| card.id.as_str()).collect();
-    let mut hunts = Vec::new();
-    for row in hunt_rows {
-        let artwork_id: String = row.try_get("artwork_id").map_err(db)?;
-        let progress: i32 = row.try_get("progress").map_err(db)?;
-        if pool_ids.contains(artwork_id.as_str()) {
-            hunts.push(HuntTarget {
-                card_id: artwork_id,
-                progress: progress.max(0) as u32,
-            });
-        }
-    }
     let mut rng = engine::fresh_rng();
-    let opened = engine::open_with_rng(&pool, &owned, pity_before, &hunts, filter, &state.config, kind, &mut rng)
+    let opened = engine::open_with_rng(&pool, &owned, pity_before, filter, &state.config, kind, &mut rng)
         .map_err(pack_err)?;
     if opened.cards.is_empty() {
         return Err(ApiError::Conflict(json!({"error": "no_content", "message": "empty pack"})));
@@ -312,19 +273,7 @@ pub(crate) async fn open_in_tx(
         let card = grant_drawn(tx, state, user_id, drawn, &format!("{key}:shards:{index}")).await?;
         cards.push(card);
     }
-    let charged = if shard_cost > 0 {
-        post_ledger(
-            tx,
-            user_id,
-            "shards",
-            -i64::from(shard_cost),
-            "pack",
-            &format!("{key}:shards-cost"),
-            json!({"genre": genre, "artist_id": artist_id}),
-        )
-        .await?;
-        shard_cost
-    } else if opened.coin_cost > 0 {
+    let charged = if opened.coin_cost > 0 {
         post_ledger(
             tx,
             user_id,
@@ -348,46 +297,17 @@ pub(crate) async fn open_in_tx(
     .execute(&mut **tx)
     .await
     .map_err(db)?;
-    for report in &opened.hunt_reports {
-        if !report.applies {
-            continue;
-        }
-        let Ok(artwork_id) = Uuid::parse_str(&report.card_id) else { continue };
-        if report.completed {
-            sqlx::query("UPDATE hunts SET active = false, progress = 0 WHERE user_id = $1 AND artwork_id = $2 AND active")
-                .bind(user_id)
-                .bind(artwork_id)
-                .execute(&mut **tx)
-                .await
-                .map_err(db)?;
-        } else {
-            sqlx::query("UPDATE hunts SET progress = $3 WHERE user_id = $1 AND artwork_id = $2 AND active")
-                .bind(user_id)
-                .bind(artwork_id)
-                .bind(report.progress as i32)
-                .execute(&mut **tx)
-                .await
-                .map_err(db)?;
-        }
-    }
     let coins_left = balance(tx, user_id, "coins").await?;
     let shards_left = balance(tx, user_id, "shards").await?;
     let body = json!({
         "replayed": false,
         "cost": charged,
-        "currency": if shard_cost > 0 { "shards" } else { "coins" },
+        "currency": "coins",
         "coins": coins_left,
         "shards": shards_left,
         "pity": {"packs_since_epic": opened.pity.packs_since_epic, "packs_since_legend": opened.pity.packs_since_legend},
         "pity_before": {"packs_since_epic": pity_before.packs_since_epic, "packs_since_legend": pity_before.packs_since_legend},
         "cards": cards,
-        "hunts": opened.hunt_reports.iter().map(|report| json!({
-            "artwork_id": report.card_id,
-            "chance_percent": report.chance_percent,
-            "progress": report.progress,
-            "completed": report.completed,
-            "applies": report.applies,
-        })).collect::<Vec<_>>(),
     });
     let inserted = sqlx::query(
         "INSERT INTO pack_openings (user_id, pack_type, genre_id, cost, odds_version, pity_before, result, idempotency_key) \
@@ -475,13 +395,8 @@ async fn load_pool(tx: &mut Tx<'_>) -> Result<Vec<PoolCard>, ApiError> {
 const OFFER_WINDOW_SECS: i64 = 6 * 60 * 60;
 const OFFER_COUNT: usize = 5;
 
-fn offer_price(rarity: &str) -> i32 {
-    match rarity {
-        "rare" => 80,
-        "epic" => 160,
-        "legendary" => 320,
-        _ => 40,
-    }
+fn offer_price(cfg: &heart_domain::Config, rarity: &str) -> i32 {
+    i32::try_from(cfg.offers.prices.get(engine::parse_rarity(rarity))).unwrap_or(i32::MAX)
 }
 
 fn offer_rank(slot: i64, id: Uuid) -> u64 {
@@ -512,6 +427,7 @@ async fn load_offer_picks(
     conn: &mut sqlx::PgConnection,
     user_id: Uuid,
     slot: i64,
+    cfg: &heart_domain::Config,
 ) -> Result<Vec<OfferPick>, ApiError> {
     let rows = sqlx::query(
         "SELECT a.id, a.title_ru, a.year_start, a.year_end, a.rarity::text AS rarity, \
@@ -539,7 +455,7 @@ async fn load_offer_picks(
         let year_start: Option<i32> = row.try_get("year_start").map_err(db)?;
         let year_end: Option<i32> = row.try_get("year_end").map_err(db)?;
         let path: Option<String> = row.try_get("path").map_err(db)?;
-        let price = offer_price(&rarity);
+        let price = offer_price(cfg, &rarity);
         let body = json!({
             "artwork_id": id,
             "title_ru": row.try_get::<String, _>("title_ru").map_err(db)?,
@@ -575,7 +491,7 @@ async fn load_offer_picks(
 pub async fn offers(state: &AppState, user_id: Uuid) -> Result<Value, ApiError> {
     let (slot, ends) = offer_window(Utc::now());
     let mut conn = state.pool.acquire().await.map_err(db)?;
-    let picks = load_offer_picks(&mut conn, user_id, slot).await?;
+    let picks = load_offer_picks(&mut conn, user_id, slot, &state.config).await?;
     Ok(json!({
         "ends_at": ends.to_rfc3339(),
         "window_seconds": OFFER_WINDOW_SECS,
@@ -607,7 +523,7 @@ pub async fn buy_offer(
     lock_user(&mut tx, user_id).await?;
     ensure_shell(&mut tx, user_id, state.config.energy.max as i32).await?;
     let (slot, _) = offer_window(Utc::now());
-    let picks = load_offer_picks(&mut tx, user_id, slot).await?;
+    let picks = load_offer_picks(&mut tx, user_id, slot, &state.config).await?;
     let found = picks.iter().find(|item| item.id == artwork_id);
     let Some(pick) = found else {
         return Err(ApiError::Conflict(json!({"error": "not_offered"})));
@@ -677,16 +593,8 @@ async fn grant_drawn(
     let image_url = path
         .map(|path| media_url(&path))
         .unwrap_or_else(|| media_url(&format!("images/{artwork_id}/thumb.jpg")));
-    let already_visible: bool = sqlx::query_scalar(
-        "SELECT EXISTS(SELECT 1 FROM visible_artworks($1) v WHERE v.artwork_id = $2)",
-    )
-    .bind(user_id)
-    .bind(artwork_id)
-    .fetch_one(&mut **tx)
-    .await
-    .map_err(db)?;
-    let early = drawn.is_new && !already_visible;
     let rarity = engine::rarity_name(drawn.rarity);
+    let dismantle_value = state.config.melt.dismantle_shards.get(drawn.rarity);
     let card_id = if drawn.is_new {
         let card_id = Uuid::new_v4();
         let mastered = engine::advance_mastery(heart_domain::MasteryCard::unseen(), MasteryEvent::Acquired, engine::today(), &state.config);
@@ -751,28 +659,23 @@ async fn grant_drawn(
             .map_err(db)?;
             card_id
         };
-        if drawn.shards > 0 {
-            post_ledger(
-                tx,
-                user_id,
-                "shards",
-                i64::from(drawn.shards),
-                "duplicate",
-                shard_key,
-                json!({"artwork_id": artwork_id}),
-            )
-            .await?;
-        }
+        let _ = shard_key;
         card_id
     };
+    let copies: i32 = sqlx::query_scalar("SELECT count FROM cards WHERE id = $1")
+        .bind(card_id)
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(db)?;
     Ok(json!({
         "card_id": card_id,
         "artwork_id": artwork_id,
         "title_ru": title,
         "rarity": rarity,
         "duplicate": !drawn.is_new,
-        "early": early,
-        "shards": drawn.shards,
+        "count": copies,
+        "shards": 0,
+        "dismantle_value": dismantle_value,
         "image_url": image_url,
         "artist": artist,
         "year": year_label(year_start, year_end),
@@ -855,10 +758,282 @@ pub async fn craft(state: &AppState, user_id: Uuid, artwork_id: Uuid) -> Result<
     Ok(json!({"card": card, "shards": left, "shard_cost": check.shard_cost}))
 }
 
+pub async fn dismantle(
+    state: &AppState,
+    user_id: Uuid,
+    artwork_id: Option<Uuid>,
+    genre_slug: Option<&str>,
+    all: bool,
+    qty: Option<u32>,
+    all_extras: bool,
+    idempotency_key: &str,
+) -> Result<Value, ApiError> {
+    let scopes = usize::from(artwork_id.is_some()) + usize::from(genre_slug.is_some()) + usize::from(all);
+    if scopes != 1 {
+        return Err(ApiError::bad("choose artwork_id, genre_slug, or all"));
+    }
+    if qty.is_some() == all_extras {
+        return Err(ApiError::bad("choose qty or all_extras"));
+    }
+    if artwork_id.is_none() && !all_extras {
+        return Err(ApiError::bad("qty applies to one artwork"));
+    }
+    let mut tx = state.pool.begin().await.map_err(db)?;
+    lock_user(&mut tx, user_id).await?;
+    ensure_shell(&mut tx, user_id, state.config.energy.max as i32).await?;
+    let stored = format!("dismantle:{user_id}:{idempotency_key}");
+    if let Some(saved) = replay_receipt(&mut tx, user_id, &stored).await? {
+        tx.commit().await.map_err(db)?;
+        return Ok(saved);
+    }
+    let genre_id = match genre_slug {
+        Some(slug) => Some(genre_id_of(&mut tx, slug).await?),
+        None => None,
+    };
+    let stacks = load_stacks(&mut tx, user_id, artwork_id, genre_id).await?;
+    if artwork_id.is_some() && stacks.is_empty() {
+        return Err(ApiError::NotFound);
+    }
+    let plan = if let Some(qty) = qty {
+        let stack = stacks.first().ok_or(ApiError::NotFound)?;
+        dismantle_copies(stack, qty, &state.config).map_err(melt_err)?
+    } else if artwork_id.is_some() {
+        dismantle_extras(stacks.first().ok_or(ApiError::NotFound)?, &state.config)
+    } else {
+        dismantle_stacks(&stacks, &state.config)
+    };
+    if plan.changes.is_empty() || plan.shards == 0 {
+        return Err(ApiError::Conflict(json!({"error": "last_copy"})));
+    }
+    let removed = apply_stack_changes(&mut tx, user_id, &plan.changes).await?;
+    let paid = post_ledger(
+        &mut tx,
+        user_id,
+        "shards",
+        i64::from(plan.shards),
+        "dismantle",
+        &stored,
+        json!({"removed": removed}),
+    )
+    .await?;
+    if !paid {
+        return Err(ApiError::Conflict(json!({"error": "conflict"})));
+    }
+    let shards = balance(&mut tx, user_id, "shards").await?;
+    track(&mut tx, user_id, "dismantle", json!({"shards": plan.shards, "stacks": removed.len()})).await?;
+    let body = json!({
+        "replayed": false,
+        "shards_gained": plan.shards,
+        "shards": shards,
+        "removed": removed,
+    });
+    save_receipt(&mut tx, user_id, &stored, &body).await?;
+    tx.commit().await.map_err(db)?;
+    Ok(body)
+}
+
+pub async fn melt(
+    state: &AppState,
+    user_id: Uuid,
+    genre_slug: &str,
+    from: &str,
+    selection: Option<&[(Uuid, u32)]>,
+    idempotency_key: &str,
+) -> Result<Value, ApiError> {
+    let recipe = match from {
+        "common" => MeltRecipe::CommonsToRare,
+        "rare" => MeltRecipe::RaresToEpic,
+        _ => return Err(ApiError::bad("from must be common or rare")),
+    };
+    let mut tx = state.pool.begin().await.map_err(db)?;
+    lock_user(&mut tx, user_id).await?;
+    ensure_shell(&mut tx, user_id, state.config.energy.max as i32).await?;
+    let stored = format!("melt:{user_id}:{idempotency_key}");
+    if let Some(saved) = replay_receipt(&mut tx, user_id, &stored).await? {
+        tx.commit().await.map_err(db)?;
+        return Ok(saved);
+    }
+    let genre_id = genre_id_of(&mut tx, genre_slug).await?;
+    let stacks = load_stacks(&mut tx, user_id, None, Some(genre_id)).await?;
+    let candidates: Vec<String> = sqlx::query_scalar(
+        "SELECT a.id::text FROM artworks a \
+         WHERE a.genre_id = $1 AND a.rarity = $2::rarity AND a.published AND NOT a.hidden \
+           AND NOT EXISTS ( \
+             SELECT 1 FROM cards c WHERE c.user_id = $3 AND c.artwork_id = a.id AND c.count >= 1 \
+           ) \
+         ORDER BY a.id",
+    )
+    .bind(genre_id)
+    .bind(engine::rarity_name(recipe.target()))
+    .bind(user_id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(db)?;
+    let picks: Option<Vec<MeltPick>> = selection.map(|items| {
+        items
+            .iter()
+            .map(|(artwork_id, qty)| MeltPick {
+                artwork_id: artwork_id.to_string(),
+                qty: *qty,
+            })
+            .collect()
+    });
+    let mut rng = engine::fresh_rng();
+    let outcome = melt_with_rng(
+        &stacks,
+        recipe,
+        picks.as_deref(),
+        &candidates,
+        &mut rng,
+        &state.config,
+    )
+    .map_err(melt_err)?;
+    let removed = apply_stack_changes(&mut tx, user_id, &outcome.changes).await?;
+    let drawn = heart_domain::DrawnCard {
+        card_id: outcome.yielded_artwork_id.clone(),
+        rarity: recipe.target(),
+        is_new: true,
+        shards: 0,
+    };
+    let card = grant_drawn(&mut tx, state, user_id, &drawn, "unused").await?;
+    let posted = post_ledger(
+        &mut tx,
+        user_id,
+        "shards",
+        0,
+        "melt",
+        &stored,
+        json!({"removed": removed, "yielded": outcome.yielded_artwork_id}),
+    )
+    .await?;
+    if !posted {
+        return Err(ApiError::Conflict(json!({"error": "conflict"})));
+    }
+    track(
+        &mut tx,
+        user_id,
+        "melt",
+        json!({"from": from, "yielded": outcome.yielded_artwork_id, "genre": genre_slug}),
+    )
+    .await?;
+    let body = json!({
+        "replayed": false,
+        "from": from,
+        "yielded": card,
+        "removed": removed,
+    });
+    save_receipt(&mut tx, user_id, &stored, &body).await?;
+    tx.commit().await.map_err(db)?;
+    Ok(body)
+}
+
+async fn replay_receipt(tx: &mut Tx<'_>, user_id: Uuid, key: &str) -> Result<Option<Value>, ApiError> {
+    let Some(mut saved) = load_receipt(tx, user_id, key).await? else {
+        return Ok(None);
+    };
+    if let Some(object) = saved.as_object_mut() {
+        object.insert("replayed".into(), json!(true));
+    }
+    Ok(Some(saved))
+}
+
+async fn genre_id_of(tx: &mut Tx<'_>, slug: &str) -> Result<Uuid, ApiError> {
+    sqlx::query_scalar("SELECT id FROM genres WHERE slug = $1")
+        .bind(slug)
+        .fetch_optional(&mut **tx)
+        .await
+        .map_err(db)?
+        .ok_or(ApiError::NotFound)
+}
+
+async fn load_stacks(
+    tx: &mut Tx<'_>,
+    user_id: Uuid,
+    artwork_id: Option<Uuid>,
+    genre_id: Option<Uuid>,
+) -> Result<Vec<CardStack>, ApiError> {
+    let rows = sqlx::query(
+        "SELECT c.artwork_id::text AS artwork_id, c.count, c.rarity::text AS rarity \
+         FROM cards c JOIN artworks a ON a.id = c.artwork_id \
+         WHERE c.user_id = $1 \
+           AND ($2::uuid IS NULL OR c.artwork_id = $2) \
+           AND ($3::uuid IS NULL OR a.genre_id = $3)",
+    )
+    .bind(user_id)
+    .bind(artwork_id)
+    .bind(genre_id)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(db)?;
+    let mut stacks = Vec::new();
+    for row in rows {
+        let count: i32 = row.try_get("count").map_err(db)?;
+        stacks.push(CardStack {
+            artwork_id: row.try_get("artwork_id").map_err(db)?,
+            rarity: engine::parse_rarity(&row.try_get::<String, _>("rarity").map_err(db)?),
+            count: count.max(0) as u32,
+        });
+    }
+    Ok(stacks)
+}
+
+async fn apply_stack_changes(
+    tx: &mut Tx<'_>,
+    user_id: Uuid,
+    changes: &[heart_domain::StackChange],
+) -> Result<Vec<Value>, ApiError> {
+    let mut removed = Vec::new();
+    for change in changes {
+        let artwork_id = Uuid::parse_str(&change.artwork_id).map_err(|_| ApiError::bad("artwork_id"))?;
+        let updated = sqlx::query(
+            "UPDATE cards SET count = count - $3 \
+             WHERE user_id = $1 AND artwork_id = $2 AND count - $3 >= 1",
+        )
+        .bind(user_id)
+        .bind(artwork_id)
+        .bind(change.remove as i32)
+        .execute(&mut **tx)
+        .await
+        .map_err(db)?;
+        if updated.rows_affected() == 0 {
+            return Err(ApiError::Conflict(json!({"error": "last_copy"})));
+        }
+        removed.push(json!({"artwork_id": artwork_id, "qty": change.remove}));
+    }
+    Ok(removed)
+}
+
+fn melt_err(err: DomainError) -> ApiError {
+    match err {
+        DomainError::NothingToGain => ApiError::Conflict(json!({"error": "nothing_to_gain"})),
+        DomainError::NotEnoughExtras => ApiError::Conflict(json!({"error": "not_enough_extras"})),
+        DomainError::LastCopy(_) => ApiError::Conflict(json!({"error": "last_copy"})),
+        DomainError::BadMeltSelection | DomainError::WrongMeltCard(_) | DomainError::UnknownCard(_) => {
+            ApiError::bad(err.to_string())
+        }
+        other => ApiError::Conflict(json!({"error": "conflict", "message": other.to_string()})),
+    }
+}
+
 pub async fn next_question(state: &AppState, user_id: Uuid, mode: Option<&str>, onboarding: bool) -> Result<Value, ApiError> {
     let mut tx = state.pool.begin().await.map_err(db)?;
     lock_user(&mut tx, user_id).await?;
-    let arts = load_arts(&mut tx, user_id).await?;
+    let starter_slug: Option<String> = if onboarding {
+        sqlx::query_scalar(
+            "SELECT g.slug FROM user_styles us JOIN genres g ON g.id = us.genre_id \
+             WHERE us.user_id = $1 AND us.opened_via = 'starter' ORDER BY us.opened_at LIMIT 1",
+        )
+        .bind(user_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(db)?
+    } else {
+        None
+    };
+    let mut arts = load_arts(&mut tx, user_id, starter_slug.as_deref()).await?;
+    if arts.is_empty() && starter_slug.is_some() {
+        arts = load_arts(&mut tx, user_id, None).await?;
+    }
     if arts.is_empty() {
         return Err(ApiError::Conflict(json!({"error": "no_content", "message": "catalog is empty"})));
     }
@@ -1487,6 +1662,28 @@ pub async fn answer(state: &AppState, user_id: Uuid, question_id: Uuid, option_i
     }
     let repetition = payload.get("repetition").and_then(|v| v.as_bool()).unwrap_or(false);
     let mastery_json = apply_answer_mastery(&mut tx, state, user_id, &payload, &mode, correct, repetition, text.is_some(), today).await?;
+    if correct && !free {
+        if let Some(raw) = payload.get("subject_artwork_id").and_then(|v| v.as_str()) {
+            if let Ok(artwork_id) = Uuid::parse_str(raw) {
+                let genre_id: Option<Uuid> = sqlx::query_scalar("SELECT genre_id FROM artworks WHERE id = $1")
+                    .bind(artwork_id)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(db)?
+                    .flatten();
+                if let Some(genre_id) = genre_id {
+                    super::knowledge::award_knowledge(
+                        &mut tx,
+                        user_id,
+                        genre_id,
+                        state.config.knowledge.answer_xp,
+                        &format!("knowledge:answer:{key}"),
+                    )
+                    .await?;
+                }
+            }
+        }
+    }
     push_accuracy(&mut tx, user_id, correct).await?;
     let response = json!({
         "question_id": question_id,
@@ -1780,233 +1977,6 @@ async fn bonus_usage(tx: &mut Tx<'_>, user_id: Uuid, today: NaiveDate) -> Result
     })
 }
 
-/// Latest swipe is deleted. The table keeps one row per artwork, so undo does
-/// not restore an older direction. A hunt created by that swipe is removed too.
-pub async fn undo_swipe(state: &AppState, user_id: Uuid) -> Result<Value, ApiError> {
-    let mut tx = state.pool.begin().await.map_err(db)?;
-    let row = sqlx::query(
-        "DELETE FROM swipes WHERE user_id = $1 AND artwork_id = ( \
-            SELECT artwork_id FROM swipes WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1 \
-         ) RETURNING artwork_id, direction::text AS direction",
-    )
-    .bind(user_id)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(db)?;
-    let Some(row) = row else {
-        return Err(ApiError::NotFound);
-    };
-    let artwork_id: Uuid = row.try_get("artwork_id").map_err(db)?;
-    let direction: String = row.try_get("direction").map_err(db)?;
-    if direction == "hunt" {
-        sqlx::query("DELETE FROM hunts WHERE user_id = $1 AND artwork_id = $2 AND active")
-            .bind(user_id)
-            .bind(artwork_id)
-            .execute(&mut *tx)
-            .await
-            .map_err(db)?;
-    }
-    tx.commit().await.map_err(db)?;
-    Ok(json!({"undone": true, "artwork_id": artwork_id, "direction": direction}))
-}
-
-pub async fn swipe(state: &AppState, user_id: Uuid, artwork_id: Uuid, direction: &str, replace_id: Option<Uuid>) -> Result<Value, ApiError> {
-    if !matches!(direction, "like" | "hunt" | "dislike" | "skip") {
-        return Err(ApiError::bad("direction must be like, hunt, dislike, or skip"));
-    }
-    let mut tx = state.pool.begin().await.map_err(db)?;
-    lock_user(&mut tx, user_id).await?;
-    let exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM artworks WHERE id = $1 AND published AND NOT hidden)")
-        .bind(artwork_id)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(db)?;
-    if !exists {
-        return Err(ApiError::NotFound);
-    }
-    let previous: Option<String> = sqlx::query_scalar(
-        "SELECT direction::text FROM swipes WHERE user_id = $1 AND artwork_id = $2",
-    )
-    .bind(user_id)
-    .bind(artwork_id)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(db)?;
-    if previous.as_deref() == Some("hunt") && direction != "hunt" {
-        sqlx::query("DELETE FROM hunts WHERE user_id = $1 AND artwork_id = $2 AND active")
-            .bind(user_id)
-            .bind(artwork_id)
-            .execute(&mut *tx)
-            .await
-            .map_err(db)?;
-    }
-    let hunt = if direction == "hunt" { Some(fill_hunt(&mut tx, user_id, artwork_id, replace_id).await?) } else { None };
-    sqlx::query(
-        "INSERT INTO swipes (user_id, artwork_id, direction) VALUES ($1, $2, $3::swipe_dir) \
-         ON CONFLICT (user_id, artwork_id) DO UPDATE SET direction = EXCLUDED.direction, created_at = now()",
-    )
-    .bind(user_id)
-    .bind(artwork_id)
-    .bind(direction)
-    .execute(&mut *tx)
-    .await
-    .map_err(db)?;
-    let today = engine::today();
-    let views: i64 = sqlx::query_scalar(
-        "SELECT COUNT(*) FROM swipes WHERE user_id = $1 AND (created_at AT TIME ZONE 'UTC')::date = $2",
-    )
-    .bind(user_id)
-    .bind(today)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(db)?;
-    let already: i64 = sqlx::query_scalar(
-        "SELECT COALESCE(SUM(amount), 0)::bigint FROM ledger WHERE user_id = $1 AND currency = 'shards' \
-         AND reason = 'swipe' AND (created_at AT TIME ZONE 'UTC')::date = $2",
-    )
-    .bind(user_id)
-    .bind(today)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(db)?;
-    let reward = engine::swipe_exploration(0, views.max(0) as u32, 0, &state.config);
-    let grant = i64::from(reward.shards) - already;
-    if grant > 0 {
-        post_ledger(&mut tx, user_id, "shards", grant, "swipe", &format!("swipe-shard:{user_id}:{today}:{}", reward.shards), json!({"views": views})).await?;
-    }
-    track(&mut tx, user_id, "swipe", json!({"direction": direction, "artwork_id": artwork_id})).await?;
-    tx.commit().await.map_err(db)?;
-    Ok(json!({"artwork_id": artwork_id, "direction": direction, "hunt": hunt, "shards_awarded": grant.max(0)}))
-}
-
-async fn fill_hunt(tx: &mut Tx<'_>, user_id: Uuid, artwork_id: Uuid, replace_id: Option<Uuid>) -> Result<Value, ApiError> {
-    let existing: Option<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM hunts WHERE user_id = $1 AND artwork_id = $2 AND active",
-    )
-    .bind(user_id)
-    .bind(artwork_id)
-    .fetch_optional(&mut **tx)
-    .await
-    .map_err(db)?;
-    if let Some(id) = existing {
-        return Ok(json!({"id": id, "artwork_id": artwork_id, "progress": 0}));
-    }
-    let slots = active_slots(tx, user_id).await?;
-    if slots.len() >= 3 {
-        let Some(replace_id) = replace_id else {
-            return Err(ApiError::Conflict(json!({"error": "hunt_slots_full", "slots": slots})));
-        };
-        let removed = sqlx::query("DELETE FROM hunts WHERE id = $1 AND user_id = $2")
-            .bind(replace_id)
-            .bind(user_id)
-            .execute(&mut **tx)
-            .await
-            .map_err(db)?;
-        if removed.rows_affected() == 0 {
-            return Err(ApiError::bad("replace_id is not one of your hunts"));
-        }
-    }
-    let id = Uuid::new_v4();
-    sqlx::query("INSERT INTO hunts (id, user_id, artwork_id, progress, active) VALUES ($1, $2, $3, 0, true)")
-        .bind(id)
-        .bind(user_id)
-        .bind(artwork_id)
-        .execute(&mut **tx)
-        .await
-        .map_err(db)?;
-    Ok(json!({"id": id, "artwork_id": artwork_id, "progress": 0}))
-}
-
-pub async fn list_hunts(state: &AppState, user_id: Uuid) -> Result<Value, ApiError> {
-    let mut tx = state.pool.begin().await.map_err(db)?;
-    let hunts = active_hunts(&mut tx, user_id, &state.config).await?;
-    tx.commit().await.map_err(db)?;
-    Ok(json!({"hunts": hunts}))
-}
-
-async fn active_slots(tx: &mut Tx<'_>, user_id: Uuid) -> Result<Vec<Value>, ApiError> {
-    let rows = sqlx::query(
-        "SELECT h.id, h.artwork_id, h.progress, a.title_ru FROM hunts h \
-         JOIN artworks a ON a.id = h.artwork_id WHERE h.user_id = $1 AND h.active ORDER BY h.created_at",
-    )
-    .bind(user_id)
-    .fetch_all(&mut **tx)
-    .await
-    .map_err(db)?;
-    let mut hunts = Vec::new();
-    for row in rows {
-        hunts.push(json!({
-            "id": row.try_get::<Uuid, _>("id").map_err(db)?,
-            "artwork_id": row.try_get::<Uuid, _>("artwork_id").map_err(db)?,
-            "title_ru": row.try_get::<String, _>("title_ru").map_err(db)?,
-            "progress": row.try_get::<i32, _>("progress").map_err(db)?,
-        }));
-    }
-    Ok(hunts)
-}
-
-async fn active_hunts(tx: &mut Tx<'_>, user_id: Uuid, cfg: &heart_domain::Config) -> Result<Vec<Value>, ApiError> {
-    let rows = sqlx::query(
-        "SELECT h.id, h.artwork_id, h.progress, a.title_ru, a.rarity::text AS rarity \
-         FROM hunts h JOIN artworks a ON a.id = h.artwork_id \
-         WHERE h.user_id = $1 AND h.active ORDER BY h.created_at",
-    )
-    .bind(user_id)
-    .fetch_all(&mut **tx)
-    .await
-    .map_err(db)?;
-    let mut hunts = Vec::new();
-    for row in rows {
-        let rarity = engine::parse_rarity(&row.try_get::<String, _>("rarity").map_err(db)?);
-        hunts.push(json!({
-            "id": row.try_get::<Uuid, _>("id").map_err(db)?,
-            "artwork_id": row.try_get::<Uuid, _>("artwork_id").map_err(db)?,
-            "title_ru": row.try_get::<String, _>("title_ru").map_err(db)?,
-            "progress": row.try_get::<i32, _>("progress").map_err(db)?,
-            "pity": cfg.hunt_pity_packs(rarity),
-        }));
-    }
-    Ok(hunts)
-}
-
-pub async fn create_hunt(state: &AppState, user_id: Uuid, artwork_id: Uuid, replace_id: Option<Uuid>) -> Result<Value, ApiError> {
-    let mut tx = state.pool.begin().await.map_err(db)?;
-    lock_user(&mut tx, user_id).await?;
-    let exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM artworks WHERE id = $1 AND published AND NOT hidden)")
-        .bind(artwork_id)
-        .fetch_one(&mut *tx)
-        .await
-        .map_err(db)?;
-    if !exists {
-        return Err(ApiError::NotFound);
-    }
-    let hunt = fill_hunt(&mut tx, user_id, artwork_id, replace_id).await?;
-    sqlx::query(
-        "INSERT INTO swipes (user_id, artwork_id, direction) VALUES ($1, $2, 'hunt') \
-         ON CONFLICT (user_id, artwork_id) DO UPDATE SET direction = 'hunt', created_at = now()",
-    )
-    .bind(user_id)
-    .bind(artwork_id)
-    .execute(&mut *tx)
-    .await
-    .map_err(db)?;
-    tx.commit().await.map_err(db)?;
-    Ok(hunt)
-}
-
-pub async fn delete_hunt(state: &AppState, user_id: Uuid, hunt_id: Uuid) -> Result<Value, ApiError> {
-    let removed = sqlx::query("DELETE FROM hunts WHERE id = $1 AND user_id = $2")
-        .bind(hunt_id)
-        .bind(user_id)
-        .execute(&state.pool)
-        .await
-        .map_err(db)?;
-    if removed.rows_affected() == 0 {
-        return Err(ApiError::NotFound);
-    }
-    Ok(json!({"deleted": hunt_id}))
-}
-
 pub async fn equip(state: &AppState, user_id: Uuid, slot: i32, card_id: Option<Uuid>) -> Result<Value, ApiError> {
     if !(1..=5).contains(&slot) {
         return Err(ApiError::bad("slot must be 1 to 5"));
@@ -2060,7 +2030,7 @@ struct GenreName {
     name_ru: String,
 }
 
-async fn load_arts(tx: &mut Tx<'_>, user_id: Uuid) -> Result<Vec<Art>, ApiError> {
+async fn load_arts(tx: &mut Tx<'_>, user_id: Uuid, genre_slug: Option<&str>) -> Result<Vec<Art>, ApiError> {
     let rows = sqlx::query(
         "SELECT a.id, a.title_ru, a.title_en, a.year_start, a.fame_score, g.slug AS genre_slug, \
                 a.artist_id, ar.name_ru AS artist_ru, ar.name_en AS artist_en, img.path \
@@ -2070,9 +2040,11 @@ async fn load_arts(tx: &mut Tx<'_>, user_id: Uuid) -> Result<Vec<Art>, ApiError>
          LEFT JOIN LATERAL (SELECT path FROM images WHERE artwork_id = a.id AND role = 'thumb' LIMIT 1) img ON true \
          WHERE a.published AND NOT a.hidden \
            AND a.id IN (SELECT artwork_id FROM visible_artworks($1)) \
+           AND ($2::text IS NULL OR g.slug = $2) \
          ORDER BY random() LIMIT 80",
     )
     .bind(user_id)
+    .bind(genre_slug)
     .fetch_all(&mut **tx)
     .await
     .map_err(db)?;

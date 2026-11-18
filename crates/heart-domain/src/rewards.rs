@@ -1,5 +1,5 @@
 //! Coin and shard grants. Free practice pays nothing here; mastery is a
-//! separate call the server still makes.
+//! separate call the server still makes. Swipe exploration is not a reward.
 
 use crate::config::Config;
 use crate::difficulty::Difficulty;
@@ -116,59 +116,6 @@ pub fn is_famous(sitelink_count: u32, cfg: &Config) -> bool {
     cfg.is_famous(sitelink_count)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SwipeReward {
-    pub shards: u32,
-    pub views_remainder: u32,
-    /// Views that did not count because the daily shard cap was already met.
-    pub views_refused: u32,
-    pub cap_reached: bool,
-}
-
-/// One shard per `swipe_views_per_shard` views, and at most
-/// `swipe_shards_daily_cap` shards per day.
-///
-/// Views past the cap are refused and are not banked for tomorrow. A remainder
-/// that already existed when the cap was hit is kept, but new views are not
-/// added to it.
-pub fn swipe_exploration(
-    views_remainder_before: u32,
-    new_views: u32,
-    shards_already_today: u32,
-    cfg: &Config,
-) -> SwipeReward {
-    let cap = cfg.coins.swipe_shards_daily_cap;
-    let per = cfg.coins.swipe_views_per_shard.max(1);
-    let reward = cfg.coins.swipe_shard_reward;
-    if shards_already_today >= cap || reward == 0 {
-        return SwipeReward {
-            shards: 0,
-            views_remainder: views_remainder_before,
-            views_refused: new_views,
-            cap_reached: shards_already_today >= cap,
-        };
-    }
-    let room = cap - shards_already_today;
-    let total_views = views_remainder_before.saturating_add(new_views);
-    let groups = total_views / per;
-    let affordable = room / reward;
-    let paid_groups = groups.min(affordable);
-    let shards = paid_groups.saturating_mul(reward);
-    let consumed = paid_groups.saturating_mul(per);
-    let hit_cap = paid_groups < groups;
-    let (views_remainder, views_refused) = if hit_cap {
-        (0, total_views.saturating_sub(consumed))
-    } else {
-        (total_views - consumed, 0)
-    };
-    SwipeReward {
-        shards,
-        views_remainder,
-        views_refused,
-        cap_reached: shards_already_today.saturating_add(shards) >= cap,
-    }
-}
-
 /// An answer completed in strictly less than `fast_answer_ms` (1500).
 pub fn is_fast_answer(elapsed_ms: u64, cfg: &Config) -> bool {
     elapsed_ms < cfg.fast_answer_ms
@@ -217,7 +164,7 @@ pub struct AnswerPayout {
 ///
 /// Coins are the quiz base plus author and title bonuses, then [`farm_factor`].
 /// A quiz answer does not itself grant shards (those come from the daily
-/// painting, duplicates, and swipes). Free practice yields zero coins and
+/// painting and duplicates). Free practice yields zero coins and
 /// zero shards even if the answer was correct; the caller still updates mastery.
 /// `recent_fast_count` is the caller's window, including this answer when it
 /// was fast.
@@ -296,27 +243,6 @@ mod tests {
         assert_eq!(onboarding_coins(&cfg), 100);
         assert!(!is_famous(19, &cfg));
         assert!(is_famous(20, &cfg));
-    }
-
-    #[test]
-    fn swipe_pays_one_shard_per_ten_views_until_the_cap() {
-        let cfg = cfg();
-        let first = swipe_exploration(0, 25, 0, &cfg);
-        assert_eq!(first.shards, 2);
-        assert_eq!(first.views_remainder, 5);
-        assert_eq!(first.views_refused, 0);
-
-        let near_cap = swipe_exploration(0, 40, 8, &cfg);
-        assert_eq!(near_cap.shards, 2);
-        assert_eq!(near_cap.views_remainder, 0);
-        assert_eq!(near_cap.views_refused, 20);
-        assert!(near_cap.cap_reached);
-
-        let refused = swipe_exploration(5, 30, 10, &cfg);
-        assert_eq!(refused.shards, 0);
-        assert_eq!(refused.views_remainder, 5);
-        assert_eq!(refused.views_refused, 30);
-        assert!(refused.cap_reached);
     }
 
     #[test]

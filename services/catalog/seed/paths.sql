@@ -17,7 +17,7 @@ CREATE OR REPLACE FUNCTION pg_temp.seed_style_path(
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    path_id uuid;
+    style_path_id uuid;
     section_id uuid;
     section_index int;
     node_id uuid;
@@ -55,8 +55,8 @@ DECLARE
         {"type":"signature","from":"section","count":2}
     ]'::jsonb;
 BEGIN
-    SELECT id INTO path_id FROM style_paths WHERE slug = p_slug;
-    IF path_id IS NULL THEN
+    SELECT id INTO style_path_id FROM style_paths WHERE slug = p_slug;
+    IF style_path_id IS NULL THEN
         INSERT INTO style_paths (slug, genre_id, title_ru, blurb_ru, map_theme, sort_order)
         VALUES (
             p_slug,
@@ -66,24 +66,24 @@ BEGIN
             p_theme,
             p_sort
         )
-        RETURNING id INTO path_id;
+        RETURNING id INTO style_path_id;
     ELSIF EXISTS (
         SELECT 1 FROM path_nodes n
         JOIN path_sections s ON s.id = n.section_id
-        WHERE s.path_id = path_id AND n.kind = 'practice'
+        WHERE s.path_id = style_path_id AND n.kind = 'practice'
     ) OR EXISTS (
         SELECT 1 FROM path_nodes n
         JOIN path_sections s ON s.id = n.section_id
-        WHERE s.path_id = path_id AND n.body_md <> 'Материал готовится'
+        WHERE s.path_id = style_path_id AND n.body_md <> 'Материал готовится'
     ) THEN
         RETURN;
     ELSE
-        DELETE FROM path_sections WHERE path_id = path_id;
+        DELETE FROM path_sections WHERE path_id = style_path_id;
     END IF;
 
     FOR section_index IN 1..p_sections LOOP
         INSERT INTO path_sections (path_id, position, title_ru)
-        VALUES (path_id, section_index, 'Раздел ' || section_index)
+        VALUES (style_path_id, section_index, 'Раздел ' || section_index)
         RETURNING id INTO section_id;
         lesson_ids := '{}';
         last_lesson := NULL;
@@ -127,12 +127,12 @@ BEGIN
         END LOOP;
     END LOOP;
 
-    IF NOT EXISTS (SELECT 1 FROM path_reward_tiers WHERE path_id = path_id) THEN
+    IF NOT EXISTS (SELECT 1 FROM path_reward_tiers WHERE path_id = style_path_id) THEN
         INSERT INTO path_reward_tiers (path_id, position, xp_required, kind, coins, shards, frame, title_ru) VALUES
-            (path_id, 1, 40, 'coins', 20, 0, NULL, NULL),
-            (path_id, 2, 180, 'shards', 0, 8, NULL, NULL),
-            (path_id, 3, 340, 'title', 0, 0, NULL, p_title),
-            (path_id, 4, 680, 'trail_pack', 0, 0, NULL, NULL);
+            (style_path_id, 1, 40, 'coins', 20, 0, NULL, NULL),
+            (style_path_id, 2, 180, 'shards', 0, 8, NULL, NULL),
+            (style_path_id, 3, 340, 'title', 0, 0, NULL, p_title),
+            (style_path_id, 4, 680, 'trail_pack', 0, 0, NULL, NULL);
     END IF;
 END;
 $$;
@@ -307,3 +307,24 @@ BEGIN
     END IF;
 END
 $neofill$;
+
+-- Publish after the body updates: 0006 only flips rows that already exist at migration time.
+DO $publish$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'style_paths' AND column_name = 'published'
+    ) THEN
+        UPDATE style_paths AS sp
+        SET published = TRUE
+        WHERE sp.genre_id IS NOT NULL
+          AND EXISTS (
+              SELECT 1
+              FROM path_nodes n
+              JOIN path_sections s ON s.id = n.section_id
+              WHERE s.path_id = sp.id
+                AND n.body_md <> 'Материал готовится'
+          );
+    END IF;
+END
+$publish$;

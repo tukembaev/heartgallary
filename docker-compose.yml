@@ -23,7 +23,9 @@ services:
       - "8025:8025"
 
   api:
-    build: ./services/api
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
     ports:
       - "8080:8080"
     environment:
@@ -34,16 +36,20 @@ services:
       ADMIN_NICK: curator
       MIGRATIONS_DIR: /migrations
       ECONOMY_CONFIG: /config/economy.v1.yaml
+      MEDIA_DIR: /data
       RUST_LOG: info
     volumes:
       - ./migrations:/migrations:ro
       - ./config/economy.v1.yaml:/config/economy.v1.yaml:ro
+      - ./data:/data:ro
     depends_on:
       postgres:
         condition: service_healthy
 
   web:
-    build: ./apps/web
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
     ports:
       - "5173:5173"
     environment:

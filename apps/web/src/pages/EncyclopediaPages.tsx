@@ -1,45 +1,16 @@
 import { Button, CollectionMeter, Modal, TextField } from '@heartgallery/ui'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { api } from '../api/client'
-import { ApiError } from '../api/errors'
-import type { ArtworkBeacon, EncyclopediaArtist, EncyclopediaArtwork, EncyclopediaGenre } from '../api/types'
+import type { ArtworkNote, EncyclopediaArtist, EncyclopediaArtwork, EncyclopediaGenre } from '../api/types'
 import { ArtworkViewer } from '../components/ArtworkViewer'
 import { Failure, Notice, Page, Section, usePageTitle } from '../components/Chrome'
 import { cardStyle } from '../lib/cardStyle'
-import { AuthorPortrait, portraitFor } from '../lib/portrait.tsx'
+import { AuthorPortrait, portraitFor } from '../lib/portrait'
 import { artworkAlt, MISSING_IMAGE, safeHttpUrl } from '../lib/present'
-
-function beaconKey(id: string): string {
-  return `hg-beacons:${id}`
-}
-
-function readLocalBeacons(id: string): ArtworkBeacon[] {
-  try {
-    const raw = localStorage.getItem(beaconKey(id))
-    const parsed: unknown = raw ? JSON.parse(raw) : []
-    if (!Array.isArray(parsed)) return []
-    return parsed.flatMap((item) => {
-      if (!item || typeof item !== 'object') return []
-      const row = item as Record<string, unknown>
-      const beaconId = typeof row.id === 'string' ? row.id : ''
-      const text = typeof row.text === 'string' ? row.text.trim() : ''
-      const x = typeof row.x === 'number' ? row.x : Number.NaN
-      const y = typeof row.y === 'number' ? row.y : Number.NaN
-      if (!beaconId || !text || x < 0 || x > 1 || y < 0 || y > 1) return []
-      return [{ id: beaconId, text, x, y }]
-    })
-  } catch {
-    return []
-  }
-}
-
-function writeLocalBeacons(id: string, beacons: ArtworkBeacon[]) {
-  localStorage.setItem(beaconKey(id), JSON.stringify(beacons))
-}
 
 type StageMode = 'split' | 'picture' | 'read'
 
@@ -69,12 +40,13 @@ export function ArtworkPage() {
   const [reportError, setReportError] = useState('')
   const [reportSent, setReportSent] = useState(false)
   const [pending, setPending] = useState(false)
-  const [beacons, setBeacons] = useState<ArtworkBeacon[]>([])
+  const [notes, setNotes] = useState<ArtworkNote[]>([])
+  const [comment, setComment] = useState('')
+  const [commentError, setCommentError] = useState('')
   const [stage, setStage] = useState<StageMode>('split')
   const [author, setAuthor] = useState<EncyclopediaArtist | null>(null)
   const [portrait, setPortrait] = useState<string | null>(null)
   const [genreDetail, setGenreDetail] = useState<EncyclopediaGenre | null>(null)
-  const serverBeacons = useRef(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -99,11 +71,28 @@ export function ArtworkPage() {
     }
   }, [id, tick])
 
+  const tier = artwork?.access?.tier ?? (artwork ? 'full' : null)
+  const teaser = tier === 'teaser'
+  const basic = tier === 'basic'
+
   useEffect(() => {
-    if (!artwork) return
-    serverBeacons.current = artwork.beaconsFromServer
-    setBeacons(artwork.beaconsFromServer ? artwork.beacons : readLocalBeacons(artwork.id))
-  }, [artwork])
+    if (!artwork || teaser) {
+      setNotes([])
+      return
+    }
+    let live = true
+    void api.listNotes(artwork.id).then(
+      (next) => {
+        if (live) setNotes(next)
+      },
+      () => {
+        if (live) setNotes([])
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [artwork, teaser])
 
   useEffect(() => {
     setStage('split')
@@ -197,37 +186,26 @@ export function ArtworkPage() {
     document.querySelector('.galleryVeil')?.scrollTo(0, 0)
   }
 
-  async function createBeacon(point: { x: number; y: number; text: string }) {
-    try {
-      const saved = await api.createBeacon(id, point)
-      setBeacons((items) => [...items, saved])
-    } catch (caught) {
-      const offline =
-        caught instanceof ApiError &&
-        (caught.status === 0 || caught.status === 401 || caught.status === 403 || caught.status === 404 || caught.status === 501)
-      if (!offline) return
-      const saved: ArtworkBeacon = { id: crypto.randomUUID(), ...point }
-      setBeacons((items) => {
-        const next = [...items, saved]
-        writeLocalBeacons(id, next)
-        return next
-      })
-    }
+  async function createMarker(point: { x: number; y: number; text: string }) {
+    const saved = await api.createNote(id, { kind: 'marker', x: point.x, y: point.y, body: point.text })
+    setNotes((items) => [...items, saved])
   }
 
-  async function removeBeacon(beaconId: string) {
-    setBeacons((items) => {
-      const next = items.filter((item) => item.id !== beaconId)
-      if (!serverBeacons.current) writeLocalBeacons(id, next)
-      return next
-    })
-    if (!serverBeacons.current) return
-    try {
-      await api.deleteBeacon(id, beaconId)
-    } catch (caught) {
-      if (caught instanceof ApiError && (caught.status === 404 || caught.status === 0)) return
-      setTick((value) => value + 1)
+  async function removeNote(noteId: string) {
+    await api.deleteNote(id, noteId)
+    setNotes((items) => items.filter((item) => item.id !== noteId))
+  }
+
+  async function sendComment() {
+    const body = comment.trim()
+    if (!body) {
+      setCommentError(t('encyclopedia:commentNeed'))
+      return
     }
+    setCommentError('')
+    const saved = await api.createNote(id, { kind: 'comment', body })
+    setNotes((items) => [...items, saved])
+    setComment('')
   }
 
   const title = artwork?.title || t('encyclopedia:artworkFallback')
@@ -290,26 +268,40 @@ export function ArtworkPage() {
           {row.value}
         </p>
       ))}
-      {paragraphs(artwork.description).map((part) => (
+      {teaser ? null : paragraphs(artwork.description).map((part) => (
         <p key={part} className="galleryProse">
           {part}
         </p>
       ))}
-      {artwork.look.map((item) => (
-        <p key={item} className="galleryLine">
-          {item}
+      {basic && artwork.access?.hint === 'depth_locked' ? (
+        <p className="galleryLine">
+          {t('encyclopedia:depthLocked', {
+            required: artwork.access.requiredLevel,
+            current: artwork.access.currentLevel,
+          })}
         </p>
-      ))}
-      {artwork.facts.map((item) => (
-        <p key={item} className="galleryLine">
-          {item}
-        </p>
-      ))}
-      {artwork.similar.map((item) => (
-        <Link key={item.id} className="galleryLine" to={`/encyclopedia/artwork/${item.id}`}>
-          {item.title}
-        </Link>
-      ))}
+      ) : null}
+      {!basic && !teaser
+        ? artwork.look.map((item) => (
+            <p key={item} className="galleryLine">
+              {item}
+            </p>
+          ))
+        : null}
+      {!basic && !teaser
+        ? artwork.facts.map((item) => (
+            <p key={item} className="galleryLine">
+              {item}
+            </p>
+          ))
+        : null}
+      {!basic && !teaser
+        ? artwork.similar.map((item) => (
+            <Link key={item.id} className="galleryLine" to={`/encyclopedia/artwork/${item.id}`}>
+              {item.title}
+            </Link>
+          ))
+        : null}
       <button type="button" className="galleryReport" onClick={() => setReportOpen(true)}>
         {t('encyclopedia:report')}
       </button>
@@ -317,7 +309,11 @@ export function ArtworkPage() {
     </div>
   ) : null
 
-  const story = paragraphs(artwork?.description ?? null).filter((part) => !part.startsWith('Автор —'))
+  const story = teaser ? [] : paragraphs(artwork?.description ?? null).filter((part) => !part.startsWith('Автор —'))
+  const markers = notes.flatMap((note) =>
+    note.kind === 'marker' && note.x !== null && note.y !== null ? [{ id: note.id, x: note.x, y: note.y, text: note.body }] : [],
+  )
+  const comments = notes.filter((note) => note.kind === 'comment')
   const aliases = (artwork?.aliases ?? []).filter(
     (name) => name.localeCompare(title, undefined, { sensitivity: 'accent' }) !== 0,
   )
@@ -341,7 +337,7 @@ export function ArtworkPage() {
             <span aria-hidden="true">·</span>
             <span>{artwork.year || t('common:yearUnknown')}</span>
           </p>
-          {tags.length > 0 ? <p className="galleryTags">{tags.map((tag) => tag.name).join(' · ')}</p> : null}
+          {!basic && tags.length > 0 ? <p className="galleryTags">{tags.map((tag) => tag.name).join(' · ')}</p> : null}
           <p className="galleryRarity" data-rarity={artwork.rarity}>
             {t(`common:rarity.${artwork.rarity}`)}
           </p>
@@ -364,7 +360,7 @@ export function ArtworkPage() {
               </p>
             ))}
           </section>
-          {aliases.length > 0 ? (
+          {!basic && aliases.length > 0 ? (
             <section>
               <h2 className="galleryChapter">{t('encyclopedia:otherTitles')}</h2>
               {aliases.map((name) => (
@@ -374,7 +370,7 @@ export function ArtworkPage() {
               ))}
             </section>
           ) : null}
-          {artwork.look.length > 0 ? (
+          {!basic && artwork.look.length > 0 ? (
             <section>
               <h2 className="galleryChapter">{t('encyclopedia:look')}</h2>
               {artwork.look.map((item) => (
@@ -384,7 +380,7 @@ export function ArtworkPage() {
               ))}
             </section>
           ) : null}
-          {artwork.facts.length > 0 ? (
+          {!basic && artwork.facts.length > 0 ? (
             <section>
               <h2 className="galleryChapter">{t('encyclopedia:facts')}</h2>
               {artwork.facts.map((item) => (
@@ -394,7 +390,7 @@ export function ArtworkPage() {
               ))}
             </section>
           ) : null}
-          {artwork.genreId ? (
+          {!basic && artwork.genreId ? (
             <section>
               <h2 className="galleryChapter">{t('encyclopedia:howToLook')}</h2>
               {!genreDetail ? <p className="galleryWait">{t('common:loading')}</p> : null}
@@ -423,7 +419,7 @@ export function ArtworkPage() {
               ) : null}
             </section>
           ) : null}
-          {artwork.similar.length > 0 ? (
+          {!basic && artwork.similar.length > 0 ? (
             <section>
               <h2 className="galleryChapter">{t('encyclopedia:similar')}</h2>
               <ul className="galleryWorks">
@@ -497,7 +493,7 @@ export function ArtworkPage() {
       <button type="button" className="galleryClose" onClick={closeStage} autoFocus>
         {t('common:close')}
       </button>
-      {artwork ? (
+      {artwork && !teaser ? (
         <div className="galleryStageSwitch" role="radiogroup" aria-label={t('encyclopedia:stageLabel')}>
           {stages.map(([mode, label]) => (
             <button key={mode} type="button" role="radio" aria-checked={stage === mode} onClick={() => chooseStage(mode)}>
@@ -509,16 +505,63 @@ export function ArtworkPage() {
       {loading ? <p className="galleryStatus">{t('common:loading')}</p> : null}
       {error ? <Failure error={error} onRetry={() => setTick((value) => value + 1)} /> : null}
       {!loading && !error && !artwork ? <p className="galleryStatus">{t('encyclopedia:missing')}</p> : null}
-      {artwork ? (
+      {artwork && teaser ? (
+        <figure className="galleryFrame">
+          <img src={artwork.imageUrl || MISSING_IMAGE} alt="" />
+          <div className="accessBlur" aria-label={t('encyclopedia:blurLabel')}>
+            <span />
+            <span />
+            <span />
+          </div>
+          <span className="accessLock">{t('collection:locked')}</span>
+          {artwork.access?.hint === 'style_closed' ? (
+            <Link to="/styles">{t('encyclopedia:openStyle')}</Link>
+          ) : null}
+          {artwork.access?.hint === 'find_in_packs' ? (
+            <Link to={artwork.genreSlug ? `/packs?style=${artwork.genreSlug}` : '/packs'}>{t('encyclopedia:findInPacks')}</Link>
+          ) : null}
+        </figure>
+      ) : null}
+      {artwork && !teaser ? (
         <ArtworkViewer
           src={artwork.imageUrl || MISSING_IMAGE}
           alt={artworkAlt(artwork, (values) => t('common:artworkAlt', values)) || t('common:missingImage')}
-          beacons={beacons}
-          onCreate={(point) => void createBeacon(point)}
-          onRemove={(beaconId) => void removeBeacon(beaconId)}
+          beacons={markers}
+          onCreate={(point) => void createMarker(point)}
+          onRemove={(noteId) => void removeNote(noteId)}
         />
       ) : null}
-      {stage === 'read' ? essay : stage === 'picture' ? null : copy}
+      {teaser ? null : stage === 'read' ? essay : stage === 'picture' ? null : copy}
+      {artwork && !teaser ? (
+        <section className="galleryCopy">
+          <h2 className="galleryChapter">{t('encyclopedia:notesTitle')}</h2>
+          {comments.length === 0 ? <p className="galleryLine">{t('encyclopedia:commentHint')}</p> : null}
+          {comments.map((note) => (
+            <p key={note.id} className="galleryProse">
+              {note.body}{' '}
+              <button type="button" onClick={() => void removeNote(note.id)}>
+                {t('encyclopedia:noteRemove')}
+              </button>
+            </p>
+          ))}
+          <form
+            className="stack"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void sendComment()
+            }}
+          >
+            <TextField
+              label={t('encyclopedia:commentLabel')}
+              value={comment}
+              onChange={setComment}
+              name="note"
+              error={commentError || undefined}
+            />
+            <Button type="submit">{t('encyclopedia:commentSend')}</Button>
+          </form>
+        </section>
+      ) : null}
       <Modal
         open={reportOpen}
         title={t('encyclopedia:reportTitle')}

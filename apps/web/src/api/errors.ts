@@ -36,6 +36,30 @@ export function isConflict(error: unknown): error is ConflictError {
   return error instanceof ConflictError
 }
 
+export type ConflictInfo = {
+  code: string
+  need: number | null
+  have: number | null
+}
+
+export function conflictInfo(error: unknown): ConflictInfo | null {
+  if (!(error instanceof ConflictError)) return null
+  const payload = error.payload
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return null
+  const record = payload as Record<string, unknown>
+  const code = record.error
+  if (typeof code !== 'string' || code.length === 0) return null
+  return {
+    code,
+    need: typeof record.need === 'number' && Number.isFinite(record.need) ? record.need : null,
+    have: typeof record.have === 'number' && Number.isFinite(record.have) ? record.have : null,
+  }
+}
+
+export function isStyleLocked(error: unknown): boolean {
+  return conflictInfo(error)?.code === 'style_locked'
+}
+
 export type FailureKind = 'not_ready' | 'unauthorized' | 'forbidden' | 'invalid' | 'error'
 
 export function failureKind(error: unknown): FailureKind {

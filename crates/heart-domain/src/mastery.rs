@@ -18,13 +18,19 @@
 //! due day) count toward Recognized but do not satisfy a spaced step. A late
 //! answer (`today >= due`) does.
 
+use serde::Deserialize;
+
 use crate::config::Config;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum MasteryLevel {
     Seen,
+    /// «Узнал» — a correct answer on two different days.
     Recognized,
+    /// «Знаю» — the Known gate.
     Known,
+    /// «Мастер».
     Master,
 }
 

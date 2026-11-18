@@ -63,8 +63,7 @@
   overflow: auto;
   padding: 1.15rem 1rem 0.35rem;
   perspective: 1000px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(232, 196, 138, 0.4) transparent;
+  scrollbar-width: none;
 }
 
 .brand {

@@ -5,14 +5,14 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client'
 import { ApiError, NotImplementedError } from '../api/errors'
-import type { ArtistRef, Artwork, CollectionGenre, GenreRef, Mastery, MuseumView, Rarity } from '../api/types'
+import type { ArtistRef, Artwork, CollectionGenre, GenreRef, Mastery, MuseumView, Rarity, StyleSummary } from '../api/types'
 import { ArtworkPlate } from '../components/ArtworkPlate'
 import { Failure, Notice, usePageTitle } from '../components/Chrome'
 import { artworkAlt } from '../lib/present'
 import { useSession } from '../session'
 import styles from './MuseumPage.module.css'
 
-const TABS = ['gallery', 'collection'] as const
+const TABS = ['gallery', 'collection', 'styles'] as const
 const MASTERY: Mastery[] = ['seen', 'recognized', 'known', 'master']
 const SORTS = ['rarity', 'title', 'artist'] as const
 const SLOT_COUNT = 20
@@ -97,8 +97,10 @@ function cardsOf(genre: GenreRef, page: CollectionGenre | null): ShelfCard[] {
   })
 }
 
-function readTab(value: string | null): Tab {
-  return value === 'collection' ? 'collection' : 'gallery'
+function readTab(value: string | null, stylesVisible: boolean): Tab {
+  if (value === 'styles' && stylesVisible) return 'styles'
+  if (value === 'collection') return 'collection'
+  return 'gallery'
 }
 
 export function MuseumPage() {
@@ -108,7 +110,6 @@ export function MuseumPage() {
   const requested = params.get('user')
   const mine = !requested || requested === session.profile?.userId
   const userId = requested || session.profile?.userId || ''
-  const tab = readTab(params.get('tab'))
   const [museum, setMuseum] = useState<MuseumView | null>(null)
   const [shelves, setShelves] = useState<Shelf[] | null>(null)
   const [museumLoading, setMuseumLoading] = useState(true)
@@ -124,7 +125,13 @@ export function MuseumPage() {
   const [genreOpen, setGenreOpen] = useState(false)
   const [sortOpen, setSortOpen] = useState(false)
   const [favorites, setFavorites] = useState<ArtistRef[]>([])
+  const [styleRows, setStyleRows] = useState<StyleSummary[] | null>(null)
   const sortRef = useRef<HTMLDivElement>(null)
+  const profileOpen = Boolean(museum) && !museum?.hidden
+  const stylesVisible = mine || profileOpen
+  const tab = readTab(params.get('tab'), stylesVisible)
+  const tabs: Tab[] = stylesVisible ? [...TABS] : ['gallery', 'collection']
+  const boardRows = mine ? styleRows : museum ? (museum.styles ?? []) : null
 
   useEffect(() => {
     let live = true
@@ -156,6 +163,25 @@ export function MuseumPage() {
       live = false
     }
   }, [userId, tick, session.status])
+
+  useEffect(() => {
+    if (!mine) {
+      setStyleRows(null)
+      return
+    }
+    let live = true
+    void api.listStyles().then(
+      (rows) => {
+        if (live) setStyleRows(rows)
+      },
+      () => {
+        if (live) setStyleRows([])
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [mine, tick])
 
   useEffect(() => {
     let live = true
@@ -285,9 +311,9 @@ export function MuseumPage() {
   function onTabKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
     event.preventDefault()
-    const index = TABS.indexOf(tab)
+    const index = tabs.indexOf(tab)
     const shift = event.key === 'ArrowRight' ? 1 : -1
-    const next = TABS[(index + shift + TABS.length) % TABS.length]
+    const next = tabs[(index + shift + tabs.length) % tabs.length]
     selectTab(next)
     window.requestAnimationFrame(() => {
       document.getElementById(`museum-tab-${next}`)?.focus()
@@ -341,7 +367,7 @@ export function MuseumPage() {
             </section>
           ) : null}
           <div className={styles.tabs} role="tablist" aria-label={t('museum:tabsLabel')} onKeyDown={onTabKey}>
-            {TABS.map((id) => (
+            {tabs.map((id) => (
               <button
                 key={id}
                 type="button"
@@ -361,7 +387,9 @@ export function MuseumPage() {
             {museumError && !museum ? (
               <Failure error={museumError} onRetry={() => setTick((value) => value + 1)} />
             ) : null}
-            {tab === 'gallery' ? (
+            {tab === 'styles' ? (
+              <StylesBoard rows={boardRows} shelves={shelves} own={mine} />
+            ) : tab === 'gallery' ? (
               <div className={styles.layout}>
                 <GallerySide
                   query={query}
@@ -456,6 +484,71 @@ export function MuseumPage() {
         </>
       )}
     </article>
+  )
+}
+
+function StylesBoard({
+  rows,
+  shelves,
+  own,
+}: {
+  rows: StyleSummary[] | null
+  shelves: Shelf[] | null
+  own: boolean
+}) {
+  const { t } = useTranslation(['museum', 'common'])
+  if (!rows) return <Notice kind="loading">{t('common:loading')}</Notice>
+  if (rows.length === 0) return <Notice kind="empty">{t('museum:stylesEmpty')}</Notice>
+  return (
+    <section>
+      {own ? (
+        <p>
+          <Link to="/styles">{t('museum:stylesLink')}</Link>
+        </p>
+      ) : null}
+      <ul className="plain">
+        {rows.map((style) => {
+          const shelf = shelves?.find((item) => item.slug === style.slug)
+          const owned = shelf?.owned ?? style.owned
+          const total = shelf?.total ?? style.total
+          const knowledgeLabel = t('museum:styleKnowledge', { level: style.knowledge.level, xp: style.knowledge.xp })
+          return (
+            <li key={style.id}>
+              <strong>{style.title}</strong>
+              {style.status === 'soon' ? <span className="mark">{t('museum:styleSoon')}</span> : null}
+              <p>
+                {style.threshold !== null
+                  ? t('museum:stylePointsOf', { points: style.points, threshold: style.threshold })
+                  : t('museum:stylePoints', { points: style.points })}
+              </p>
+              {owned !== null && total !== null ? <p>{t('museum:styleUnique', { owned, total })}</p> : null}
+              <p>{knowledgeLabel}</p>
+              <KnowledgeMeter
+                label={knowledgeLabel}
+                xp={style.knowledge.xp}
+                start={style.knowledge.levelStartXp}
+                end={style.knowledge.levelEndXp}
+              />
+              {style.path ? (
+                <p>{t('museum:stylePath', { done: style.path.sectionsDone, total: style.path.sectionsTotal })}</p>
+              ) : null}
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
+function KnowledgeMeter({ label, xp, start, end }: { label: string; xp: number; start: number; end: number }) {
+  const span = end - start
+  const width = xp < start ? 0 : span <= 0 ? (xp >= end ? 100 : 0) : Math.max(0, Math.min(100, Math.round(((xp - start) / span) * 100)))
+  const ceiling = Math.max(end, start)
+  const now = Math.max(start, Math.min(ceiling, xp))
+  return (
+    <span className="pointsMeter" role="meter" aria-label={label} aria-valuemin={start} aria-valuemax={ceiling} aria-valuenow={now}>
+      <span style={{ width: `${width}%` }} />
+    </span>
   )
 }
 

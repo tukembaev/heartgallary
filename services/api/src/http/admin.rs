@@ -71,6 +71,25 @@ pub async fn update_artwork(
     Ok(json_ok(ops::patch_artwork(&state, id, &body).await?))
 }
 
+pub async fn calibrate_styles(State(state): State<AppState>, headers: HeaderMap) -> Result<Response, ApiError> {
+    let user = ops::require_user(&state, &headers).await?;
+    require_admin(&user)?;
+    limit_user(&state, user.id)?;
+    Ok(json_ok(ops::calibrate_all(&state).await?))
+}
+
+pub async fn patch_style(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+    Json(body): Json<Value>,
+) -> Result<Response, ApiError> {
+    let user = ops::require_user(&state, &headers).await?;
+    require_admin(&user)?;
+    limit_user(&state, user.id)?;
+    Ok(json_ok(ops::patch_style(&state, &slug, &body).await?))
+}
+
 pub async fn daily(State(state): State<AppState>, headers: HeaderMap) -> Result<Response, ApiError> {
     let user = ops::require_user(&state, &headers).await?;
     require_admin(&user)?;

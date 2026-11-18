@@ -16,8 +16,6 @@ pub struct OpenBody {
     genre_slug: Option<String>,
     #[serde(default)]
     artist_id: Option<Uuid>,
-    #[serde(default)]
-    pay_with: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -32,14 +30,9 @@ pub async fn open(
 ) -> Result<Response, ApiError> {
     let user = ops::require_user(&state, &headers).await?;
     limit_user(&state, user.id)?;
-    let pay_shards = match body.pay_with.as_deref() {
-        None | Some("coins") => false,
-        Some("shards") => true,
-        Some(_) => return Err(ApiError::bad("pay_with must be coins or shards")),
-    };
     let key = idempotency_key(&headers)?;
     Ok(json_ok(
-        ops::open_pack(&state, user.id, body.genre_slug.as_deref(), body.artist_id, pay_shards, key).await?,
+        ops::open_pack(&state, user.id, body.genre_slug.as_deref(), body.artist_id, key).await?,
     ))
 }
 

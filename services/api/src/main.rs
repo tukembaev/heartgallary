@@ -61,6 +61,12 @@ async fn main() -> Result<(), error::BoxError> {
         smtp_port: settings.smtp_port,
     };
     tracing::info!(connections = state.pool.size(), "database pool ready");
+    for rarity in heart_domain::Rarity::ALL {
+        if !heart_domain::offer_price_is_fair(rarity, &state.config) {
+            tracing::warn!(%rarity, "offer price is below the pack's expected point price");
+        }
+    }
+    bootstrap::refresh_styles(&state).await;
     let app = http::router(state);
     let listener = tokio::net::TcpListener::bind(settings.bind).await?;
     tracing::info!(addr = %settings.bind, "listening");

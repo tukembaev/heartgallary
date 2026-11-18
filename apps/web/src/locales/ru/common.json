@@ -27,7 +27,7 @@
   "rarity": {
     "common": "Обычная",
     "rare": "Редкая",
-    "epic": "Эпическая",
+    "epic": "Мифическая",
     "legendary": "Легендарная"
   },
   "artworkAlt": "{{title}}, {{artist}}",
@@ -50,5 +50,18 @@
     "recognized": "Узнал",
     "known": "Знаю",
     "master": "Мастер"
+  },
+  "conflict": {
+    "style_locked": "Стиль ещё закрыт. Откройте его в разделе стилей.",
+    "not_enough_points": "Очков пока не хватает. Нужно {{need}}, сейчас {{have}}.",
+    "not_enough_pointsHave": "Очков пока не хватает. Сейчас {{have}}.",
+    "not_enough_pointsShort": "Очков пока не хватает.",
+    "nothing_to_gain": "Разбирать нечего: лишних копий нет.",
+    "not_ready": "Этот стиль ещё не готов.",
+    "already_open": "Стиль уже открыт.",
+    "starter_not_allowed": "Бесплатное открытие уже использовано.",
+    "not_enough_coins": "Не хватает монет. Нужно {{need}}, сейчас {{have}}.",
+    "not_enough_coinsHave": "Не хватает монет. Сейчас {{have}}.",
+    "not_enough_coinsShort": "Не хватает монет."
   }
 }

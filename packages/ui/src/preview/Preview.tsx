@@ -6,7 +6,6 @@ import {
   CollectionMeter,
   EnergyMeter,
   ExplanationPanel,
-  HuntScale,
   IconButton,
   HoverCard,
   Modal,
@@ -17,7 +16,6 @@ import {
   PackOpener,
   QuizChoices,
   ResourcePills,
-  SwipeDeck,
   TabBar,
   TextField,
 } from '../index'
@@ -26,7 +24,6 @@ import type {
   MuseumSlotsProps,
   PackCard,
   QuizOptions,
-  SwipeDirection,
 } from '../index'
 import { MarkIcon } from '../icons'
 import { studyPlate } from './plates'
@@ -71,7 +68,7 @@ const studies: ArtworkCardProps[] = [
     artist: 'Мастерская',
     year: '1890',
     rarity: 'epic',
-    rarityLabel: 'Эпическая',
+    rarityLabel: 'Мифическая',
     badge: 'none',
   },
   {
@@ -118,7 +115,7 @@ const packCards: PackCard[] = [
     artist: 'Мастерская',
     year: '1890',
     rarity: 'epic',
-    rarityLabel: 'Эпическая',
+    rarityLabel: 'Мифическая',
     badge: 'duplicate',
     duplicateText: 'Дубликат: +50 осколков',
   },
@@ -155,27 +152,6 @@ const centuryOptions = [
   { id: '20', label: 'XX век' },
 ] as const satisfies QuizOptions
 
-const swipeCards = [
-  {
-    imageUrl: plates.clay,
-    alt: 'Однотонная глиняная пластина с двойной рамкой',
-    title: 'Пластина III',
-    artist: 'Мастерская',
-  },
-  {
-    imageUrl: plates.sage,
-    alt: 'Однотонная шалфейная пластина с двойной рамкой',
-    title: 'Пластина II',
-    artist: 'Мастерская',
-  },
-  {
-    imageUrl: plates.mist,
-    alt: 'Однотонная туманная пластина с двойной рамкой',
-    title: 'Пластина V',
-    artist: 'Мастерская',
-  },
-]
-
 const museumSlots: MuseumSlotsProps['slots'] = [
   {
     id: 'slot-1',
@@ -202,13 +178,6 @@ const tabs = [
   { id: 'hall', label: 'Зал' },
 ] as const
 
-const swipeLabels: Record<SwipeDirection, string> = {
-  like: 'Нравится',
-  hunt: 'Охота',
-  dislike: 'Не нравится',
-  skip: 'Пропуск',
-}
-
 function CatalogueNote({ text }: { text: string }) {
   return <p className={styles.note}>{text}</p>
 }
@@ -219,9 +188,6 @@ export function Preview() {
   const [packKey, setPackKey] = useState(0)
   const [followUp, setFollowUp] = useState('Кнопка «Узнать больше» пока не нажата.')
   const [answer, setAnswer] = useState<string | null>(null)
-  const [swipeIndex, setSwipeIndex] = useState(0)
-  const [previousIndex, setPreviousIndex] = useState<number | null>(null)
-  const [lastSwipe, setLastSwipe] = useState('Жест ещё не выбран.')
   const [museumIndex, setMuseumIndex] = useState<number | null>(null)
   const [artistName, setArtistName] = useState('')
   const [artistError, setArtistError] = useState<string | undefined>()
@@ -230,10 +196,7 @@ export function Preview() {
   const [revealOpen, setRevealOpen] = useState(false)
   const [caption, setCaption] = useState('')
 
-  const currentSwipe = swipeCards[swipeIndex] ?? swipeCards[0]
   const activeTab = tabs.find((item) => item.id === tab)
-
-  if (!currentSwipe) return null
 
   return (
     <div className={styles.page}>
@@ -381,52 +344,11 @@ export function Preview() {
         />
       </section>
 
-      <section className={styles.section} aria-labelledby="swipe-title">
-        <h2 id="swipe-title" className={styles.sectionTitle}>
-          Свайп
-        </h2>
-        <SwipeDeck
-          imageUrl={currentSwipe.imageUrl}
-          alt={currentSwipe.alt}
-          title={currentSwipe.title}
-          artist={currentSwipe.artist}
-          deckLabel="Карточка для оценки"
-          hint="Стрелки: вправо — нравится, вверх — охота, влево — не нравится, вниз — пропуск. Вернуть — отдельная кнопка."
-          likeLabel={swipeLabels.like}
-          huntLabel={swipeLabels.hunt}
-          dislikeLabel={swipeLabels.dislike}
-          skipLabel={swipeLabels.skip}
-          undoLabel="Вернуть"
-          undoDisabled={previousIndex === null}
-          onUndo={() => {
-            if (previousIndex === null) return
-            setSwipeIndex(previousIndex)
-            setPreviousIndex(null)
-            setLastSwipe('Последний жест отменён.')
-          }}
-          onAction={(action) => {
-            setPreviousIndex(swipeIndex)
-            setLastSwipe(swipeLabels[action])
-            setSwipeIndex((value) => (value + 1) % swipeCards.length)
-          }}
-        />
-        <p className={styles.choice} role="status">
-          {lastSwipe}
-        </p>
-      </section>
-
       <section className={styles.section} aria-labelledby="progress-title">
         <h2 id="progress-title" className={styles.sectionTitle}>
-          Коллекция и охота
+          Коллекция
         </h2>
-        <div className={styles.split}>
-          <CollectionMeter label="Импрессионизм" value={12} total={150} />
-          <HuntScale
-            progress={4}
-            goal={10}
-            caption="Гарантия охоты: паки жанра без цели"
-          />
-        </div>
+        <CollectionMeter label="Импрессионизм" value={12} total={150} />
       </section>
 
       <section className={styles.section} aria-labelledby="museum-title">

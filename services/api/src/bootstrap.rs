@@ -72,3 +72,12 @@ pub async fn ensure_admin(pool: &PgPool, email: &str, nick: &str) -> Result<(), 
     tracing::info!(%user_id, "admin user ready");
     Ok(())
 }
+
+/// Recomputes style unlock rows that disagree with the catalog or the economy.
+/// A genre with an empty pool is skipped. Startup continues if this fails.
+pub async fn refresh_styles(state: &crate::state::AppState) {
+    match crate::ops::refresh_calibration(state, false).await {
+        Ok(updated) => tracing::info!(updated, "style calibration checked"),
+        Err(error) => tracing::warn!(%error, "style calibration skipped"),
+    }
+}

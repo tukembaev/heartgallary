@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { api } from '../api/client'
+import { isStyleLocked } from '../api/errors'
 import type {
   PathAttempt,
   PathAttemptResult,
@@ -100,7 +101,12 @@ export function PathNodePage() {
           // The quiz stays on the node when the attempt API is not available.
         }
       } catch (caught) {
-        if (live) setError(caught)
+        if (!live) return
+        if (isStyleLocked(caught)) {
+          navigate('/styles', { replace: true })
+          return
+        }
+        setError(caught)
       } finally {
         if (live) setLoading(false)
       }
@@ -145,6 +151,10 @@ export function PathNodePage() {
       if (next.unlocked.length > 0) setReveal(true)
       await session.refresh()
     } catch (caught) {
+      if (isStyleLocked(caught)) {
+        navigate('/styles', { replace: true })
+        return
+      }
       setError(caught)
     } finally {
       setPending(false)
@@ -167,6 +177,10 @@ export function PathNodePage() {
       if (graded.unlocked.length > 0) setReveal(true)
       await session.refresh()
     } catch (caught) {
+      if (isStyleLocked(caught)) {
+        navigate('/styles', { replace: true })
+        return
+      }
       setError(caught)
     } finally {
       setPending(false)
@@ -195,6 +209,10 @@ export function PathNodePage() {
       if (graded.unlocked.length > 0) setReveal(true)
       await session.refresh()
     } catch (caught) {
+      if (isStyleLocked(caught)) {
+        navigate('/styles', { replace: true })
+        return
+      }
       setError(caught)
     } finally {
       setPending(false)
@@ -212,7 +230,7 @@ export function PathNodePage() {
   return (
     <Page title={preview?.title || node?.title || t('paths:materialPending')} lead={preview?.sectionTitle || node?.sectionTitle} busy={loading || pending}>
       <div className={styles.reader}>
-        <Link className="textLink" to={back}>
+        <Link className="textLink" to={back} state={result?.completion ? { completion: result.completion } : undefined}>
           {t('paths:back')}
         </Link>
         {loading ? <Notice kind="loading">{t('common:loading')}</Notice> : null}
@@ -302,6 +320,9 @@ export function PathNodePage() {
           <section>
             <StarRating value={result.stars} label={t('paths:stars', { count: result.stars })} />
             <p>{t('paths:percent', { count: result.percent })}</p>
+            {result.completion ? (
+              <p>{t('paths:completion', { coins: result.completion.coins, shards: result.completion.shards })}</p>
+            ) : null}
             {result.results.map((item) => (
               <p key={item.id}>{item.explanation}</p>
             ))}

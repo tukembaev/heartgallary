@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router-dom'
 
 import { api } from '../api/client'
-import type { CollectionCard, CollectionGenre, GalleryCard, Rarity, WorldGallery } from '../api/types'
+import type { CollectionCard, CollectionGenre, GalleryCard, Rarity, StyleSummary, WorldGallery } from '../api/types'
 import { ArtworkPlate } from '../components/ArtworkPlate'
 import { Failure, Notice, Page } from '../components/Chrome'
 import { cardStyle } from '../lib/cardStyle'
@@ -32,15 +32,17 @@ export function CollectionPage() {
   const [tick, setTick] = useState(0)
   const [query, setQuery] = useState('')
   const [styleSlugs, setStyleSlugs] = useState<string[]>([])
-  const [mineOnly, setMineOnly] = useState(false)
+  const [viewFilter, setViewFilter] = useState<'all' | 'mine' | 'opened' | 'closed'>('all')
+  const [styleRows, setStyleRows] = useState<StyleSummary[]>([])
 
   useEffect(() => {
     let live = true
     setLoading(true)
-    void api.getWorldGallery().then(
-      (next) => {
+    void Promise.all([api.getWorldGallery(), api.listStyles().catch(() => [] as StyleSummary[])]).then(
+      ([next, styles]) => {
         if (!live) return
         setGallery(next)
+        setStyleRows(styles)
         setError(null)
         setLoading(false)
       },
@@ -59,6 +61,11 @@ export function CollectionPage() {
   const styles = gallery?.styles ?? []
   const foldedQuery = fold(query.trim())
   const selected = useMemo(() => new Set(styleSlugs), [styleSlugs])
+  const openedSlugs = useMemo(
+    () => new Set(styleRows.filter((style) => style.opened).map((style) => style.slug)),
+    [styleRows],
+  )
+  const styleBySlug = useMemo(() => new Map(styleRows.map((style) => [style.slug, style])), [styleRows])
 
   const prepared = useMemo(
     () => cards.map((card) => ({ card, haystack: cardHaystack(card) })),
@@ -68,11 +75,14 @@ export function CollectionPage() {
   const matched = useMemo(() => {
     const tokens = foldedQuery.split(/\s+/).filter((token) => token.length > 0)
     return prepared.filter(({ card, haystack }) => {
-      if (mineOnly && !card.owned) return false
+      const slug = card.artwork.genreSlug
+      if (viewFilter === 'mine' && !card.owned) return false
+      if (viewFilter === 'opened' && (slug === null || !openedSlugs.has(slug))) return false
+      if (viewFilter === 'closed' && (slug === null || openedSlugs.has(slug))) return false
       if (tokens.length > 0 && !tokens.every((token) => haystack.includes(token))) return false
       return true
     })
-  }, [prepared, mineOnly, foldedQuery])
+  }, [prepared, viewFilter, openedSlugs, foldedQuery])
 
   const visible = useMemo(() => {
     if (selected.size === 0) return matched
@@ -98,7 +108,7 @@ export function CollectionPage() {
       return true
     }).length
   }, [prepared, foldedQuery, selected])
-  const filtersOn = query.trim().length > 0 || styleSlugs.length > 0 || mineOnly
+  const filtersOn = query.trim().length > 0 || styleSlugs.length > 0 || viewFilter !== 'all'
 
   function toggleStyle(slug: string) {
     setStyleSlugs((current) => (current.includes(slug) ? current.filter((item) => item !== slug) : [...current, slug]))
@@ -107,7 +117,7 @@ export function CollectionPage() {
   function resetFilters() {
     setQuery('')
     setStyleSlugs([])
-    setMineOnly(false)
+    setViewFilter('all')
   }
 
   return (
@@ -160,21 +170,33 @@ export function CollectionPage() {
                     onClick={() => toggleStyle(style.slug)}
                   >
                     {style.name}
+                    {styleBySlug.get(style.slug)?.status === 'soon' ? ` · ${t('collection:soon')}` : ''}
                     <span className="worldFilterCount">{count}</span>
                   </button>
                 )
               })}
             </div>
-            <div className="worldToggles">
-              <button
-                type="button"
-                className="profileFilter"
-                aria-pressed={mineOnly}
-                onClick={() => setMineOnly((value) => !value)}
-              >
-                {t('collection:mine')}
-                <span className="worldFilterCount">{ownedCount}</span>
-              </button>
+            <div className="worldToggles" role="group" aria-label={t('collection:stylesLabel')}>
+              {(['all', 'mine', 'opened', 'closed'] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="profileFilter"
+                  aria-pressed={viewFilter === id}
+                  onClick={() => setViewFilter(id)}
+                >
+                  {t(
+                    id === 'all'
+                      ? 'collection:filterAll'
+                      : id === 'mine'
+                        ? 'collection:mine'
+                        : id === 'opened'
+                          ? 'collection:filterOpened'
+                          : 'collection:filterClosed',
+                  )}
+                  {id === 'mine' ? <span className="worldFilterCount">{ownedCount}</span> : null}
+                </button>
+              ))}
               {filtersOn ? (
                 <button type="button" className="textButton" onClick={resetFilters}>
                   {t('collection:reset')}
@@ -214,6 +236,16 @@ function GalleryTile({ card }: { card: GalleryCard }) {
         owned: card.owned ? t('common:owned') : t('common:unowned'),
       })}
     >
+      {card.access && card.access.tier !== 'full' ? (
+        <>
+          {card.access.tier === 'teaser' ? <span className="accessLock">{t('collection:locked')}</span> : null}
+          <span className="levelBadge">
+            {t('collection:levelBadge', {
+              level: card.access.tier === 'basic' ? card.access.currentLevel : card.access.requiredLevel,
+            })}
+          </span>
+        </>
+      ) : null}
       <ArtworkPlate
         rarity={artwork.rarity}
         imageUrl={artwork.imageUrl}
@@ -245,15 +277,18 @@ export function CollectionGenrePage() {
   const [pending, setPending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [view, setView] = useState<'owned' | 'craft'>('owned')
+  const [style, setStyle] = useState<StyleSummary | null>(null)
+  const [confirm, setConfirm] = useState<'dismantle' | 'common' | 'rare' | null>(null)
 
   useEffect(() => {
     let live = true
     setLoading(true)
     setNotice(null)
-    void api.getCollectionGenre(genre).then(
-      (next) => {
+    void Promise.all([api.getCollectionGenre(genre), api.listStyles().catch(() => [] as StyleSummary[])]).then(
+      ([next, styles]) => {
         if (!live) return
         setData(next)
+        setStyle(styles.find((item) => item.slug === next.slug || item.slug === genre || item.id === genre) ?? null)
         setError(null)
         setLoading(false)
       },
@@ -267,6 +302,40 @@ export function CollectionGenrePage() {
       live = false
     }
   }, [genre, tick])
+
+  async function runDismantle() {
+    if (!data) return
+    setPending(true)
+    setError(null)
+    try {
+      const result = await api.dismantleCards({ genre_slug: data.slug, all_extras: true })
+      setConfirm(null)
+      setNotice(t('collection:dismantled', { count: result.shardsGained }))
+      await session.refresh()
+      setTick((value) => value + 1)
+    } catch (caught) {
+      setConfirm(null)
+      setError(caught)
+      setPending(false)
+    }
+  }
+
+  async function runMelt(from: 'common' | 'rare') {
+    if (!data) return
+    setPending(true)
+    setError(null)
+    try {
+      await api.meltCards({ genre_slug: data.slug, from })
+      setConfirm(null)
+      setNotice(t('collection:melted'))
+      await session.refresh()
+      setTick((value) => value + 1)
+    } catch (caught) {
+      setConfirm(null)
+      setError(caught)
+      setPending(false)
+    }
+  }
 
   async function craft() {
     if (!chosen) return
@@ -289,6 +358,9 @@ export function CollectionGenrePage() {
   const owned = data?.items.filter((item) => item.owned) ?? []
   const craftable = data?.items.filter((item) => !item.owned) ?? []
   const shards = data?.shards ?? session.profile?.shards ?? 0
+  const yieldShards = previewYield(owned)
+  const commonExtras = extrasOf(owned, 'common')
+  const rareExtras = extrasOf(owned, 'rare')
 
   return (
     <Page title={t('collection:genreTitle', { name })} lead={t('collection:genreLead')} busy={loading || pending}>
@@ -313,17 +385,44 @@ export function CollectionGenrePage() {
             <dd>{data.total}</dd>
           </div>
           <div>
-            <dt>{t('collection:summaryWanted')}</dt>
-            <dd>
-              {data.wanted}
-              <small> / {data.wantedTotal}</small>
-            </dd>
-          </div>
-          <div>
             <dt>{t('collection:shardsLabel')}</dt>
             <dd>{shards}</dd>
           </div>
+          {style && style.threshold !== null ? (
+            <div>
+              <dt>{t('collection:pointsOf', { points: style.points, threshold: style.threshold })}</dt>
+              <dd>
+                {style.points}/{style.threshold}
+              </dd>
+            </div>
+          ) : null}
         </dl>
+      ) : null}
+      {style ? (
+        <p className="note">
+          {style.threshold !== null
+            ? t('collection:pointsOf', { points: style.points, threshold: style.threshold })
+            : t('collection:pointsOnly', { points: style.points })}
+          {' · '}
+          {t('collection:knowledgeLine', { level: style.knowledge.level, xp: style.knowledge.xp })}
+        </p>
+      ) : null}
+      {data ? (
+        <div className="actions">
+          <Button variant="quiet" disabled={pending} onClick={() => setConfirm('dismantle')}>
+            {t('collection:dismantle')}
+          </Button>
+          {data.meltReady.common ? (
+            <Button variant="quiet" disabled={pending} onClick={() => setConfirm('common')}>
+              {t('collection:melt')} · {t('collection:meltFrom.common')}
+            </Button>
+          ) : null}
+          {data.meltReady.rare ? (
+            <Button variant="quiet" disabled={pending} onClick={() => setConfirm('rare')}>
+              {t('collection:melt')} · {t('collection:meltFrom.rare')}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
       <div className="profileFilters" role="group" aria-label={name}>
         <button type="button" className="profileFilter" aria-pressed={view === 'owned'} onClick={() => setView('owned')}>
@@ -392,6 +491,41 @@ export function CollectionGenrePage() {
         </section>
       )}
       <Modal
+        open={confirm !== null}
+        title={confirm === 'dismantle' ? t('collection:dismantleTitle') : t('collection:meltTitle')}
+        closeLabel={t('common:close')}
+        onClose={() => setConfirm(null)}
+      >
+        {confirm === 'dismantle' ? (
+          <div className="stack">
+            <p>
+              {yieldShards !== null
+                ? t('collection:dismantleConfirm', { shards: yieldShards })
+                : t('collection:dismantle')}
+            </p>
+            <Button disabled={pending} onClick={() => void runDismantle()}>
+              {t('collection:dismantleYes')}
+            </Button>
+          </div>
+        ) : null}
+        {confirm === 'common' || confirm === 'rare' ? (
+          <div className="stack">
+            <p>
+              {(confirm === 'common' ? data?.meltRecipe.commonExtras : data?.meltRecipe.rareExtras) !== null
+                ? t('collection:meltConfirm', {
+                    need: confirm === 'common' ? data?.meltRecipe.commonExtras : data?.meltRecipe.rareExtras,
+                    have: confirm === 'common' ? commonExtras : rareExtras,
+                    from: t(`collection:meltFrom.${confirm}`),
+                  })
+                : t('collection:meltConfirmPlain', { from: t(`collection:meltFrom.${confirm}`) })}
+            </p>
+            <Button disabled={pending} onClick={() => void runMelt(confirm)}>
+              {t('collection:meltYes')}
+            </Button>
+          </div>
+        ) : null}
+      </Modal>
+      <Modal
         open={chosen !== null}
         title={t('collection:craftTitle')}
         closeLabel={t('common:close')}
@@ -413,11 +547,11 @@ export function CollectionGenrePage() {
             </p>
             <p className="note">{chosen.artwork.artist || t('common:artistUnknown')}</p>
             <p>{t('collection:craftCost', { cost: chosen.craftCost ?? CRAFT_COST[chosen.artwork.rarity] })}</p>
-            {chosen.artwork.rarity === 'legendary' ? (
+            {chosen.artwork.rarity === 'legendary' && data?.knownRequired != null ? (
               <p>
                 {t('collection:legendCraft', {
-                  count: data?.knownRequired ?? 10,
-                  known: data?.knownCount ?? 0,
+                  count: data.knownRequired,
+                  known: data.knownCount,
                 })}
               </p>
             ) : null}
@@ -429,6 +563,25 @@ export function CollectionGenrePage() {
       </Modal>
     </Page>
   )
+}
+
+function extrasOf(items: CollectionCard[], rarity: Rarity): number {
+  return items.reduce((sum, item) => {
+    if (item.artwork.rarity !== rarity) return sum
+    const extras = item.extras ?? Math.max(0, item.count - 1)
+    return sum + extras
+  }, 0)
+}
+
+function previewYield(items: CollectionCard[]): number | null {
+  let total = 0
+  for (const item of items) {
+    const extras = item.extras ?? Math.max(0, item.count - 1)
+    if (extras <= 0) continue
+    if (item.dismantleValue === null) return null
+    total += extras * item.dismantleValue
+  }
+  return total
 }
 
 function CardPlate({ rarity, children }: { rarity: Rarity; children?: ReactNode }) {

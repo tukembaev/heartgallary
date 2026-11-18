@@ -4,7 +4,8 @@
   "tabsLabel": "Разделы карточек",
   "tab": {
     "gallery": "Галерея",
-    "collection": "Коллекция"
+    "collection": "Коллекция",
+    "styles": "Стили"
   },
   "search": "Фильтр по картине или автору",
   "results_one": "{{count}} результат",
@@ -36,5 +37,13 @@
   "copyStat_many": "{{count}} экземпляров",
   "copyStat_other": "{{count}} экземпляров",
   "count": "×{{count}}",
-  "favorites": "Любимые авторы"
+  "favorites": "Любимые авторы",
+  "stylesEmpty": "Открытых стилей пока нет.",
+  "stylesLink": "Все стили",
+  "stylePoints": "{{points}} очков",
+  "stylePointsOf": "{{points}} из {{threshold}}",
+  "styleUnique": "Уникальные {{owned}} из {{total}}",
+  "styleKnowledge": "Уровень {{level}} · {{xp}} опыта",
+  "stylePath": "Путь {{done}} из {{total}}",
+  "styleSoon": "Скоро"
 }

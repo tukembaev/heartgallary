@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { failureKind, type FailureKind } from '../api/errors'
+import { conflictInfo, failureKind, type FailureKind } from '../api/errors'
 import { waitParts } from '../lib/present'
 
 export function usePageTitle(title: string) {
@@ -68,12 +68,36 @@ const failureKey: Record<FailureKind, 'notReady' | 'unauthorized' | 'forbidden' 
   error: 'error',
 }
 
+const CONFLICTS = new Set([
+  'style_locked',
+  'not_enough_points',
+  'nothing_to_gain',
+  'not_ready',
+  'already_open',
+  'starter_not_allowed',
+  'not_enough_coins',
+])
+
 export function Failure({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useTranslation('common')
   const kind = failureKind(error)
+  const conflict = conflictInfo(error)
+  let message = t(failureKey[kind])
+  if (conflict && CONFLICTS.has(conflict.code)) {
+    const withCounts = conflict.need !== null && conflict.have !== null
+    const key =
+      conflict.code === 'not_enough_coins' || conflict.code === 'not_enough_points'
+        ? withCounts
+          ? `conflict.${conflict.code}`
+          : conflict.have !== null
+            ? `conflict.${conflict.code}Have`
+            : `conflict.${conflict.code}Short`
+        : `conflict.${conflict.code}`
+    message = t(key, { need: conflict.need ?? 0, have: conflict.have ?? 0 })
+  }
   return (
     <Notice kind={kind === 'not_ready' ? 'pending' : 'error'}>
-      <span>{t(failureKey[kind])}</span>
+      <span>{message}</span>
       {onRetry ? (
         <button type="button" className="textButton" onClick={onRetry}>
           {t('retry')}

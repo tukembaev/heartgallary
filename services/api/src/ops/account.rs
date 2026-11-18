@@ -300,22 +300,12 @@ async fn merge_into(tx: &mut Tx<'_>, state: &AppState, donor: Uuid, survivor: Uu
     }
 
     merge_cards(tx, state, donor, survivor).await?;
-    merge_hunts(tx, donor, survivor).await?;
+    merge_progress(tx, donor, survivor).await?;
     sqlx::query(
         "UPDATE pity_counters AS s SET \
            packs_since_epic = GREATEST(s.packs_since_epic, d.packs_since_epic), \
            packs_since_legend = GREATEST(s.packs_since_legend, d.packs_since_legend) \
          FROM pity_counters d WHERE s.user_id = $1 AND d.user_id = $2",
-    )
-    .bind(survivor)
-    .bind(donor)
-    .execute(&mut **tx)
-    .await
-    .map_err(db)?;
-    sqlx::query(
-        "INSERT INTO swipes (user_id, artwork_id, direction, created_at) \
-         SELECT $1, artwork_id, direction, created_at FROM swipes WHERE user_id = $2 \
-         ON CONFLICT (user_id, artwork_id) DO NOTHING",
     )
     .bind(survivor)
     .bind(donor)
@@ -460,53 +450,110 @@ fn prefer_card(a: heart_domain::MasteryCard, b: heart_domain::MasteryCard) -> he
     win
 }
 
-async fn merge_hunts(tx: &mut Tx<'_>, donor: Uuid, survivor: Uuid) -> Result<(), ApiError> {
-    let rows = sqlx::query(
-        "SELECT id, user_id, artwork_id, progress FROM hunts \
-         WHERE user_id IN ($1, $2) AND active ORDER BY CASE WHEN user_id = $2 THEN 0 ELSE 1 END, created_at",
-    )
-    .bind(donor)
-    .bind(survivor)
-    .fetch_all(&mut **tx)
-    .await
-    .map_err(db)?;
-    let mut kept: Vec<(Uuid, Uuid, i32)> = Vec::new();
-    for row in &rows {
-        let id: Uuid = row.try_get("id").map_err(db)?;
-        let _owner: Uuid = row.try_get("user_id").map_err(db)?;
-        let artwork: Uuid = row.try_get("artwork_id").map_err(db)?;
-        let progress: i32 = row.try_get("progress").map_err(db)?;
-        if let Some(existing) = kept.iter_mut().find(|item| item.0 == artwork) {
-            if progress > existing.2 {
-                existing.1 = id;
-                existing.2 = progress;
-            }
-            continue;
-        }
-        if kept.len() < 3 {
-            kept.push((artwork, id, progress));
-        }
-    }
-    let kept_ids: Vec<Uuid> = kept.iter().map(|item| item.1).collect();
-    for (artwork, id, progress) in kept {
-        sqlx::query("UPDATE hunts SET user_id = $2, progress = $3, active = true WHERE id = $1")
-            .bind(id)
-            .bind(survivor)
-            .bind(progress)
-            .execute(&mut **tx)
-            .await
-            .map_err(db)?;
-        let _ = artwork;
-    }
+async fn merge_progress(tx: &mut Tx<'_>, donor: Uuid, survivor: Uuid) -> Result<(), ApiError> {
     sqlx::query(
-        "UPDATE hunts SET active = false WHERE user_id IN ($1, $2) AND active AND NOT (id = ANY($3))",
+        "INSERT INTO user_styles (user_id, genre_id, opened_via, opened_at) \
+         SELECT $1, genre_id, opened_via, opened_at FROM user_styles WHERE user_id = $2 \
+         ON CONFLICT (user_id, genre_id) DO UPDATE SET \
+           opened_at = LEAST(user_styles.opened_at, EXCLUDED.opened_at), \
+           opened_via = CASE WHEN EXCLUDED.opened_at < user_styles.opened_at \
+             THEN EXCLUDED.opened_via ELSE user_styles.opened_via END",
     )
-    .bind(donor)
     .bind(survivor)
-    .bind(&kept_ids)
+    .bind(donor)
     .execute(&mut **tx)
     .await
     .map_err(db)?;
+    sqlx::query(
+        "INSERT INTO style_knowledge (user_id, genre_id, xp) \
+         SELECT $1, genre_id, xp FROM style_knowledge WHERE user_id = $2 \
+         ON CONFLICT (user_id, genre_id) DO UPDATE SET xp = GREATEST(style_knowledge.xp, EXCLUDED.xp)",
+    )
+    .bind(survivor)
+    .bind(donor)
+    .execute(&mut **tx)
+    .await
+    .map_err(db)?;
+    sqlx::query(
+        "INSERT INTO path_node_progress (user_id, node_id, state, best_stars, idempotency_key, updated_at) \
+         SELECT $1, node_id, state, best_stars, idempotency_key, updated_at FROM path_node_progress WHERE user_id = $2 \
+         ON CONFLICT (user_id, node_id) DO UPDATE SET \
+           state = CASE WHEN path_node_progress.state = 'credited' OR EXCLUDED.state = 'credited' \
+             THEN 'credited' ELSE path_node_progress.state END, \
+           best_stars = GREATEST(path_node_progress.best_stars, EXCLUDED.best_stars)",
+    )
+    .bind(survivor)
+    .bind(donor)
+    .execute(&mut **tx)
+    .await
+    .map_err(db)?;
+    sqlx::query(
+        "INSERT INTO path_xp (user_id, path_id, xp) \
+         SELECT $1, path_id, xp FROM path_xp WHERE user_id = $2 \
+         ON CONFLICT (user_id, path_id) DO UPDATE SET xp = GREATEST(path_xp.xp, EXCLUDED.xp)",
+    )
+    .bind(survivor)
+    .bind(donor)
+    .execute(&mut **tx)
+    .await
+    .map_err(db)?;
+    sqlx::query(
+        "INSERT INTO path_reward_claims (user_id, tier_id, idempotency_key, claimed_at) \
+         SELECT $1, tier_id, idempotency_key, claimed_at FROM path_reward_claims WHERE user_id = $2 \
+         ON CONFLICT (user_id, tier_id) DO NOTHING",
+    )
+    .bind(survivor)
+    .bind(donor)
+    .execute(&mut **tx)
+    .await
+    .map_err(db)?;
+    sqlx::query(
+        "UPDATE path_completion_claims d SET user_id = $1 \
+         WHERE d.user_id = $2 AND NOT EXISTS ( \
+           SELECT 1 FROM path_completion_claims s WHERE s.user_id = $1 AND s.path_id = d.path_id \
+         )",
+    )
+    .bind(survivor)
+    .bind(donor)
+    .execute(&mut **tx)
+    .await
+    .map_err(db)?;
+    sqlx::query("DELETE FROM path_completion_claims WHERE user_id = $1")
+        .bind(donor)
+        .execute(&mut **tx)
+        .await
+        .map_err(db)?;
+    sqlx::query("UPDATE artwork_notes SET user_id = $1 WHERE user_id = $2")
+        .bind(survivor)
+        .bind(donor)
+        .execute(&mut **tx)
+        .await
+        .map_err(db)?;
+    sqlx::query("DELETE FROM user_styles WHERE user_id = $1")
+        .bind(donor)
+        .execute(&mut **tx)
+        .await
+        .map_err(db)?;
+    sqlx::query("DELETE FROM style_knowledge WHERE user_id = $1")
+        .bind(donor)
+        .execute(&mut **tx)
+        .await
+        .map_err(db)?;
+    sqlx::query("DELETE FROM path_node_progress WHERE user_id = $1")
+        .bind(donor)
+        .execute(&mut **tx)
+        .await
+        .map_err(db)?;
+    sqlx::query("DELETE FROM path_xp WHERE user_id = $1")
+        .bind(donor)
+        .execute(&mut **tx)
+        .await
+        .map_err(db)?;
+    sqlx::query("DELETE FROM path_reward_claims WHERE user_id = $1")
+        .bind(donor)
+        .execute(&mut **tx)
+        .await
+        .map_err(db)?;
     Ok(())
 }
 
@@ -651,15 +698,24 @@ pub async fn export_me(state: &AppState, user: &SessionUser) -> Result<Value, Ap
         user.id,
     )
     .await?;
-    let swipes = rows_json(
+    let styles = rows_json(
         &mut tx,
-        "SELECT artwork_id, direction::text AS direction, created_at FROM swipes WHERE user_id = $1",
+        "SELECT g.slug, us.opened_via, us.opened_at FROM user_styles us \
+         JOIN genres g ON g.id = us.genre_id WHERE us.user_id = $1 ORDER BY us.opened_at",
         user.id,
     )
     .await?;
-    let hunts = rows_json(
+    let knowledge = rows_json(
         &mut tx,
-        "SELECT id, artwork_id, progress, active, created_at FROM hunts WHERE user_id = $1",
+        "SELECT g.slug, sk.xp FROM style_knowledge sk JOIN genres g ON g.id = sk.genre_id \
+         WHERE sk.user_id = $1 ORDER BY g.slug",
+        user.id,
+    )
+    .await?;
+    let notes = rows_json(
+        &mut tx,
+        "SELECT id, artwork_id, kind, x, y, body, created_at, updated_at \
+         FROM artwork_notes WHERE user_id = $1 ORDER BY created_at",
         user.id,
     )
     .await?;
@@ -674,8 +730,9 @@ pub async fn export_me(state: &AppState, user: &SessionUser) -> Result<Value, Ap
         "profile": profile,
         "cards": cards,
         "ledger": ledger,
-        "swipes": swipes,
-        "hunts": hunts,
+        "styles": styles,
+        "knowledge": knowledge,
+        "notes": notes,
         "museum": museum,
     }))
 }

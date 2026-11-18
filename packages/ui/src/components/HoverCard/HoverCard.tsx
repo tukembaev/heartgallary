@@ -5,14 +5,17 @@ import styles from './HoverCard.module.css'
 
 export type HoverCardProps = {
   title: string
+  kicker?: string
   children: ReactNode
   content: ReactNode
+  placement?: 'vertical' | 'side'
+  size?: 'regular' | 'wide'
 }
 
 type Spot = {
   top: number
   left: number
-  place: 'above' | 'below'
+  place: 'above' | 'below' | 'left' | 'right'
   arrow: number
   tone: CSSProperties
 }
@@ -47,7 +50,7 @@ function toneOf(node: HTMLElement): CSSProperties {
   return vars
 }
 
-export function HoverCard({ title, children, content }: HoverCardProps) {
+export function HoverCard({ title, kicker, children, content, placement = 'vertical', size = 'regular' }: HoverCardProps) {
   const [open, setOpen] = useState(false)
   const [spot, setSpot] = useState<Spot | null>(null)
   const reduced = usePrefersReducedMotion()
@@ -96,7 +99,35 @@ export function HoverCard({ title, children, content }: HoverCardProps) {
       const bounds = clippingBounds(wrap)
       const width = card.offsetWidth
       const height = card.offsetHeight
-      const gap = 10
+      const gap = 12
+      const tone = toneOf(wrap)
+      if (placement === 'side') {
+        const spaceRight = bounds.right - rect.right
+        const spaceLeft = rect.left - bounds.left
+        const room = (side: 'left' | 'right') => (side === 'right' ? spaceRight : spaceLeft)
+        const origin = (side: 'left' | 'right') => (side === 'right' ? rect.right + gap : rect.left - width - gap)
+        let side: 'left' | 'right' = spaceRight >= spaceLeft ? 'right' : 'left'
+        if (room(side) < width + gap && room(side === 'right' ? 'left' : 'right') > room(side)) {
+          side = side === 'right' ? 'left' : 'right'
+        }
+        const minLeft = Math.max(8, bounds.left + 8)
+        const maxLeft = Math.max(minLeft, Math.min(window.innerWidth, bounds.right) - width - 8)
+        let left = origin(side)
+        if (left < minLeft || left > maxLeft) {
+          const other = side === 'right' ? 'left' : 'right'
+          const otherLeft = origin(other)
+          if (otherLeft >= minLeft && otherLeft <= maxLeft) {
+            side = other
+            left = otherLeft
+          }
+        }
+        left = Math.min(Math.max(minLeft, left), maxLeft)
+        let top = rect.top + rect.height / 2 - height / 2
+        top = Math.min(Math.max(8, top), Math.max(8, window.innerHeight - height - 8))
+        const arrow = Math.min(Math.max(18, rect.top + rect.height / 2 - top), Math.max(18, height - 18))
+        setSpot({ top, left, place: side, arrow, tone })
+        return
+      }
       const spaceAbove = rect.top - bounds.top
       const spaceBelow = bounds.bottom - rect.bottom
       let side: 'above' | 'below' = spaceAbove < height + gap && spaceBelow > spaceAbove ? 'below' : 'above'
@@ -116,7 +147,7 @@ export function HoverCard({ title, children, content }: HoverCardProps) {
         left,
         place: side,
         arrow: rect.left + rect.width / 2 - left,
-        tone: toneOf(wrap),
+        tone,
       })
     }
 
@@ -130,7 +161,7 @@ export function HoverCard({ title, children, content }: HoverCardProps) {
       window.removeEventListener('resize', place)
       window.removeEventListener('scroll', place, true)
     }
-  }, [open, title, content])
+  }, [open, title, content, placement, size])
 
   const card =
     open && typeof document !== 'undefined'
@@ -140,7 +171,8 @@ export function HoverCard({ title, children, content }: HoverCardProps) {
             className={styles.card}
             role="tooltip"
             id={titleId}
-            data-place={spot?.place ?? 'above'}
+            data-place={spot?.place ?? (placement === 'side' ? 'right' : 'above')}
+            data-size={size}
             data-ready={spot ? 'true' : 'false'}
             data-motion={reduced ? 'reduce' : 'ok'}
             aria-label={title}
@@ -153,6 +185,7 @@ export function HoverCard({ title, children, content }: HoverCardProps) {
             onMouseEnter={show}
             onMouseLeave={hide}
           >
+            {kicker ? <p className={styles.kicker}>{kicker}</p> : null}
             <p className={styles.title}>{title}</p>
             <div className={styles.line}>{content}</div>
           </span>,

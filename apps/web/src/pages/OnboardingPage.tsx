@@ -4,20 +4,24 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 
 import { api } from '../api/client'
-import { isNotImplemented } from '../api/errors'
-import type { AnswerResult, GenreRef, OpenedCard, Question } from '../api/types'
+import { conflictInfo } from '../api/errors'
+import type { AnswerResult, OpenedCard, Question, StyleSummary } from '../api/types'
 import { Failure, Notice, Page, Section } from '../components/Chrome'
 import { QuestionView } from '../components/QuestionView'
-import { artworkAlt, toPackCard } from '../lib/present'
+import { artworkAlt, duplicateCaption, toPackCard } from '../lib/present'
 import { useSession } from '../session'
 
 const QUESTION_TOTAL = 3
+
+type Step = 'welcome' | 'style' | 'quiz' | 'pack'
 
 export function OnboardingPage() {
   const { t } = useTranslation(['onboarding', 'common', 'packs'])
   const navigate = useNavigate()
   const session = useSession()
-  const [step, setStep] = useState<'welcome' | 'quiz' | 'pack'>('welcome')
+  const [step, setStep] = useState<Step>('welcome')
+  const [styles, setStyles] = useState<StyleSummary[]>([])
+  const [chosen, setChosen] = useState<StyleSummary | null>(null)
   const [index, setIndex] = useState(0)
   const [question, setQuestion] = useState<Question | null>(null)
   const [answer, setAnswer] = useState<AnswerResult | null>(null)
@@ -25,10 +29,9 @@ export function OnboardingPage() {
   const [text, setText] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const [genres, setGenres] = useState<GenreRef[]>([])
-  const [slug, setSlug] = useState('')
-  const [cost, setCost] = useState(100)
-  const [size, setSize] = useState(5)
+  const [rewardCoins, setRewardCoins] = useState<number | null>(null)
+  const [cost, setCost] = useState<number | null>(null)
+  const [size, setSize] = useState<number | null>(null)
   const [cards, setCards] = useState<OpenedCard[]>([])
   const [email, setEmail] = useState('')
   const [emailError, setEmailError] = useState('')
@@ -51,6 +54,12 @@ export function OnboardingPage() {
     }
   }
 
+  async function beginQuiz() {
+    setStep('quiz')
+    setIndex(0)
+    await loadQuestion()
+  }
+
   async function start() {
     setPending(true)
     setError(null)
@@ -59,11 +68,37 @@ export function OnboardingPage() {
         const profile = await api.createGuest()
         session.setProfile(profile)
       }
-      setStep('quiz')
-      setIndex(0)
-      await loadQuestion()
+      const listed = await api.listStyles()
+      const openable = listed.filter((style) => style.status === 'ready' && !style.opened)
+      setStyles(openable)
+      if (openable.length === 0) {
+        const opened = listed.find((style) => style.opened) ?? null
+        setChosen(opened)
+        await beginQuiz()
+        return
+      }
+      setStep('style')
     } catch (caught) {
-      setStep('quiz')
+      setError(caught)
+      setStep('style')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function chooseStyle(style: StyleSummary) {
+    setPending(true)
+    setError(null)
+    setChosen(style)
+    try {
+      await api.openStyle(style.slug, 'starter')
+      await session.refresh()
+      await beginQuiz()
+    } catch (caught) {
+      if (conflictInfo(caught)?.code === 'starter_not_allowed') {
+        await beginQuiz()
+        return
+      }
       setError(caught)
       setPending(false)
     }
@@ -80,6 +115,9 @@ export function OnboardingPage() {
         text: text.trim() || undefined,
       })
       setAnswer(result)
+      if (result.coins !== null) {
+        setRewardCoins((current) => (current ?? 0) + result.coins!)
+      }
     } catch (caught) {
       setError(caught)
     } finally {
@@ -93,20 +131,10 @@ export function OnboardingPage() {
       await session.refresh()
       try {
         const odds = await api.getPackOdds()
-        setCost(odds.genreCost || 100)
-        setSize(odds.genreSize || 5)
-        const list = odds.genres.length > 0 ? odds.genres : await api.getCollection()
-        setGenres(list)
-        setSlug(list[0]?.slug ?? '')
+        setCost(odds.genreCost)
+        setSize(odds.genreSize)
       } catch (caught) {
-        if (!isNotImplemented(caught)) setError(caught)
-        try {
-          const list = await api.getCollection()
-          setGenres(list)
-          setSlug(list[0]?.slug ?? '')
-        } catch (genreError) {
-          setError(genreError)
-        }
+        setError(caught)
       }
       return
     }
@@ -115,11 +143,11 @@ export function OnboardingPage() {
   }
 
   async function openPack() {
-    if (!slug) return
+    if (!chosen) return
     setPending(true)
     setError(null)
     try {
-      const opened = await api.openPack({ genre_slug: slug, pack_type: 'genre' })
+      const opened = await api.openPack({ genre_slug: chosen.slug, pack_type: 'genre' })
       setCards(opened.cards)
       await session.refresh()
     } catch (caught) {
@@ -148,6 +176,11 @@ export function OnboardingPage() {
     }
   }
 
+  function finish() {
+    const slug = chosen?.slug
+    navigate(slug ? `/home?style=${encodeURIComponent(slug)}` : '/home')
+  }
+
   const packCards = cards.map((card) =>
     toPackCard(card, {
       rarity: t(`common:rarity.${card.artwork.rarity}`),
@@ -156,7 +189,13 @@ export function OnboardingPage() {
       year: t('common:yearUnknown'),
       newLabel: t('packs:newCard'),
       earlyLabel: t('packs:earlyCard'),
-      duplicateText: t('packs:duplicateShards', { count: card.shards }),
+      duplicateText: card.isNew
+        ? ''
+        : duplicateCaption(
+            card,
+            (count, shards) => t('packs:duplicateLine', { count, shards }),
+            t('packs:duplicateOnly'),
+          ),
     }),
   )
 
@@ -170,6 +209,41 @@ export function OnboardingPage() {
             {t('onboarding:start')}
           </Button>
         </div>
+      ) : null}
+
+      {step === 'style' ? (
+        <Section title={t('onboarding:styleTitle')}>
+          <p className="note">{t('onboarding:styleLead')}</p>
+          {pending && styles.length === 0 && !error ? <Notice kind="loading">{t('common:loading')}</Notice> : null}
+          {error ? <Failure error={error} onRetry={() => void start()} /> : null}
+          {!pending && styles.length === 0 && !error ? <Notice kind="empty">{t('onboarding:styleEmpty')}</Notice> : null}
+          <div className="styleGrid">
+            {styles.map((style) => (
+              <article key={style.slug} className="stack">
+                <h3>{style.title}</h3>
+                {style.description ? <p className="note">{style.description}</p> : null}
+                {style.examples.length > 0 ? (
+                  <ul className="styleExamples">
+                    {style.examples.map((example) => (
+                      <li key={example.id}>
+                        <img src={example.imageUrl} alt={example.title} />
+                        <span>{example.title}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <Button disabled={pending} onClick={() => void chooseStyle(style)}>
+                  {t('onboarding:chooseStyle', { title: style.title })}
+                </Button>
+              </article>
+            ))}
+          </div>
+          {styles.length === 0 && !pending ? (
+            <div className="actions">
+              <Button onClick={() => void beginQuiz()}>{t('common:continue')}</Button>
+            </div>
+          ) : null}
+        </Section>
       ) : null}
 
       {step === 'quiz' ? (
@@ -199,33 +273,20 @@ export function OnboardingPage() {
       {step === 'pack' ? (
         <Section title={t('onboarding:packTitle')}>
           <p className="note">{t('onboarding:packLead')}</p>
+          {chosen ? <p className="note">{t('onboarding:packStyle', { title: chosen.title })}</p> : null}
+          {rewardCoins !== null ? <p className="note">{t('onboarding:rewardCoins', { count: rewardCoins })}</p> : null}
           <p className="note">{t('packs:rarityNote')}</p>
-          <p className="note">{t('packs:genrePrice', { size, cost })}</p>
-          {genres.length > 0 ? (
-            <div className="actions" role="group" aria-label={t('onboarding:genrePick')}>
-              {genres.map((genre) => (
-                <Button
-                  key={genre.slug}
-                  variant={genre.slug === slug ? 'primary' : 'quiet'}
-                  aria-pressed={genre.slug === slug}
-                  onClick={() => setSlug(genre.slug)}
-                >
-                  {genre.name}
-                </Button>
-              ))}
-            </div>
-          ) : (
-            <Notice kind="empty">{t('onboarding:noGenres')}</Notice>
-          )}
+          {size !== null && cost !== null ? <p className="note">{t('packs:genrePrice', { size, cost })}</p> : null}
           {error ? <Failure error={error} onRetry={() => void openPack()} /> : null}
+          {!chosen ? <Notice kind="empty">{t('onboarding:noGenres')}</Notice> : null}
           <div className="actions">
-            <Button onClick={() => void openPack()} disabled={!slug || pending}>
-              {t('packs:open', { cost })}
+            <Button onClick={() => void openPack()} disabled={!chosen || pending}>
+              {cost !== null ? t('packs:open', { cost }) : t('onboarding:openPack')}
             </Button>
           </div>
           <PackOpener
             cards={packCards}
-            emptyMessage={t('packs:emptyPack', { cost })}
+            emptyMessage={cost !== null ? t('packs:emptyPack', { cost }) : t('onboarding:openPack')}
             nextLabel={t('packs:next')}
             doneLabel={t('packs:done')}
             skipLabel={t('packs:skip')}
@@ -239,6 +300,11 @@ export function OnboardingPage() {
               if (artworkId) navigate(`/encyclopedia/artwork/${artworkId}`)
             }}
           />
+          <div className="actions">
+            <Button variant="quiet" onClick={finish}>
+              {t('onboarding:homeLink')}
+            </Button>
+          </div>
         </Section>
       ) : null}
 
@@ -267,7 +333,7 @@ export function OnboardingPage() {
               <Button type="submit" disabled={pending}>
                 {t('onboarding:sendLink')}
               </Button>
-              <Button variant="quiet" onClick={() => navigate('/home')}>
+              <Button variant="quiet" onClick={finish}>
                 {t('onboarding:homeLink')}
               </Button>
             </div>

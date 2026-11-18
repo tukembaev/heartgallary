@@ -9,12 +9,6 @@ use crate::error::ApiError;
 use crate::ops;
 use crate::state::AppState;
 
-#[derive(Debug, Default, Deserialize)]
-pub struct AnswersBody {
-    #[serde(default)]
-    answers: Vec<String>,
-}
-
 #[derive(Debug, Deserialize)]
 pub struct AttemptAnswer {
     id: String,
@@ -114,20 +108,6 @@ pub async fn submit_attempt(
         .collect();
     Ok(json_ok(
         ops::submit_attempt(&state, user.id, parse_id(&id)?, &answers, &key).await?,
-    ))
-}
-
-pub async fn test(
-    State(state): State<AppState>,
-    headers: HeaderMap,
-    Path(id): Path<String>,
-    JsonOrEmpty(body): JsonOrEmpty<AnswersBody>,
-) -> Result<Response, ApiError> {
-    let user = ops::require_user(&state, &headers).await?;
-    limit_user(&state, user.id)?;
-    let key = require_key(&headers)?;
-    Ok(json_ok(
-        ops::submit_test(&state, user.id, parse_id(&id)?, &body.answers, &key).await?,
     ))
 }
 

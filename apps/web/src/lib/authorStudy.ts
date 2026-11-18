@@ -1,6 +1,6 @@
 import { api } from '../api/client'
 import type { ArtistRef } from '../api/types'
-import { portraitFromEntity } from './portrait.tsx'
+import { portraitFromEntity } from './portrait'
 
 export type StudyPerson = {
   qid: string

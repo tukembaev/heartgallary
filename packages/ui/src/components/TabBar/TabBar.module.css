@@ -1,7 +1,7 @@
 .root {
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   border-bottom: 1px solid var(--hg-ink);
   font-family: var(--hg-font);
   color: var(--hg-ink);
