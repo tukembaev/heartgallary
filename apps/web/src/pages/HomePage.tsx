@@ -1,4 +1,4 @@
-import { Modal, NodeModal, PackOpener } from '@heartgallery/ui'
+import { Button, Modal, NodeModal, PackOpener } from '@heartgallery/ui'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -53,14 +53,16 @@ export function HomePage() {
     setLoading(true)
     setError(null)
     void (async () => {
+      let openedCount = 0
       try {
         const [listed, daily] = await Promise.all([api.listPaths(), api.getDailyQuests()])
         if (!live) return
         const opened = listed.filter((path) => path.opened)
+        openedCount = opened.length
         setPaths(opened)
         setQuests(daily)
         if (opened.length === 0) {
-          navigate('/styles', { replace: true })
+          setDetail(null)
           return
         }
         const match = opened.find((path) => path.slug === requested || path.genreSlug === requested)
@@ -79,7 +81,9 @@ export function HomePage() {
       } catch (caught) {
         if (!live) return
         if (isStyleLocked(caught)) {
-          navigate('/styles', { replace: true })
+          setDetail(null)
+          if (openedCount === 0) setPaths([])
+          else setError(caught)
           return
         }
         setError(caught)
@@ -90,7 +94,7 @@ export function HomePage() {
     return () => {
       live = false
     }
-  }, [tick, requested, setParams, navigate])
+  }, [tick, requested, setParams])
 
   const selected = paths.some((path) => path.slug === requested) ? requested : (detail?.slug ?? paths[0]?.slug ?? '')
   const face = genreFace(detail?.genreSlug || selected, detail?.title ?? '')
@@ -253,9 +257,15 @@ export function HomePage() {
       {completion ? (
         <p className="note">{t('home:completion', { coins: completion.coins, shards: completion.shards })}</p>
       ) : null}
-      {!loading && paths.length === 0 ? <Notice kind="empty">{t('paths:emptyPaths')}</Notice> : null}
       <div className={styles.board} style={tone}>
-        <section className={styles.mapCard} aria-label={visible?.title || t('home:title')}>
+        <section className={styles.mapCard} aria-label={visible?.title || t('home:needStyleTitle')}>
+          {!loading && paths.length === 0 ? (
+            <div className={styles.needStyle}>
+              <h2>{t('home:needStyleTitle')}</h2>
+              <p>{t('home:needStyleLead')}</p>
+              <Button onClick={() => navigate('/')}>{t('home:needStyleAction')}</Button>
+            </div>
+          ) : null}
           {visible ? (
             <PathMap
               sections={visible.sections}

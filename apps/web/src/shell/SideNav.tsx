@@ -26,14 +26,6 @@ function HomeIcon() {
   )
 }
 
-function FramesIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden>
-      <path d="M4 5h7v7H4V5Zm9 0h7v7h-7V5ZM4 14h7v5H4v-5Zm9 0h7v5h-7v-5Z" fill="currentColor" />
-    </svg>
-  )
-}
-
 function BagIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden>
@@ -106,12 +98,11 @@ function ShieldIcon() {
 
 const items: {
   to: string
-  key: 'learn' | 'styles' | 'packs' | 'collection' | 'museum' | 'friends' | 'settings'
+  key: 'learn' | 'packs' | 'collection' | 'museum' | 'friends' | 'settings'
   icon: ReactNode
   match: (pathname: string) => boolean
 }[] = [
   { to: '/home', key: 'learn', icon: <HomeIcon />, match: (pathname) => pathname === '/home' || pathname.startsWith('/paths') },
-  { to: '/styles', key: 'styles', icon: <FramesIcon />, match: (pathname) => pathname === '/styles' },
   { to: '/packs', key: 'packs', icon: <BagIcon />, match: (pathname) => pathname === '/packs' },
   {
     to: '/collection',

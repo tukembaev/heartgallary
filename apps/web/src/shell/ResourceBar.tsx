@@ -134,7 +134,7 @@ function StyleSwitcher({ owned }: { owned: OwnedStyle[] }) {
               )
             })}
           </ul>
-          <Link className={styles.pick} to="/styles" role="menuitem" onClick={() => setOpen(false)}>
+          <Link className={styles.pick} to="/" role="menuitem" onClick={() => setOpen(false)}>
             <span className={styles.plus} aria-hidden>
               +
             </span>

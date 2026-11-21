@@ -16,6 +16,7 @@ export function AppShell() {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const [railFilled, setRailFilled] = useState(false)
   const home = location.pathname === '/home'
+  const onboard = location.pathname === '/'
 
   useEffect(() => {
     if (first.current) {
@@ -28,7 +29,7 @@ export function AppShell() {
 
   return (
     <RightRailProvider slot={slot} setFilled={setRailFilled}>
-      <div className={home ? 'shell shell--home' : 'shell'}>
+      <div className={onboard ? 'shell shell--onboard' : home ? 'shell shell--home' : 'shell'}>
         <a className="skip" href="#content">
           {tCommon('skipToContent')}
         </a>
@@ -53,7 +54,7 @@ export function AppShell() {
               <div className="railDefault">
                 <p>{t('railEmpty')}</p>
                 <NavLink to="/home">{t('learn')}</NavLink>
-                <NavLink to="/styles">{t('styles')}</NavLink>
+                <NavLink to="/">{t('onboarding')}</NavLink>
                 <NavLink to="/packs">{t('packs')}</NavLink>
               </div>
             )}

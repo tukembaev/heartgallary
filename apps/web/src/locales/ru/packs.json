@@ -33,7 +33,7 @@
   "startingOdds": "Таблица шансов появится вместе с ответом сервера.",
   "pointsValue": "{{count}} очков",
   "stylePoints": "{{points}} / {{threshold}}",
-  "stylesLink": "Стили",
+  "stylesLink": "Выбрать стиль",
   "duplicateLine": "Дубликат ×{{count}}, можно разобрать на {{shards}} осколков",
   "duplicateOnly": "Дубликат",
   "buyPackPlain": "Открыть пак",

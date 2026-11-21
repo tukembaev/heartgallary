@@ -74,6 +74,7 @@ export function ArtworkPage() {
   const tier = artwork?.access?.tier ?? (artwork ? 'full' : null)
   const teaser = tier === 'teaser'
   const basic = tier === 'basic'
+  const collected = artwork?.owned === true
 
   useEffect(() => {
     if (!artwork || teaser) {
@@ -182,6 +183,7 @@ export function ArtworkPage() {
   }
 
   function chooseStage(next: StageMode) {
+    if (next === 'read' && artwork?.owned !== true) return
     setStage(next)
     document.querySelector('.galleryVeil')?.scrollTo(0, 0)
   }
@@ -493,45 +495,54 @@ export function ArtworkPage() {
       <button type="button" className="galleryClose" onClick={closeStage} autoFocus>
         {t('common:close')}
       </button>
-      {artwork && !teaser ? (
+      {artwork ? (
         <div className="galleryStageSwitch" role="radiogroup" aria-label={t('encyclopedia:stageLabel')}>
-          {stages.map(([mode, label]) => (
-            <button key={mode} type="button" role="radio" aria-checked={stage === mode} onClick={() => chooseStage(mode)}>
-              {t(`encyclopedia:${label}`)}
-            </button>
-          ))}
+          {stages.map(([mode, label]) => {
+            const locked = mode === 'read' && !collected
+            return (
+              <button
+                key={mode}
+                type="button"
+                role="radio"
+                aria-checked={!locked && stage === mode}
+                aria-disabled={locked || undefined}
+                aria-describedby={locked ? 'stage-read-lock' : undefined}
+                onClick={() => {
+                  if (locked) return
+                  chooseStage(mode)
+                }}
+              >
+                {locked ? (
+                  <svg className="galleryStageLock" viewBox="0 0 16 16" aria-hidden="true">
+                    <rect x="3.1" y="7" width="9.8" height="6.6" rx="1.2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                    <path d="M5.2 7V5.1a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                ) : null}
+                {t(`encyclopedia:${label}`)}
+                {locked ? (
+                  <span id="stage-read-lock" className="galleryStageTip" role="tooltip">
+                    {t('encyclopedia:stageReadLocked')}
+                  </span>
+                ) : null}
+              </button>
+            )
+          })}
         </div>
       ) : null}
       {loading ? <p className="galleryStatus">{t('common:loading')}</p> : null}
       {error ? <Failure error={error} onRetry={() => setTick((value) => value + 1)} /> : null}
       {!loading && !error && !artwork ? <p className="galleryStatus">{t('encyclopedia:missing')}</p> : null}
-      {artwork && teaser ? (
-        <figure className="galleryFrame">
-          <img src={artwork.imageUrl || MISSING_IMAGE} alt="" />
-          <div className="accessBlur" aria-label={t('encyclopedia:blurLabel')}>
-            <span />
-            <span />
-            <span />
-          </div>
-          <span className="accessLock">{t('collection:locked')}</span>
-          {artwork.access?.hint === 'style_closed' ? (
-            <Link to="/styles">{t('encyclopedia:openStyle')}</Link>
-          ) : null}
-          {artwork.access?.hint === 'find_in_packs' ? (
-            <Link to={artwork.genreSlug ? `/packs?style=${artwork.genreSlug}` : '/packs'}>{t('encyclopedia:findInPacks')}</Link>
-          ) : null}
-        </figure>
-      ) : null}
-      {artwork && !teaser ? (
+      {artwork ? (
         <ArtworkViewer
           src={artwork.imageUrl || MISSING_IMAGE}
           alt={artworkAlt(artwork, (values) => t('common:artworkAlt', values)) || t('common:missingImage')}
           beacons={markers}
+          tools={collected}
           onCreate={(point) => void createMarker(point)}
           onRemove={(noteId) => void removeNote(noteId)}
         />
       ) : null}
-      {teaser ? null : stage === 'read' ? essay : stage === 'picture' ? null : copy}
+      {stage === 'picture' || !artwork ? null : stage === 'read' && collected ? essay : copy}
       {artwork && !teaser ? (
         <section className="galleryCopy">
           <h2 className="galleryChapter">{t('encyclopedia:notesTitle')}</h2>

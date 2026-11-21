@@ -456,7 +456,7 @@ export function PacksPage() {
           {size !== null ? t('packs:genresLead', { size }) : t('packs:genresLeadPlain')}
         </p>
         <p>
-          <Link className="textLink" to="/styles">
+          <Link className="textLink" to="/">
             {t('packs:stylesLink')}
           </Link>
         </p>

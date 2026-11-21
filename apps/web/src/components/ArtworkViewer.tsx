@@ -67,12 +67,14 @@ export function ArtworkViewer({
   src,
   alt,
   beacons,
+  tools = true,
   onCreate,
   onRemove,
 }: {
   src: string
   alt: string
   beacons: StageBeacon[]
+  tools?: boolean
   onCreate: (beacon: { x: number; y: number; text: string }) => void
   onRemove: (id: string) => void
 }) {
@@ -393,6 +395,7 @@ export function ArtworkViewer({
           }}
         />
       </div>
+      {tools ? (
       <div
         className="galleryDock"
         onPointerLeave={(event) => {
@@ -488,6 +491,7 @@ export function ArtworkViewer({
         </label>
       </div>
       </div>
+      ) : null}
       {card && showMarks && (settled || card.phase === 'out') ? (
         <div
           className="galleryCallout"

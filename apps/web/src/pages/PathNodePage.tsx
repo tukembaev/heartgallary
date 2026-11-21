@@ -103,7 +103,7 @@ export function PathNodePage() {
       } catch (caught) {
         if (!live) return
         if (isStyleLocked(caught)) {
-          navigate('/styles', { replace: true })
+          navigate('/home', { replace: true })
           return
         }
         setError(caught)
@@ -152,7 +152,7 @@ export function PathNodePage() {
       await session.refresh()
     } catch (caught) {
       if (isStyleLocked(caught)) {
-        navigate('/styles', { replace: true })
+        navigate('/home', { replace: true })
         return
       }
       setError(caught)
@@ -178,7 +178,7 @@ export function PathNodePage() {
       await session.refresh()
     } catch (caught) {
       if (isStyleLocked(caught)) {
-        navigate('/styles', { replace: true })
+        navigate('/home', { replace: true })
         return
       }
       setError(caught)
@@ -210,7 +210,7 @@ export function PathNodePage() {
       await session.refresh()
     } catch (caught) {
       if (isStyleLocked(caught)) {
-        navigate('/styles', { replace: true })
+        navigate('/home', { replace: true })
         return
       }
       setError(caught)

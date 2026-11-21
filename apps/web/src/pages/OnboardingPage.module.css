@@ -1,0 +1,57 @@
+.screen {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.screen > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.confirm,
+.skip {
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.confirm {
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  background: #fff;
+  color: #18181b;
+}
+
+.confirm:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.skip {
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: #fff;
+}
+
+.skip:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.status {
+  max-width: 36rem;
+  margin: 0;
+  color: #d1d5db;
+  text-align: center;
+}

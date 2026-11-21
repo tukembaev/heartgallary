@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import { ErrorBoundary } from './components/ErrorBoundary'
 import {
@@ -10,13 +10,13 @@ import {
   FriendsPage,
   GenrePage,
   HomePage,
+  ExhibitionPage,
   MuseumPage,
   PathNodePage,
   NotFoundPage,
   OnboardingPage,
   PacksPage,
   SettingsPage,
-  StylesPage,
 } from './pages'
 import { SessionProvider } from './session'
 import { AppShell } from './shell/AppShell'
@@ -27,10 +27,11 @@ export function App() {
       <SessionProvider>
         <ErrorBoundary>
           <Routes>
+            <Route path="/exhibition/:userId" element={<ExhibitionPage />} />
             <Route element={<AppShell />}>
               <Route path="/" element={<OnboardingPage />} />
               <Route path="/home" element={<HomePage />} />
-              <Route path="/styles" element={<StylesPage />} />
+              <Route path="/styles" element={<Navigate to="/" replace />} />
               <Route path="/paths/:slug/:nodeId" element={<PathNodePage />} />
               <Route path="/packs" element={<PacksPage />} />
               <Route path="/collection" element={<CollectionPage />} />
