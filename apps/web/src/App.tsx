@@ -28,10 +28,10 @@ export function App() {
         <ErrorBoundary>
           <Routes>
             <Route path="/exhibition/:userId" element={<ExhibitionPage />} />
+            <Route path="/" element={<OnboardingPage />} />
+            <Route path="/styles" element={<Navigate to="/" replace />} />
             <Route element={<AppShell />}>
-              <Route path="/" element={<OnboardingPage />} />
               <Route path="/home" element={<HomePage />} />
-              <Route path="/styles" element={<Navigate to="/" replace />} />
               <Route path="/paths/:slug/:nodeId" element={<PathNodePage />} />
               <Route path="/packs" element={<PacksPage />} />
               <Route path="/collection" element={<CollectionPage />} />

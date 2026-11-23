@@ -397,6 +397,36 @@
   justify-self: center;
 }
 
+.dialog[data-reveal='true'] {
+  height: min(92dvh, 46rem);
+}
+
+.reveal {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 1.05rem 0.4rem 0.85rem;
+}
+
+.reveal .brand {
+  flex: none;
+}
+
+.revealBody {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.revealBody > * {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
 .actions {
   position: relative;
   z-index: 2;

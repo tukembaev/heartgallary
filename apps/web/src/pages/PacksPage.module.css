@@ -7,7 +7,7 @@
   display: flex;
   gap: 0.9rem;
   margin-top: -0.4rem;
-  padding: 1.1rem 0.45rem 1.25rem;
+  padding: 1.75rem 0.85rem 1.6rem;
   overflow-x: auto;
 }
 
@@ -64,48 +64,27 @@
   opacity: 0.45;
 }
 
-.shelf {
-  display: flex;
-  gap: 0.75rem;
-  overflow-x: auto;
-  padding-bottom: 0.25rem;
+.folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 18.5rem);
+  justify-content: start;
+  column-gap: 0.85rem;
+  row-gap: 5.5rem;
+  padding-top: 5.5rem;
 }
 
-.shelfCard {
-  display: flex;
-  flex: 0 0 17.5rem;
-  gap: 0.75rem;
-  align-items: center;
-  width: 17.5rem;
-  min-height: 8.4rem;
-  padding: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--paper);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.shelfCard:hover,
-.shelfCard:focus-visible,
-.author:hover,
-.author:focus-visible {
-  border-color: var(--ink);
-}
-
-.shelfCard .mark {
-  width: 6.4rem;
-  min-height: 7.2rem;
-}
-
-.shelfBody {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-width: 0;
+.folderScope {
+  --color-card: var(--paper);
+  --color-foreground: var(--ink);
+  --color-muted-foreground: var(--hg-ink-soft, #5c564e);
+  --color-border: var(--line);
+  --color-background: var(--paper);
+  --color-muted: color-mix(in srgb, var(--ink) 6%, var(--paper));
+  --color-primary-foreground: #f7f1e6;
+  --color-accent: var(--accent);
+  --color-folder-back: var(--folder-back);
+  --color-folder-front: var(--folder-front);
+  --color-folder-tab: var(--folder-tab);
 }
 
 .meter {
@@ -120,65 +99,6 @@
   display: block;
   height: 100%;
   background: var(--ink);
-}
-
-.thumbs,
-.fan {
-  display: flex;
-}
-
-.thumbs img,
-.fan img {
-  width: 1.7rem;
-  aspect-ratio: 3 / 4;
-  object-fit: cover;
-  background: #1c1814;
-  box-shadow: 0 0 0 1px var(--paper);
-}
-
-.thumbs img + img,
-.fan img + img {
-  margin-left: -0.45rem;
-}
-
-.directory {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--line);
-}
-
-.author {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  gap: 0.85rem;
-  align-items: center;
-  width: 100%;
-  padding: 0.7rem 0.15rem;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.author .mark {
-  width: 5.6rem;
-  min-height: 6.2rem;
-}
-
-.authorCopy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.chevron {
-  color: var(--hg-ink-soft, #5c564e);
-  font-size: 1.4rem;
-  line-height: 1;
 }
 
 .mark {
@@ -237,9 +157,9 @@
 
 .ghost {
   flex: 0 0 11.25rem;
-  height: 18.28rem;
+  height: 15.75rem;
+  border-radius: 5%;
   background: var(--hg-paper-deep, #e7e0d2);
-  clip-path: polygon(15% 0%, 85% 0%, 100% 9.23%, 100% 90.77%, 85% 100%, 15% 100%, 0% 90.77%, 0% 9.23%);
 }
 
 .odds {

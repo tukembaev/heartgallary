@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import control from '../../styles/control.module.css'
 import type { PackCard } from '../../types'
@@ -18,6 +18,8 @@ export type PackOpenerProps = {
   onLearnMore: (card: PackCard) => void
   onDone?: () => void
   formatProgress: (current: number, total: number) => string
+  /** Replaces the stepped card and the skip / next bar with a custom reveal. */
+  children?: ReactNode
 }
 
 type Phase = 'card' | 'summary'
@@ -138,6 +140,7 @@ export function PackOpener({
   onLearnMore,
   onDone,
   formatProgress,
+  children,
 }: PackOpenerProps) {
   const titleId = useId()
   const [phase, setPhase] = useState<Phase>('card')
@@ -147,8 +150,10 @@ export function PackOpener({
   const summaryRef = useRef<HTMLHeadingElement>(null)
   const phaseRef = useRef(phase)
   const onDoneRef = useRef(onDone)
+  const deckModeRef = useRef(false)
   phaseRef.current = phase
   onDoneRef.current = onDone
+  deckModeRef.current = children != null
   const signature = cards.map((card) => card.id).join('|')
   const open = cards.length > 0 && !closed
 
@@ -164,14 +169,17 @@ export function PackOpener({
     if (!dialog) return
 
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    dialog.focus()
+    const carousel = deckModeRef.current
+      ? dialog.querySelector<HTMLElement>("[aria-roledescription='carousel']")
+      : null
+    ;(carousel ?? dialog).focus()
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault()
-        if (phaseRef.current === 'card') {
+        if (!deckModeRef.current && phaseRef.current === 'card') {
           setPhase('summary')
           return
         }
@@ -244,6 +252,7 @@ export function PackOpener({
     <div className={styles.overlay} data-component="pack-opener">
       <div
         className={styles.dialog}
+        data-reveal={children != null ? 'true' : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -251,6 +260,16 @@ export function PackOpener({
         ref={dialogRef}
       >
         <Ornaments />
+        {children != null ? (
+          <div className={styles.reveal}>
+            <h2 id={titleId} className={control.srOnly}>
+              {summaryTitle}
+            </h2>
+            <Brand />
+            <div className={styles.revealBody}>{children}</div>
+          </div>
+        ) : (
+          <>
         <div className={styles.scroll}>
           <Brand />
           <h2
@@ -343,6 +362,8 @@ export function PackOpener({
             </>
           )}
         </div>
+          </>
+        )}
       </div>
     </div>,
     document.body,

@@ -34,6 +34,12 @@
   --color-border: #3a332b;
   --color-ring: #e0b15a;
   --color-chart-2: #e0b15a;
+  --color-accent: var(--accent, #e2b34a);
+  --color-primary: var(--primary, #1c1915);
+  --color-primary-foreground: var(--primary-foreground, #f7f1e6);
+  --color-folder-back: var(--folder-back, #c48a12);
+  --color-folder-front: var(--folder-front, #e2b34a);
+  --color-folder-tab: var(--folder-tab, #8a5a0b);
 }
 
 :root {
@@ -577,29 +583,9 @@ p,
   border: 0;
 }
 
-.shell--onboard .content {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  overflow: hidden;
-}
-
-.shell--onboard .railBody {
-  display: none;
-}
-
-.shell--onboard .content > * {
-  flex: 1;
-  min-height: 0;
-}
-
 @media (max-width: 900px) {
   .shell--home .content {
     padding: 0.45rem 0.45rem 0.65rem;
-  }
-
-  .shell--onboard .content {
-    padding: 0;
   }
 }
 

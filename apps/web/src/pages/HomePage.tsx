@@ -7,6 +7,7 @@ import { api } from '../api/client'
 import { isStyleLocked } from '../api/errors'
 import type { DailyQuestsView, OpenedCard, PathCompletion, PathDetail, PathNodeSummary, PathPreview, PathReward, PathSummary } from '../api/types'
 import { Failure, Notice, Page } from '../components/Chrome'
+import { PackDeck } from '../components/PackDeck'
 import { genreFace } from '../lib/genreFaces'
 import { artworkAlt, duplicateCaption, toPackCard } from '../lib/present'
 import { useSession } from '../session'
@@ -405,7 +406,22 @@ export function HomePage() {
             if (source) navigate(`/encyclopedia/artwork/${source.artwork.id}`)
           }}
           onDone={() => setGift([])}
-        />
+        >
+          <PackDeck
+            cards={giftCards}
+            learnMoreLabel={t('packs:learnMore')}
+            doneLabel={t('packs:done')}
+            previousLabel={t('packs:back')}
+            nextLabel={t('packs:next')}
+            ariaLabel={t('packs:summary')}
+            formatProgress={(current, total) => t('packs:progress', { current, total })}
+            onLearnMore={(card) => {
+              const source = gift.find((item) => item.id === card.id)
+              if (source) navigate(`/encyclopedia/artwork/${source.artwork.id}`)
+            }}
+            onDone={() => setGift([])}
+          />
+        </PackOpener>
       ) : null}
     </Page>
   )
