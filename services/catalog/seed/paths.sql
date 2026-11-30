@@ -76,6 +76,10 @@ BEGIN
         JOIN path_sections s ON s.id = n.section_id
         WHERE s.path_id = style_path_id AND n.body_md <> 'Материал готовится'
     ) THEN
+        UPDATE style_paths
+        SET genre_id = COALESCE(genre_id, (SELECT id FROM genres WHERE slug = p_genre))
+        WHERE id = style_path_id
+          AND genre_id IS NULL;
         RETURN;
     ELSE
         DELETE FROM path_sections WHERE path_id = style_path_id;
@@ -140,6 +144,7 @@ $$;
 SELECT pg_temp.seed_style_path('neobaroque', 'baroque', 'Необарокко', 'Резкий свет, диагональ и крупный жест. Первый раздел пути.', 'curve', 1, 2);
 SELECT pg_temp.seed_style_path('impressionism', 'impressionism', 'Импрессионизм', 'Материал готовится', 'drift', 2, 1);
 SELECT pg_temp.seed_style_path('cubism', 'cubism', 'Кубизм', 'Материал готовится', 'grid', 3, 1);
+SELECT pg_temp.seed_style_path('renaissance', 'renaissance', 'Возрождение', 'Ясный порядок, свет и фигура в рост. Короткий путь по Возрождению.', 'curve', 0, 1);
 
 -- Impressionism copy is filled even when the path already exists.
 -- Practice and the exam keep a single task so the flow can be tried quickly.
@@ -307,6 +312,84 @@ BEGIN
     END IF;
 END
 $neofill$;
+
+-- Renaissance, section 1. The exam stays one question so the section can be finished.
+
+UPDATE style_paths
+SET blurb_ru = 'Ясный порядок, ровный свет и фигура, которую можно обойти взглядом. Короткий путь по Возрождению.'
+WHERE slug = 'renaissance';
+
+UPDATE path_sections
+SET title_ru = 'Порядок и свет'
+WHERE path_id = (SELECT id FROM style_paths WHERE slug = 'renaissance')
+  AND position = 1;
+
+UPDATE path_nodes AS n
+SET
+    title_ru = v.title_ru,
+    body_md = v.body_md,
+    questions = v.questions,
+    artwork_ids = v.artwork_ids
+FROM path_sections s
+JOIN style_paths p ON p.id = s.path_id
+JOIN (
+    VALUES
+        (1, 'Порядок', $ren1$Возрождение в этом пути — живопись XV–XVI веков, где фигура стоит в понятном пространстве, а не выхвачена вспышкой из темноты. Свет ложится ровно, тело читается целиком, жест спокойный.
+
+Композицию часто собирают пирамидой: голова выше, плечи и руки держат основание. Фон может быть пейзажем или нишей, но он не спорит с фигурой. Контур ясный, локальный цвет лежит плоско, без короткого отдельного мазка импрессионистов и без почти чёрного провала барокко.
+
+Смотрите, можно ли обойти фигуру взглядом. Если да, и свет не выхватывает одно пятно из мглы, это язык этого пути.$ren1$, '[]'::jsonb, ARRAY[]::uuid[]),
+        (2, 'Проверка', $ren2$Пирамида, ровный свет и ясный контур. Если тело рвётся по диагонали из почти чёрного фона, это уже другой стиль.$ren2$, '[]'::jsonb, ARRAY[]::uuid[]),
+        (3, 'Мадонна с двумя ангелами', $ren3$«Мадонна с двумя ангелами» написана Сандро Боттичелли около 1485 года. Мария и младенец собраны в спокойную группу, два ангела держат её по сторонам.
+
+Лица ясные, складки плаща читаются, пространство не тонет. Это не вспышка на щеке из темноты и не пейзаж, где фигура случайна. Группа стоит, и её можно рассмотреть целиком.
+
+Смотрите на силуэт целиком, потом на то, как руки замыкают низ пирамиды.$ren3$, '[]'::jsonb, ARRAY['8148b4ff-fa37-5e64-aea4-ab38082ef39c'::uuid]),
+        (4, 'Фрагмент', $ren4$Закройте сюжет и смотрите на кусок. У Боттичелли линия держит профиль и складку, цвет лежит ровно. Отдельный короткий мазок и синяя тень сюда не входят.$ren4$, '[]'::jsonb, ARRAY['8148b4ff-fa37-5e64-aea4-ab38082ef39c'::uuid]),
+        (5, 'Боттичелли', $ren5$Сандро Боттичелли (1445–1510) рисует линию, которую видно: профиль, прядь, край плаща. В этом пути есть его «Мадонна с двумя ангелами», около 1485 года.
+
+Он не ставит фигуру в чёрный провал и не растворяет её в свете часа. Группа спокойная, контур держит форму.
+
+Если сомневаетесь в авторе, ищите эту линию и ясную группу, а не резкий луч на одном лице.$ren5$, '[]'::jsonb, ARRAY['8148b4ff-fa37-5e64-aea4-ab38082ef39c'::uuid]),
+        (6, 'Три опоры', $ren6$Три вещи, которые здесь верны. Фигура читается целиком. Свет ровный, без вспышки из темноты. Контур держит форму, а не растворяется в мазке.$ren6$, '[]'::jsonb, ARRAY[]::uuid[]),
+        (7, 'Тест', $ren7$Один вопрос по разделу.$ren7$, $renq$[{"prompt":"Кто написал «Мадонну с двумя ангелами»?","options":[{"id":"botticelli","label":"Сандро Боттичелли"},{"id":"titian","label":"Тициан"},{"id":"tintoretto","label":"Тинторетто"}],"correct_option_id":"botticelli","explanation":"Это Сандро Боттичелли, около 1485 года."}]$renq$::jsonb, ARRAY[]::uuid[])
+) AS v(position, title_ru, body_md, questions, artwork_ids) ON TRUE
+WHERE n.section_id = s.id
+  AND n.position = v.position
+  AND p.slug = 'renaissance'
+  AND s.position = 1;
+
+DO $renfill$
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'path_nodes' AND column_name = 'summary_ru'
+    ) THEN
+        UPDATE path_nodes AS n
+        SET
+            summary_ru = v.summary_ru,
+            outcomes_ru = v.outcomes_ru,
+            duration_min = v.duration_min,
+            tasks = v.tasks
+        FROM path_sections s
+        JOIN style_paths p ON p.id = s.path_id
+        JOIN (
+            VALUES
+                (1, 'Фигура стоит в ясном пространстве, свет ровный.', ARRAY['Возрождение этого пути читается целиком, без вспышки из темноты','Пирамида держит группу','Контур яснее отдельного мазка']::text[], 4, '[]'::jsonb),
+                (2, 'Пирамида, ровный свет, ясный контур.', ARRAY['Диагональ из чёрного фона — не этот стиль']::text[], 2, '[{"type":"whose_brush","from":"source","count":1}]'::jsonb),
+                (3, '«Мадонна с двумя ангелами», Боттичелли, около 1485.', ARRAY['Группа спокойная, её можно обойти взглядом','Руки замыкают низ пирамиды']::text[], 4, '[]'::jsonb),
+                (4, 'Линия держит профиль и складку.', ARRAY['Фрагмент узнаётся по контуру, не по вспышке света']::text[], 2, '[{"type":"fragment","from":"source","count":1}]'::jsonb),
+                (5, 'Боттичелли держит форму линией.', ARRAY['«Мадонна с двумя ангелами» — Боттичелли','Ищите ясный контур, а не луч на одном лице']::text[], 4, '[]'::jsonb),
+                (6, 'Фигура целиком, ровный свет, ясный контур.', ARRAY['Свет здесь ровный','Контур держит форму']::text[], 2, '[{"type":"true_myth","from":"source","count":1}]'::jsonb),
+                (7, 'Один вопрос по всему разделу.', ARRAY['Возрождение смотрит на порядок и контур','«Мадонну с двумя ангелами» написал Боттичелли']::text[], 3, '[{"type":"whose_brush","from":"section","count":1}]'::jsonb)
+        ) AS v(position, summary_ru, outcomes_ru, duration_min, tasks) ON TRUE
+        WHERE n.section_id = s.id
+          AND n.position = v.position
+          AND p.slug = 'renaissance'
+          AND s.position = 1;
+    END IF;
+END
+$renfill$;
 
 -- Publish after the body updates: 0006 only flips rows that already exist at migration time.
 DO $publish$

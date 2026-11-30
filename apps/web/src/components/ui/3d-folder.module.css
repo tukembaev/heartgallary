@@ -1,0 +1,178 @@
+.pack {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  perspective: 800px;
+}
+
+.pack:focus-visible {
+  outline: 2px solid var(--ink, #1c1915);
+  outline-offset: 3px;
+  border-radius: 0.7rem;
+}
+
+.still {
+  cursor: default;
+}
+
+.deck {
+  position: absolute;
+  z-index: 0;
+  top: 0.55rem;
+  right: 0.55rem;
+  bottom: 0.15rem;
+  left: 0.85rem;
+  border-radius: 0.42rem;
+  background: color-mix(in srgb, var(--folder-tab, #6a4810) 82%, black);
+  box-shadow: 0 1px 0 color-mix(in srgb, white 18%, transparent);
+  transform: rotate(2.2deg);
+}
+
+.deck::before {
+  content: '';
+  position: absolute;
+  inset: 0.08rem 0.22rem auto -0.28rem;
+  height: 94%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--folder-back, #a87820) 70%, #1a140c);
+  transform: rotate(-3.4deg);
+}
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.42rem 0.42rem 0.62rem 0.62rem;
+  background:
+    radial-gradient(120% 70% at 18% 0%, color-mix(in srgb, var(--folder-hi, #fff4d0) 70%, white), transparent 46%),
+    linear-gradient(
+      168deg,
+      color-mix(in srgb, var(--folder-front, #e2b34a) 42%, white) 0%,
+      var(--folder-front, #e2b34a) 36%,
+      var(--folder-back, #a87820) 100%
+    );
+  box-shadow:
+    0 8px 16px color-mix(in srgb, var(--folder-tab, #6a4810) 28%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, white 42%, transparent),
+    inset 0 0 0 2px color-mix(in srgb, var(--folder-tab, #6a4810) 28%, transparent);
+  transform: translateY(0) rotateX(0deg);
+  transform-origin: center bottom;
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 420ms ease;
+}
+
+.pack:hover .wrap,
+.pack:focus-visible .wrap {
+  box-shadow:
+    0 14px 22px color-mix(in srgb, var(--folder-tab, #6a4810) 36%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, white 62%, transparent),
+    inset 0 0 0 2px color-mix(in srgb, var(--folder-tab, #6a4810) 34%, transparent);
+  transform: translateY(-5px) rotateX(7deg);
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--folder-ink, #3e2a08);
+}
+
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+}
+
+.cover svg {
+  width: 74%;
+  height: 74%;
+}
+
+.cover span {
+  font-family: var(--hg-serif, 'Source Serif 4', serif);
+  font-size: 2.4rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+
+.face {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.22rem;
+  padding: 1.4rem 0.55rem 0.55rem;
+  background: linear-gradient(to top, rgba(18, 12, 8, 0.78) 0%, rgba(18, 12, 8, 0.22) 48%, transparent 74%);
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  margin: 0;
+  color: #f6efe4;
+  font-family: var(--hg-serif, 'Source Serif 4', serif);
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  text-align: center;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.count {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  margin: 0;
+  color: rgba(246, 239, 228, 0.84);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-align: center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    108deg,
+    transparent 32%,
+    color-mix(in srgb, white 48%, transparent) 46%,
+    transparent 58%
+  );
+  pointer-events: none;
+  transform: translateX(-130%);
+}
+
+.pack:hover .sheen,
+.pack:focus-visible .sheen {
+  transform: translateX(130%);
+  transition: transform 720ms ease;
+}

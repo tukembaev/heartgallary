@@ -72,6 +72,7 @@ export function toPackCard(
     year: card.artwork.year || text.year,
     rarity: card.artwork.rarity,
     rarityLabel: text.rarity,
+    genreSlug: card.artwork.genreSlug,
   }
   if (card.isNew) {
     return { ...shared, badge: 'new', newLabel: card.early && text.earlyLabel ? text.earlyLabel : text.newLabel }

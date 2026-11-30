@@ -2,6 +2,8 @@
 
 import * as React from "react"
 
+import { cardStyle } from "../../lib/cardStyle"
+
 /**
  * Holo Card — a holographic foil trading card you tilt with the pointer.
  *
@@ -21,14 +23,18 @@ import * as React from "react"
 
 export type Finish = "pearl" | "silver" | "gold" | "original"
 
+export type HoloTone = "common" | "rare" | "epic" | "legendary"
+
 export type HoloCardProps = {
   name?: string
   /** The small line under the name — a type line, a class, a role. */
   subtitle?: string
   /** Bottom-left collector's number, e.g. "No. 001". */
   number?: string
-  /** Bottom-right rarity word. */
-  rarity?: string
+  /** Frame colour. Legendary rims also carry a moving gold sheen. */
+  tone?: HoloTone
+  /** Genre slug. The title face follows the same style map as gallery plates. */
+  styleSlug?: string | null
   /**
    * The subject: a PNG with transparency, parallaxed forward. Without one the
    * card renders its generated face, which is a real foil pattern rather than
@@ -57,14 +63,44 @@ export type HoloCardProps = {
   idle?: boolean
   /** Click, tap or Enter flips it. */
   flippable?: boolean
+  /** Start on the back, so a pack can deal closed cards. */
+  initialFlipped?: boolean
+  /**
+   * Bump to turn every listening card face up. `0` does nothing, so a fresh
+   * pack stays closed until the first reveal.
+   */
+  revealNonce?: number
+  /** `true` means the back is facing the camera. */
+  onFlippedChange?: (flipped: boolean) => void
+  /** After the face turns up, another click does not turn it back. */
+  sealOpen?: boolean
   /**
    * Pointer tilt and hit testing. Turn off when a parent handles the gesture,
    * such as a deck that throws the whole card.
    */
   interactive?: boolean
+  /**
+   * `always` keeps the foil canvas mounted. `hover` shows the still until the
+   * pointer arrives, so a grid can use the card without a context per cell.
+   */
+  playback?: "always" | "hover"
   /** What is printed on the back. */
   back?: React.ReactNode
   className?: string
+}
+
+export const TONE_FINISH: Record<HoloTone, Finish> = {
+  common: "silver",
+  rare: "pearl",
+  epic: "pearl",
+  legendary: "gold",
+}
+
+export const TONE_FOIL: Record<HoloTone, number> = {
+  common: 0.45,
+  rare: 0.82,
+  epic: 1,
+  legendary: 1,
 }
 
 // #region card
@@ -295,7 +331,8 @@ export default function HoloCard({
   name = "Holo Card",
   subtitle = "Foil · View-dependent",
   number = "No. 001",
-  rarity = "RARE",
+  tone = "rare",
+  styleSlug,
   art,
   background,
   finish = "pearl",
@@ -307,13 +344,28 @@ export default function HoloCard({
   tilt = 16,
   idle = true,
   flippable = true,
+  initialFlipped = false,
+  revealNonce = 0,
+  onFlippedChange,
+  sealOpen = false,
   interactive = true,
+  playback = "always",
   back,
   className = "",
 }: HoloCardProps) {
   const rootRef = React.useRef<HTMLDivElement | null>(null)
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null)
-  const [flipped, setFlipped] = React.useState(false)
+  const [flipped, setFlipped] = React.useState(initialFlipped)
+  const onFlippedChangeRef = React.useRef(onFlippedChange)
+  const appliedNonce = React.useRef(revealNonce)
+  onFlippedChangeRef.current = onFlippedChange
+
+  React.useEffect(() => {
+    if (revealNonce === 0 || revealNonce === appliedNonce.current) return
+    appliedNonce.current = revealNonce
+    setFlipped(false)
+    onFlippedChangeRef.current?.(false)
+  }, [revealNonce])
   const [failed, setFailed] = React.useState(false)
   const [generation, setGeneration] = React.useState(0)
   const [reduced, setReduced] = React.useState(false)
@@ -321,6 +373,26 @@ export default function HoloCard({
   // the shader is using — one source of truth, or the shine and the geometry
   // disagree and it stops looking like one object.
   const [angles, setAngles] = React.useState({ ax: 0, ay: 0 })
+  const [painted, setPainted] = React.useState(false)
+  // The parent drops `flippable` as soon as the face is up. Hold the back for
+  // the same span as the turn, or the card snaps instead of rotating.
+  const [backHeld, setBackHeld] = React.useState(initialFlipped || flippable)
+  // Hover only reveals the caption. Swapping in the foil canvas scales and
+  // retints the picture, so a grid card keeps the still until playback is "always".
+  const foilOn = playback === "always"
+  // The back is a later sibling. Mounting the foil canvas rebuilds the 3D
+  // layer, and for that moment the back paints on top of the face. A card
+  // that cannot flip has nothing to reveal, so the back stays out of the tree.
+  const showBack = flippable || flipped || backHeld
+
+  React.useEffect(() => {
+    if (flipped || flippable) {
+      setBackHeld(true)
+      return
+    }
+    const id = window.setTimeout(() => setBackHeld(false), 700)
+    return () => window.clearTimeout(id)
+  }, [flipped, flippable])
 
   React.useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -353,6 +425,7 @@ export default function HoloCard({
     let disposed = false
     let ax = 0
     let ay = 0
+    let told = false
     const started = performance.now()
 
     const onLost = (e: Event) => {
@@ -380,6 +453,8 @@ export default function HoloCard({
     let u: Record<string, WebGLUniformLocation | null> = {}
     let hasArt = 0
     let hasBg = 0
+    let artReady = !art
+    let bgReady = !background
 
     const makeTexture = (unit: number) => {
       const tex = gl.createTexture()
@@ -399,8 +474,17 @@ export default function HoloCard({
       return tex
     }
 
-    const load = (src: string | undefined, unit: number, tex: WebGLTexture | null, mark: (v: number) => void) => {
-      if (!src || !tex) return
+    const load = (
+      src: string | undefined,
+      unit: number,
+      tex: WebGLTexture | null,
+      mark: (v: number) => void,
+      settle: () => void,
+    ) => {
+      if (!src || !tex) {
+        settle()
+        return
+      }
       const img = new Image()
       img.crossOrigin = "anonymous"
       img.decoding = "async"
@@ -411,9 +495,11 @@ export default function HoloCard({
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
         mark(1)
+        settle()
       }
       // A missing or CORS-blocked image leaves the generated face in place
-      // rather than blanking the card.
+      // rather than blanking the card. Settle anyway so the still can retire.
+      img.onerror = () => settle()
       img.src = src
     }
 
@@ -456,6 +542,12 @@ export default function HoloCard({
       gl.uniform1i(u.tArt, 0)
       gl.uniform1i(u.tBg, 1)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
+      // Keep the still on top until the foil is actually holding the picture,
+      // so the first frames cannot flash the empty card.
+      if (!told && artReady && bgReady) {
+        told = true
+        setPainted(true)
+      }
 
       // Quantised, so the DOM is not re-rendered for a hundredth of a degree.
       const qx = Math.round(ax * 10) / 10
@@ -490,8 +582,12 @@ export default function HoloCard({
 
       const artTex = makeTexture(0)
       const bgTex = makeTexture(1)
-      load(art, 0, artTex, (v) => (hasArt = v))
-      load(background, 1, bgTex, (v) => (hasBg = v))
+      load(art, 0, artTex, (v) => (hasArt = v), () => {
+        artReady = true
+      })
+      load(background, 1, bgTex, (v) => (hasBg = v), () => {
+        bgReady = true
+      })
 
       resize()
       raf = requestAnimationFrame(frame)
@@ -510,7 +606,7 @@ export default function HoloCard({
       if (program) gl.deleteProgram(program)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [generation, art, background])
+  }, [generation, art, background, foilOn])
 
   const onPointerMove = (e: React.PointerEvent) => {
     const el = rootRef.current
@@ -530,14 +626,25 @@ export default function HoloCard({
 
   const canFlip = flippable && interactive
   const label = canFlip ? (flipped ? "Show the front of " : "Show the back of ") + name : undefined
+  const turn = () => {
+    if (!canFlip) return
+    if (sealOpen && !flipped) return
+    const next = sealOpen ? false : !flipped
+    setFlipped(next)
+    onFlippedChange?.(next)
+  }
+
+  const titleStyle = cardStyle(styleSlug)
 
   return (
     <div
-      className={"relative select-none " + className}
+      className={"holoShell relative select-none " + className}
+      data-rarity={tone}
+      data-face={flipped ? "back" : "front"}
+      data-ink={interactive ? "hover" : "always"}
       style={{ width, perspective: "1100px", pointerEvents: interactive ? undefined : "none" }}
     >
       <div
-        ref={rootRef}
         role={canFlip ? "button" : undefined}
         tabIndex={canFlip ? 0 : undefined}
         aria-label={label}
@@ -546,114 +653,120 @@ export default function HoloCard({
         style={{
           aspectRatio: "5 / 7",
           transformStyle: "preserve-3d",
-          // The shader and the geometry read the same two angles.
-          transform:
-            "rotateX(" + angles.ax + "deg) rotateY(" + (angles.ay + (flipped ? 180 : 0)) + "deg)",
-          transition: flipped !== undefined ? "transform 120ms linear" : undefined,
+          transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
+          transition: reduced ? "none" : "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)",
+          borderRadius: "5%",
+        }}
+        onClick={turn}
+        onKeyDown={(e) => {
+          if (!canFlip) return
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault()
+            turn()
+          }
+        }}
+      >
+      <div
+        ref={rootRef}
+        className="relative h-full w-full"
+        style={{
+          transformStyle: "preserve-3d",
+          transform: "rotateX(" + angles.ax + "deg) rotateY(" + angles.ay + "deg)",
+          transition: "transform 120ms linear",
           borderRadius: "5%",
         }}
         onPointerMove={interactive ? onPointerMove : undefined}
         onPointerLeave={interactive ? release : undefined}
         onPointerCancel={interactive ? release : undefined}
-        onClick={() => canFlip && setFlipped((f) => !f)}
-        onKeyDown={(e) => {
-          if (!canFlip) return
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault()
-            setFlipped((f) => !f)
-          }
-        }}
       >
         {/* Front */}
         <div
-          className="absolute inset-0 overflow-hidden"
+          className="holoFace absolute inset-0 overflow-hidden"
           style={{
             // The print sizes off the card, not the viewport, so a 200px card
             // and a 400px card are the same design at two sizes.
             containerType: "inline-size",
             backfaceVisibility: "hidden",
             WebkitBackfaceVisibility: "hidden",
+            transform: "translateZ(1px)",
             borderRadius: "5%",
-            boxShadow:
-              "0 24px 60px -20px rgba(0,0,0,0.75), 0 0 0 1px rgba(255,255,255,0.14) inset",
+            background: "#120e0c",
           }}
         >
-          {failed ? (
+          {art || background ? (
+            <img
+              className="holoStill block h-full w-full object-cover"
+              src={art || background}
+              alt=""
+              style={{ opacity: foilOn && painted && !failed ? 0 : 1 }}
+            />
+          ) : (
             <div
               className="h-full w-full"
               style={{
+                opacity: foilOn && painted && !failed ? 0 : 1,
                 background:
                   "conic-gradient(from 210deg, #4b2a6b, #2b5f7a, #6b2a4f, #7a6a2b, #4b2a6b)",
               }}
             />
-          ) : (
-            <canvas ref={canvasRef} className="block h-full w-full" aria-hidden="true" />
           )}
+          {foilOn && !failed ? (
+            <canvas
+              ref={canvasRef}
+              className="holoStill absolute inset-0 block h-full w-full"
+              aria-hidden="true"
+              style={{ opacity: painted ? 1 : 0 }}
+            />
+          ) : null}
 
-          {/* Foil is busy by nature, so the ink gets its own ground. Without
-              these the subtitle is unreadable wherever a bright band lands. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-[28%]"
-            style={{ background: "linear-gradient(to bottom, rgba(4,2,10,0.72), transparent)" }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%]"
-            style={{ background: "linear-gradient(to top, rgba(4,2,10,0.72), transparent)" }}
-          />
-          {/* The inner rule, so it reads as something printed and trimmed. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-[3.5%] rounded-[3.5%]"
-            style={{ border: "1px solid rgba(255,255,255,0.22)" }}
-          />
+          <div className="holoRim" aria-hidden="true" />
+          <div className="holoRule" aria-hidden="true" />
 
-          {/* Print. Real text, over the foil — on a genuine card the ink is not
-              laminated either, and it keeps the type crisp and selectable. */}
-          <div className="pointer-events-none absolute inset-0 flex flex-col justify-between p-[7%]">
-            <div>
-              <p
-                className="m-0 font-semibold leading-tight text-white"
-                style={{ fontSize: "min(6cqw, 1.35rem)", textShadow: "0 2px 10px rgba(0,0,0,0.6)" }}
-              >
-                {name}
-              </p>
-              {subtitle && (
-                <p
-                  className="m-0 mt-1 font-mono uppercase text-white/70"
-                  style={{ fontSize: "min(3cqw, 0.62rem)", letterSpacing: "0.2em" }}
-                >
-                  {subtitle}
+          {/* Print sits over the foil and fades in with the pointer. */}
+          <div className="holoInk pointer-events-none absolute inset-0">
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 top-0 h-[28%]"
+              style={{ background: "linear-gradient(to bottom, rgba(4,2,10,0.72), transparent)" }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-[22%]"
+              style={{ background: "linear-gradient(to top, rgba(4,2,10,0.72), transparent)" }}
+            />
+            <div className="absolute inset-0 flex flex-col justify-between p-[7%]">
+              <div>
+                <p className="holoTitle" data-style={titleStyle}>
+                  {name}
                 </p>
-              )}
-            </div>
-            <div className="flex items-end justify-between gap-2">
-              <span
-                className="font-mono text-white/70"
-                style={{ fontSize: "min(3cqw, 0.6rem)", letterSpacing: "0.16em" }}
-              >
-                {number}
-              </span>
-              {rarity && (
+                {subtitle && (
+                  <p
+                    className="m-0 mt-1 font-mono uppercase text-white/70"
+                    style={{ fontSize: "min(3cqw, 0.62rem)", letterSpacing: "0.2em" }}
+                  >
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+              {number ? (
                 <span
-                  className="rounded-full border border-white/30 bg-black/30 px-2 py-0.5 font-mono uppercase text-white backdrop-blur-sm"
-                  style={{ fontSize: "min(2.8cqw, 0.56rem)", letterSpacing: "0.18em" }}
+                  className="font-mono text-white/70"
+                  style={{ fontSize: "min(3cqw, 0.6rem)", letterSpacing: "0.16em" }}
                 >
-                  {rarity}
+                  {number}
                 </span>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
 
-        {/* Back */}
+        {showBack ? (
         <div
           className="absolute inset-0 overflow-hidden"
           style={{
             backfaceVisibility: "hidden",
             WebkitBackfaceVisibility: "hidden",
-            transform: "rotateY(180deg)",
+            transform: "rotateY(180deg) translateZ(1px)",
             borderRadius: "5%",
             background:
               "radial-gradient(120% 90% at 50% 20%, #2a1745 0%, #150c24 55%, #090511 100%)",
@@ -673,6 +786,8 @@ export default function HoloCard({
             </div>
           )}
         </div>
+        ) : null}
+      </div>
       </div>
     </div>
   )

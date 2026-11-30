@@ -13,6 +13,9 @@ import {
   ExhibitionPage,
   MuseumPage,
   PathNodePage,
+  BetaMatchPage,
+  BetaTestPage,
+  BetaWhosePage,
   NotFoundPage,
   OnboardingPage,
   PacksPage,
@@ -44,6 +47,9 @@ export function App() {
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/friends" element={<FriendsPage />} />
               <Route path="/admin" element={<AdminPage />} />
+              <Route path="/beta-test" element={<BetaTestPage />} />
+              <Route path="/beta-test/match" element={<BetaMatchPage />} />
+              <Route path="/beta-test/whose" element={<BetaWhosePage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>

@@ -1,11 +1,11 @@
-import { Button, Modal, NodeModal, PackOpener } from '@heartgallery/ui'
+import { Button, Modal, NodeModal } from '@heartgallery/ui'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { api } from '../api/client'
 import { isStyleLocked } from '../api/errors'
-import type { DailyQuestsView, OpenedCard, PathCompletion, PathDetail, PathNodeSummary, PathPreview, PathReward, PathSummary } from '../api/types'
+import type { DailyQuestsView, OpenedCard, PathCompletion, PathDetail, PathNodeSummary, PathPreview, PathReward, PathSummary, StyleSummary } from '../api/types'
 import { Failure, Notice, Page } from '../components/Chrome'
 import { PackDeck } from '../components/PackDeck'
 import { genreFace } from '../lib/genreFaces'
@@ -19,6 +19,16 @@ import { Gains } from '../home/Gains'
 import { PathMap } from '../home/PathMap'
 import { RewardTrack } from '../home/RewardTrack'
 import { RightRail } from '../shell/RightRail'
+
+const STYLE_KEY = 'hg.activeStyle'
+
+function readStoredStyle() {
+  try {
+    return sessionStorage.getItem(STYLE_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
 
 export function HomePage() {
   const { t } = useTranslation(['home', 'paths', 'common', 'packs'])
@@ -41,6 +51,7 @@ export function HomePage() {
   const [note, setNote] = useState<string | null>(null)
 
   const requested = params.get('style') ?? ''
+  const [styleList, setStyleList] = useState<StyleSummary[]>([])
 
   useEffect(() => {
     const state = location.state as { completion?: PathCompletion } | null
@@ -56,18 +67,35 @@ export function HomePage() {
     void (async () => {
       let openedCount = 0
       try {
-        const [listed, daily] = await Promise.all([api.listPaths(), api.getDailyQuests()])
+        const [listed, daily, styles] = await Promise.all([api.listPaths(), api.getDailyQuests(), api.listStyles()])
         if (!live) return
+        setStyleList(styles)
+        const stored = readStoredStyle()
+        const openedStyles = styles.filter((style) => style.opened)
+        const chosen =
+          openedStyles.find((style) => style.slug === requested || style.path?.slug === requested) ??
+          openedStyles.find((style) => style.slug === stored || style.path?.slug === stored) ??
+          openedStyles.find((style) => style.path) ??
+          openedStyles[0] ??
+          null
         const opened = listed.filter((path) => path.opened)
-        openedCount = opened.length
-        setPaths(opened)
+        const chosenSlug = chosen?.path?.slug ?? ''
+        const visiblePaths =
+          chosenSlug && !opened.some((path) => path.slug === chosenSlug)
+            ? listed.filter((path) => path.opened || path.slug === chosenSlug)
+            : opened
+        openedCount = visiblePaths.length
+        setPaths(visiblePaths)
         setQuests(daily)
-        if (opened.length === 0) {
+        if (visiblePaths.length === 0) {
           setDetail(null)
           return
         }
-        const match = opened.find((path) => path.slug === requested || path.genreSlug === requested)
-        const slug = match?.slug ?? opened[0]?.slug ?? ''
+        const match =
+          visiblePaths.find((path) => path.slug === requested || path.genreSlug === requested) ??
+          visiblePaths.find((path) => path.slug === chosenSlug || path.genreSlug === chosen?.slug) ??
+          visiblePaths[0]
+        const slug = match?.slug ?? ''
         if (slug && slug !== requested) {
           setParams(
             (current) => {
@@ -97,6 +125,13 @@ export function HomePage() {
     }
   }, [tick, requested, setParams])
 
+  const storedStyle = readStoredStyle()
+  const openedStyles = styleList.filter((style) => style.opened)
+  const selectedStyle =
+    openedStyles.find((style) => style.slug === requested || style.path?.slug === requested) ??
+    openedStyles.find((style) => style.slug === storedStyle || style.path?.slug === storedStyle) ??
+    openedStyles[0] ??
+    null
   const selected = paths.some((path) => path.slug === requested) ? requested : (detail?.slug ?? paths[0]?.slug ?? '')
   const face = genreFace(detail?.genreSlug || selected, detail?.title ?? '')
   const visible = detail && detail.slug === selected ? detail : null
@@ -259,12 +294,21 @@ export function HomePage() {
         <p className="note">{t('home:completion', { coins: completion.coins, shards: completion.shards })}</p>
       ) : null}
       <div className={styles.board} style={tone}>
-        <section className={styles.mapCard} aria-label={visible?.title || t('home:needStyleTitle')}>
+        <section className={styles.mapCard} aria-label={visible?.title || selectedStyle?.title || t('home:needStyleTitle')}>
           {!loading && paths.length === 0 ? (
             <div className={styles.needStyle}>
-              <h2>{t('home:needStyleTitle')}</h2>
-              <p>{t('home:needStyleLead')}</p>
-              <Button onClick={() => navigate('/')}>{t('home:needStyleAction')}</Button>
+              {selectedStyle ? (
+                <>
+                  <h2>{selectedStyle.title}</h2>
+                  <p>{t('home:pathSoonLead', { title: selectedStyle.title })}</p>
+                </>
+              ) : (
+                <>
+                  <h2>{t('home:needStyleTitle')}</h2>
+                  <p>{t('home:needStyleLead')}</p>
+                  <Button onClick={() => navigate('/')}>{t('home:needStyleAction')}</Button>
+                </>
+              )}
             </div>
           ) : null}
           {visible ? (
@@ -391,37 +435,14 @@ export function HomePage() {
         {reviewOpen ? <InlineQuiz review onActivity={() => setTick((value) => value + 1)} /> : null}
       </Modal>
       {giftCards.length > 0 ? (
-        <PackOpener
+        <PackDeck
           cards={giftCards}
-          emptyMessage={t('packs:emptyPack', { cost: 100 })}
-          nextLabel={t('packs:next')}
-          doneLabel={t('packs:done')}
-          skipLabel={t('packs:skip')}
-          backLabel={t('packs:back')}
-          learnMoreLabel={t('packs:learnMore')}
-          summaryTitle={t('packs:summary')}
-          formatProgress={(current, total) => t('packs:progress', { current, total })}
           onLearnMore={(card) => {
             const source = gift.find((item) => item.id === card.id)
             if (source) navigate(`/encyclopedia/artwork/${source.artwork.id}`)
           }}
           onDone={() => setGift([])}
-        >
-          <PackDeck
-            cards={giftCards}
-            learnMoreLabel={t('packs:learnMore')}
-            doneLabel={t('packs:done')}
-            previousLabel={t('packs:back')}
-            nextLabel={t('packs:next')}
-            ariaLabel={t('packs:summary')}
-            formatProgress={(current, total) => t('packs:progress', { current, total })}
-            onLearnMore={(card) => {
-              const source = gift.find((item) => item.id === card.id)
-              if (source) navigate(`/encyclopedia/artwork/${source.artwork.id}`)
-            }}
-            onDone={() => setGift([])}
-          />
-        </PackOpener>
+        />
       ) : null}
     </Page>
   )

@@ -1,4 +1,5 @@
 export { AdminPage } from './pages/AdminPage'
+export { BetaMatchPage, BetaTestPage, BetaWhosePage } from './pages/beta/BetaTestPage'
 export { ArtistPage } from './pages/AuthorPage'
 export { ArtworkPage, GenrePage } from './pages/EncyclopediaPages'
 export { CollectionGenrePage, CollectionPage } from './pages/CollectionPage'

@@ -1,6 +1,8 @@
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
+@source "./components";
+@source "./pages";
 @import '@fontsource/oranienbaum/latin-400.css';
 @import '@fontsource/oranienbaum/cyrillic-400.css';
 @import '@fontsource/yeseva-one/latin-400.css';
@@ -37,6 +39,7 @@
   --color-accent: var(--accent, #e2b34a);
   --color-primary: var(--primary, #1c1915);
   --color-primary-foreground: var(--primary-foreground, #f7f1e6);
+  --color-destructive: #e07a6a;
   --color-folder-back: var(--folder-back, #c48a12);
   --color-folder-front: var(--folder-front, #e2b34a);
   --color-folder-tab: var(--folder-tab, #8a5a0b);
@@ -837,7 +840,8 @@ p,
   z-index: 4;
 }
 
-.worldCard[data-owned='false'] .profileCardImage {
+.worldCard[data-owned='false'] .profileCardImage,
+.worldCard[data-owned='false'] .holoStill {
   filter: saturate(0.45) brightness(0.72);
   transition: filter 240ms ease;
   transition-delay: 0s;
@@ -948,33 +952,33 @@ p,
   color: rgba(247, 243, 234, 0.78);
 }
 
-:is(.plateTitle, .craftChosenTitle)[data-style='renaissance'] {
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='renaissance'] {
   font-family: Oranienbaum, 'Source Serif 4', serif;
   font-size: 1.22rem;
   font-weight: 400;
 }
 
-:is(.plateTitle, .craftChosenTitle)[data-style='baroque'] {
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='baroque'] {
   font-family: 'Yeseva One', serif;
   font-size: 1.08rem;
   font-weight: 400;
   letter-spacing: 0.02em;
 }
 
-:is(.plateTitle, .craftChosenTitle)[data-style='neo-baroque'],
-:is(.plateTitle, .craftChosenTitle)[data-style='neobaroque'] {
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='neo-baroque'],
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='neobaroque'] {
   font-family: 'Cormorant Garamond', serif;
   font-size: 1.28rem;
   font-style: italic;
   font-weight: 600;
 }
 
-:is(.plateTitle, .craftChosenTitle)[data-style='dutch-golden-age'] {
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='dutch-golden-age'] {
   font-family: Vollkorn, serif;
   font-weight: 600;
 }
 
-:is(.plateTitle, .craftChosenTitle)[data-style='rococo'] {
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='rococo'] {
   font-family: 'Poiret One', sans-serif;
   font-size: 1.02rem;
   font-weight: 400;
@@ -982,26 +986,26 @@ p,
   text-transform: uppercase;
 }
 
-:is(.plateTitle, .craftChosenTitle)[data-style='romanticism'] {
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='romanticism'] {
   font-family: 'Marck Script', cursive;
   font-size: 1.35rem;
   font-weight: 400;
   letter-spacing: 0;
 }
 
-:is(.plateTitle, .craftChosenTitle)[data-style='realism'] {
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='realism'] {
   font-family: Literata, serif;
   font-size: 1rem;
   font-weight: 600;
 }
 
-:is(.plateTitle, .craftChosenTitle)[data-style='impressionism'] {
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='impressionism'] {
   font-family: Neucha, cursive;
   font-size: 1.28rem;
   font-weight: 400;
 }
 
-:is(.plateTitle, .craftChosenTitle)[data-style='post-impressionism'] {
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='post-impressionism'] {
   font-family: 'Tenor Sans', sans-serif;
   font-size: 0.92rem;
   font-weight: 400;
@@ -1009,12 +1013,201 @@ p,
   text-transform: uppercase;
 }
 
-:is(.plateTitle, .craftChosenTitle)[data-style='cubism'] {
+:is(.plateTitle, .craftChosenTitle, .holoTitle)[data-style='cubism'] {
   font-family: Unbounded, sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   text-transform: uppercase;
+}
+
+.holoShell {
+  --holo-edge: #8d8478;
+  --holo-edge-2: #efe6d8;
+  --holo-glow: rgba(120, 110, 96, 0.16);
+  --holo-rim: 2px;
+}
+
+.holoShell[data-rarity='common'] {
+  --holo-edge: #5c564e;
+  --holo-edge-2: #f6f1e8;
+  --holo-glow: rgba(70, 64, 56, 0.28);
+  --holo-rim: 3px;
+}
+
+.holoShell[data-rarity='rare'] {
+  --holo-edge: #146b45;
+  --holo-edge-2: #d9f6e6;
+  --holo-glow: rgba(20, 107, 69, 0.62);
+  --holo-rim: 2.5px;
+}
+
+.holoShell[data-rarity='epic'] {
+  --holo-edge: #243e9a;
+  --holo-edge-2: #e4e9ff;
+  --holo-glow: rgba(36, 62, 154, 0.68);
+  --holo-rim: 2.5px;
+}
+
+.holoShell[data-rarity='legendary'] {
+  --holo-edge: #c4922e;
+  --holo-edge-2: #fff6cf;
+  --holo-glow: rgba(212, 166, 74, 0.78);
+  --holo-rim: 3px;
+}
+
+.holoFace {
+  box-shadow:
+    inset 0 0 0 var(--holo-rim) var(--holo-edge),
+    0 0 16px var(--holo-glow),
+    0 22px 46px -22px rgba(0, 0, 0, 0.78);
+}
+
+.holoRim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: var(--holo-rim);
+  border-radius: inherit;
+  background: linear-gradient(155deg, var(--holo-edge-2) 0%, var(--holo-edge) 42%, var(--holo-edge-2) 68%, var(--holo-edge) 100%);
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.holoShell[data-rarity='legendary'] .holoRim {
+  background: linear-gradient(
+    100deg,
+    #7a5a16 0%,
+    #f8e7a2 16%,
+    #e0b15a 34%,
+    #fff8dc 50%,
+    #b8862d 66%,
+    #fff1c4 82%,
+    #7a5a16 100%
+  );
+  background-size: 220% 100%;
+  animation: holoGoldSheen 2.8s linear infinite;
+}
+
+.holoShell[data-rarity='rare'] .holoFace {
+  box-shadow:
+    inset 0 0 0 var(--holo-rim) var(--holo-edge),
+    0 0 10px rgba(20, 107, 69, 0.55),
+    0 0 22px rgba(20, 107, 69, 0.28),
+    0 22px 46px -22px rgba(0, 0, 0, 0.78);
+}
+
+.holoShell[data-rarity='epic'] .holoFace {
+  box-shadow:
+    inset 0 0 0 var(--holo-rim) var(--holo-edge),
+    0 0 12px rgba(36, 62, 154, 0.62),
+    0 0 26px rgba(36, 62, 154, 0.32),
+    0 22px 46px -22px rgba(0, 0, 0, 0.78);
+}
+
+.holoRule {
+  position: absolute;
+  inset: 4.2%;
+  z-index: 2;
+  border: 1px solid color-mix(in srgb, var(--holo-edge-2) 72%, var(--holo-edge));
+  border-radius: 3.2%;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.holoShell[data-rarity='legendary'] .holoFace {
+  animation: holoLegendGlow 2.6s ease-in-out infinite;
+}
+
+.holoShell[data-rarity='legendary'] .holoRule {
+  border-color: rgba(255, 236, 180, 0.9);
+  box-shadow: inset 0 0 14px rgba(224, 177, 90, 0.35);
+}
+
+.holoInk {
+  z-index: 3;
+  opacity: 1;
+  transition: opacity 460ms ease;
+}
+
+.holoShell[data-ink='hover'] .holoInk {
+  opacity: 0;
+}
+
+.holoShell[data-ink='hover']:hover .holoInk,
+.holoShell[data-ink='hover']:focus-within .holoInk,
+a:focus-visible .holoShell[data-ink='hover'] .holoInk {
+  opacity: 1;
+}
+
+.holoTitle {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #fff;
+  font-family: 'Source Serif 4', var(--hg-serif, serif);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.12;
+  text-align: start;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+@keyframes holoGoldSheen {
+  from {
+    background-position: 0% 50%;
+  }
+
+  to {
+    background-position: 220% 50%;
+  }
+}
+
+@keyframes holoLegendGlow {
+  50% {
+    box-shadow:
+      inset 0 0 0 var(--holo-rim) #fff1c4,
+      0 0 16px rgba(255, 220, 130, 0.95),
+      0 0 32px rgba(212, 166, 74, 0.55),
+      0 22px 46px -22px rgba(0, 0, 0, 0.78);
+  }
+}
+
+.holoShell[data-face='back'] .holoFace {
+  animation: none;
+  box-shadow: none;
+}
+
+.holoShell[data-face='back'] .holoRim,
+.holoShell[data-face='back'] .holoRule {
+  opacity: 0;
+}
+
+@media (hover: none) {
+  .holoShell[data-ink='hover'] .holoInk {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holoShell[data-rarity='legendary'] .holoRim,
+  .holoShell[data-rarity='legendary'] .holoFace {
+    animation: none;
+  }
+
+  .holoInk {
+    transition: none;
+  }
 }
 
 
@@ -1494,13 +1687,6 @@ button.profileCard {
   .platePeek:focus-visible .plateCaption {
     opacity: 1;
   }
-
-  .worldCard[data-owned='false']:hover .profileCardImage,
-  .worldCard[data-owned='false']:focus-visible .profileCardImage {
-    filter: none;
-    transition-duration: 280ms;
-    transition-delay: 0s;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1512,7 +1698,8 @@ button.profileCard {
   .platePeek .profilePlateCut,
   .platePeek .profilePlateCut::after,
   .platePeekFloat .plateMeta,
-  .worldCard[data-owned='false'] .profileCardImage {
+  .worldCard[data-owned='false'] .profileCardImage,
+  .worldCard[data-owned='false'] .holoStill {
     transition: none;
   }
 
@@ -1532,11 +1719,6 @@ button.profileCard {
   .platePeek:hover .profilePlateCut::after,
   .platePeek:focus-visible .profilePlateCut::after {
     opacity: 1;
-  }
-
-  .worldCard[data-owned='false']:hover .profileCardImage,
-  .worldCard[data-owned='false']:focus-visible .profileCardImage {
-    filter: saturate(0.45) brightness(0.72);
   }
 }
 

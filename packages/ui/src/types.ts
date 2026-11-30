@@ -17,4 +17,4 @@ export type ArtworkBadgeProps =
 
 export type ArtworkCardProps = ArtworkFields & ArtworkBadgeProps
 
-export type PackCard = ArtworkFields & ArtworkBadgeProps & { id: string }
+export type PackCard = ArtworkFields & ArtworkBadgeProps & { id: string; genreSlug?: string | null }

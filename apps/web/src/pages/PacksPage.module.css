@@ -66,11 +66,9 @@
 
 .folders {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 18.5rem);
+  grid-template-columns: repeat(auto-fill, 11.25rem);
   justify-content: start;
-  column-gap: 0.85rem;
-  row-gap: 5.5rem;
-  padding-top: 5.5rem;
+  gap: 1.15rem 0.7rem;
 }
 
 .folderScope {
@@ -101,42 +99,29 @@
   background: var(--ink);
 }
 
-.mark {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  width: 7.2rem;
-  min-height: 8.4rem;
-  padding: 0.75rem 0.55rem;
-  border-radius: 18px;
-  background:
-    radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--mark-hi, #fff4d0) 78%, white), transparent 62%),
-    linear-gradient(180deg, var(--mark-hi, #fff4d0), var(--mark-mid, #e2b34a));
-  color: var(--mark-ink, #3e2a08);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mark-ink, #3e2a08) 22%, transparent);
-}
-
 .glyph {
   width: 2.15rem;
   height: 2.15rem;
   flex: none;
 }
 
-.markName {
-  display: -webkit-box;
-  overflow: hidden;
-  max-width: 100%;
+.packGlyph {
+  width: 2.55rem;
+  height: 2.55rem;
+}
+
+.packPortrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+}
+
+.packInitials {
   font-family: var(--hg-serif, serif);
-  font-size: 0.78rem;
+  font-size: 1.15rem;
   font-weight: 650;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-align: center;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  letter-spacing: 0.04em;
 }
 
 .name {
@@ -222,13 +207,15 @@
   border-radius: 16px;
 }
 
-.veil:global(.galleryVeil) {
+div.veil:global(.galleryVeil) {
   z-index: 70;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   align-content: start;
   justify-content: flex-start;
+  gap: 0;
+  padding: 4.75rem clamp(1.25rem, 4vw, 3.25rem) 3rem;
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -237,121 +224,142 @@
   z-index: 5;
 }
 
-.mast,
-.side,
-.rail,
-.emptyPool {
-  position: relative;
-  width: min(72rem, 100%);
-  margin-inline: auto;
-}
-
-.mast,
-.side {
-  z-index: 2;
-}
-
-.rail {
-  z-index: 3;
-  overflow: visible;
-}
-
-.mast {
-  display: flex;
-  flex-direction: column;
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(17rem, 26rem);
   align-items: center;
-  gap: 0.85rem;
-  text-align: center;
+  gap: 1.75rem clamp(1.5rem, 4vw, 3.5rem);
+  width: min(76rem, 100%);
 }
 
-.mastCopy {
+.stage {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.28rem;
+  justify-content: center;
   min-width: 0;
 }
 
-.packHero {
+.pedestal {
+  position: relative;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  width: min(16.75rem, 46vh, 78vw);
 }
 
-.packHero .mark {
-  width: 8.4rem;
-  min-height: 9.2rem;
+.packHero {
+  position: relative;
+  z-index: 1;
+  width: 100%;
 }
 
-.packHero .glyph {
-  width: 2.6rem;
-  height: 2.6rem;
+.floor {
+  position: relative;
+  z-index: 0;
+  width: 112%;
+  height: clamp(2.4rem, 7vh, 3.8rem);
+  margin-top: -0.7rem;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 42%, rgba(255, 236, 206, 0.2), rgba(255, 236, 206, 0.05) 58%, transparent 72%);
+  box-shadow:
+    inset 0 0 0 1px rgba(246, 239, 228, 0.38),
+    0 16px 36px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
 }
 
-.packHero .markName {
-  font-size: 0.95rem;
+.dossier:global(.galleryCopy) {
+  width: 100%;
+  max-width: none;
+  padding: 0;
 }
 
-.kind,
-.drop {
-  margin: 0;
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  width: 100%;
+  margin-top: 0.85rem;
 }
 
-.kind {
-  color: rgba(246, 239, 228, 0.55);
+.open {
+  min-height: 2.75rem;
+  padding: 0.6rem 1.25rem;
+  border: 1px solid rgba(230, 211, 161, 0.75);
+  border-radius: 999px;
+  background: transparent;
+  color: #e6d3a1;
+  font: inherit;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  cursor: pointer;
 }
 
-.drop {
-  color: rgba(247, 241, 230, 0.78);
-  font-family: var(--hg-serif, serif);
-  font-size: 1.15rem;
-  font-style: italic;
+.open:hover:not(:disabled),
+.open:focus-visible:not(:disabled) {
+  background: rgba(230, 211, 161, 0.12);
+  color: #f6efe4;
 }
 
-.side {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  margin-top: 1rem;
+.open:focus-visible {
+  outline: 2px solid #e6d3a1;
+  outline-offset: 3px;
 }
 
-.sideMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.28rem;
+.open:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
 }
 
-.sideMeta p {
+.balance,
+.short {
   margin: 0;
   color: rgba(246, 239, 228, 0.68);
-  font-size: 0.85rem;
-  line-height: 1.35;
+  font-family: var(--hg-serif, serif);
+  font-size: 1.05rem;
+  line-height: 1.45;
   font-variant-numeric: tabular-nums;
 }
 
+.short {
+  max-width: 28rem;
+  color: rgba(247, 241, 230, 0.78);
+}
+
+.alert,
+.pool,
+.emptyPool {
+  width: min(76rem, 100%);
+}
+
+.alert {
+  margin-top: 1.35rem;
+}
+
+.pool {
+  margin-top: 2.75rem;
+}
+
 .rail {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.85rem 0.75rem;
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.25rem, 1fr));
+  gap: 1.6rem 1rem;
   min-width: 0;
-  margin-top: 1.15rem;
+  margin-top: 0.9rem;
   overflow: visible;
-  padding: 0.15rem 0 1.6rem;
+  padding: 0.2rem 0 1.75rem;
 }
 
 .plateLink {
   position: relative;
   z-index: 0;
   display: flex;
-  flex: 0 0 9.6rem;
   flex-direction: column;
-  gap: 0.45rem;
-  width: 9.6rem;
+  gap: 0.5rem;
+  min-width: 0;
   color: inherit;
   text-decoration: none;
 }
@@ -365,11 +373,23 @@
   text-align: center;
 }
 
-@media (max-width: 720px) {
-  .mast {
-    align-items: center;
+.emptyPool:global(.galleryProse) {
+  margin-top: 2rem;
+}
+
+@media (max-width: 860px) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 1.35rem;
   }
 
+  .dossier:global(.galleryCopy) {
+    width: min(32rem, 100%);
+  }
+}
+
+@media (max-width: 720px) {
   .odds {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

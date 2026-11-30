@@ -7,6 +7,7 @@ import { api } from '../api/client'
 import { ApiError, NotImplementedError } from '../api/errors'
 import type { ArtistRef, Artwork, CollectionGenre, GenreRef, Mastery, MuseumView, Rarity, StyleSummary } from '../api/types'
 import { ArtworkPlate } from '../components/ArtworkPlate'
+import HoloCard, { TONE_FINISH, TONE_FOIL } from '../components/ui/holo-card'
 import { Failure, Notice, usePageTitle } from '../components/Chrome'
 import { artworkAlt } from '../lib/present'
 import { useSession } from '../session'
@@ -376,14 +377,28 @@ export function MuseumPage() {
                         return (
                           <li key={card.cardId}>
                             <Link className={`${styles.galleryCard} platePeek`} to={`/encyclopedia/artwork/${card.artwork.id}`} aria-label={label}>
-                              <ArtworkPlate
-                                rarity={card.artwork.rarity}
-                                imageUrl={card.artwork.imageUrl}
-                                title={card.artwork.title}
-                                artist={card.artwork.artist || t('common:artistUnknown')}
+                              <HoloCard
+                                name={card.artwork.title}
+                                subtitle={card.artwork.artist || t('common:artistUnknown')}
+                                number={card.artwork.year || undefined}
+                                tone={card.artwork.rarity}
                                 styleSlug={card.artwork.genreSlug}
-                                note={card.count > 1 ? t('museum:count', { count: card.count }) : null}
+                                art={card.artwork.imageUrl || undefined}
+                                background={card.artwork.imageUrl || undefined}
+                                finish={TONE_FINISH[card.artwork.rarity]}
+                                foil={TONE_FOIL[card.artwork.rarity]}
+                                pattern={card.artwork.rarity === 'legendary' ? 0.34 : 0.22}
+                                width="100%"
+                                tilt={0}
+                                idle={false}
+                                flippable={false}
+                                playback="hover"
                               />
+                              {card.count > 1 ? (
+                                <span className="plateMeta">
+                                  <span className="plateNote">{t('museum:count', { count: card.count })}</span>
+                                </span>
+                              ) : null}
                             </Link>
                           </li>
                         )

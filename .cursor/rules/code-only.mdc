@@ -1,0 +1,14 @@
+---
+description: Write code only — no browser verification and no tests
+alwaysApply: true
+---
+
+# Code only
+
+For this project, implement the requested change in source code and stop.
+
+- Do not use browser tools, browser MCP, screenshots, or browser-based verification.
+- Do not write, update, or run tests (unit, integration, e2e, snapshots, or test fixtures).
+- Do not add test files, test scripts, or test dependencies.
+- Skip the usual web-app browser verification step. A code change is complete when the implementation is in place.
+- If something cannot be checked without a browser or a test, say so in the reply and leave it unverified.

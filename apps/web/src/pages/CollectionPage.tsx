@@ -7,6 +7,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { CollectionCard, CollectionGenre, GalleryCard, Rarity, StyleSummary, WorldGallery } from '../api/types'
 import { ArtworkPlate } from '../components/ArtworkPlate'
+import HoloCard, { TONE_FINISH, TONE_FOIL } from '../components/ui/holo-card'
 import { Failure, Notice, Page } from '../components/Chrome'
 import { cardStyle } from '../lib/cardStyle'
 import { artworkAlt, CRAFT_COST, MISSING_IMAGE } from '../lib/present'
@@ -246,21 +247,31 @@ function GalleryTile({ card }: { card: GalleryCard }) {
           </span>
         </>
       ) : null}
-      <ArtworkPlate
-        rarity={artwork.rarity}
-        imageUrl={artwork.imageUrl}
-        title={title}
-        artist={artist}
+      <HoloCard
+        name={title}
+        subtitle={artist}
+        number={artwork.year || undefined}
+        tone={artwork.rarity}
         styleSlug={artwork.genreSlug}
-        note={
-          <>
-            <span>{percentLabel}</span>
-            {card.owned ? (
-              <span>{card.count > 1 ? t('collection:count', { count: card.count }) : t('collection:yours')}</span>
-            ) : null}
-          </>
-        }
+        art={artwork.imageUrl || undefined}
+        background={artwork.imageUrl || undefined}
+        finish={TONE_FINISH[artwork.rarity]}
+        foil={TONE_FOIL[artwork.rarity]}
+        pattern={artwork.rarity === 'legendary' ? 0.34 : 0.22}
+        width="100%"
+        tilt={0}
+        idle={false}
+        flippable={false}
+        playback="hover"
       />
+      <span className="plateMeta">
+        <span className="plateNote">
+          <span>{percentLabel}</span>
+          {card.owned ? (
+            <span>{card.count > 1 ? t('collection:count', { count: card.count }) : t('collection:yours')}</span>
+          ) : null}
+        </span>
+      </span>
     </Link>
   )
 }
